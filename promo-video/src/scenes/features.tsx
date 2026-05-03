@@ -38,6 +38,7 @@ const FEATURES = [
 ];
 
 export default makeScene2D(function* (view) {
+  view.fill('#0a0a1a');
   const title = createRef<Txt>();
   const cards = createRefArray<Rect>();
   const cardTexts = createRefArray<Txt>();

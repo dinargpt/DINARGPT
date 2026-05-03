@@ -12,6 +12,7 @@ import {
 } from '@motion-canvas/core';
 
 export default makeScene2D(function* (view) {
+  view.fill('#0a0a1a');
   const bgGlow1 = createRef<Circle>();
   const bgGlow2 = createRef<Circle>();
   const badge = createRef<Rect>();

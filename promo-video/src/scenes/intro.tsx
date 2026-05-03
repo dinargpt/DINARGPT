@@ -12,6 +12,7 @@ import {
 } from '@motion-canvas/core';
 
 export default makeScene2D(function* (view) {
+  view.fill('#0a0a1a');
   // ── Background gradient effect ──
   const bgGlow = createRef<Circle>();
   const logo = createRef<Rect>();
