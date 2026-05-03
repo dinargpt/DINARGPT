@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "serve": "motion-canvas serve",
-    "build": "motion-canvas render"
+    "serve": "vite",
+    "build": "vite build"
   },
   "dependencies": {
     "@motion-canvas/2d": "^3.17.0",
