@@ -1,4 +1,4 @@
-import {makeScene2D, Rect, Txt, Circle, Icon} from '@motion-canvas/2d';
+import {makeScene2D, Rect, Txt, Circle} from '@motion-canvas/2d';
 import {
   createRef,
   createRefArray,
@@ -10,164 +10,247 @@ import {
   easeInOutCubic,
 } from '@motion-canvas/core';
 
-const FEATURES = [
+const GREEN = '#00c896';
+const BG = '#0a0a0a';
+const WHITE = '#ffffff';
+const GRAY = '#888888';
+const CARD_BG = '#141414';
+const RED = '#ff3b30';
+
+const PLANS = [
   {
-    emoji: '🤖',
-    title: 'IA Avancée',
-    desc: 'Powered by GPT — analyse intelligente',
-    color: '#6366f1',
+    name: 'GO',
+    base: 'ChatGPT Go — $8/mois',
+    oldPrice: '1 990',
+    discount: '-10%',
+    price: '1 790',
+    features: ['GPT-5 accès standard', '300 messages / mois', 'Edahabia ou CIB', 'Facture DZD'],
+    popular: false,
   },
   {
-    emoji: '💰',
-    title: 'Finance Islamique',
-    desc: 'Conseils halal & conformes Charia',
-    color: '#10b981',
+    name: 'PLUS',
+    base: 'ChatGPT Plus — $20/mois',
+    oldPrice: '2 490',
+    discount: '-20%',
+    price: '1 990',
+    features: ['GPT-5 complet', '1 000 messages / mois', 'Images DALL-E', 'Support WhatsApp'],
+    popular: true,
   },
   {
-    emoji: '📊',
-    title: 'Analyse de Marché',
-    desc: 'Données en temps réel & prévisions',
-    color: '#f59e0b',
-  },
-  {
-    emoji: '🔒',
-    title: 'Sécurité Totale',
-    desc: 'Vos données protégées & privées',
-    color: '#3b82f6',
+    name: 'BUSINESS',
+    base: 'ChatGPT Business — $30/user',
+    oldPrice: '3 490',
+    discount: '-10%',
+    price: '3 140',
+    features: ['GPT-5 complet', '3 000 messages / mois', '3 utilisateurs inclus', 'Support dédié'],
+    popular: false,
   },
 ];
 
 export default makeScene2D(function* (view) {
-  view.fill('#0a0a1a');
+  view.fill(BG);
+
+  const sectionTag = createRef<Txt>();
   const title = createRef<Txt>();
   const cards = createRefArray<Rect>();
-  const cardTexts = createRefArray<Txt>();
-  const cardDescs = createRefArray<Txt>();
-  const cardEmojis = createRefArray<Txt>();
-  const cardAccents = createRefArray<Rect>();
-
-  const positions = [
-    {x: -300, y: -80},
-    {x: 100, y: -80},
-    {x: -300, y: 120},
-    {x: 100, y: 120},
-  ];
+  const cursor = createRef<Txt>();
 
   view.add(
     <>
       <Txt
-        ref={title}
-        text={'Pourquoi DinarGPT ?'}
-        fontSize={52}
-        fontWeight={800}
-        fill={'#ffffff'}
+        ref={sectionTag}
+        text={'💰 TARIFS — OFFRE DE LANCEMENT'}
+        fontSize={16}
+        fontWeight={600}
+        fill={GREEN}
         fontFamily={'Arial, sans-serif'}
-        y={-280}
+        letterSpacing={2}
+        y={-310}
+        opacity={0}
+      />
+      <Txt
+        ref={title}
+        text={'Choisissez votre plan'}
+        fontSize={46}
+        fontWeight={900}
+        fill={WHITE}
+        fontFamily={'Arial, sans-serif'}
+        y={-260}
         opacity={0}
       />
 
-      {FEATURES.map((f, i) => (
+      {PLANS.map((plan, i) => (
         <Rect
           ref={cards}
-          width={360}
-          height={160}
-          radius={20}
-          fill={'rgba(20,20,50,0.9)'}
-          stroke={f.color + '55'}
-          lineWidth={1.5}
-          x={positions[i].x}
-          y={positions[i].y}
+          width={300}
+          height={340}
+          radius={16}
+          fill={CARD_BG}
+          stroke={plan.popular ? GREEN : '#2a2a2a'}
+          lineWidth={plan.popular ? 2 : 1}
+          x={(i - 1) * 330}
+          y={30}
           opacity={0}
-          scale={0.85}
-          shadowColor={f.color + '44'}
-          shadowBlur={30}
+          scale={0.88}
+          shadowColor={plan.popular ? GREEN + '33' : 'rgba(0,0,0,0)'}
+          shadowBlur={plan.popular ? 40 : 0}
         >
-          {/* Left accent bar */}
-          <Rect
-            ref={cardAccents}
-            width={5}
-            height={100}
-            radius={3}
-            fill={f.color}
-            x={-165}
-          />
+          {/* Popular badge */}
+          {plan.popular && (
+            <Rect
+              width={110}
+              height={28}
+              radius={14}
+              fill={GREEN}
+              y={-183}
+            >
+              <Txt
+                text={'POPULAIRE'}
+                fontSize={12}
+                fontWeight={700}
+                fill={'#000'}
+                fontFamily={'Arial, sans-serif'}
+                letterSpacing={1}
+              />
+            </Rect>
+          )}
 
-          {/* Emoji */}
+          {/* Plan name */}
           <Txt
-            ref={cardEmojis}
-            text={f.emoji}
-            fontSize={38}
-            x={-120}
-            y={-15}
-          />
-
-          {/* Feature title */}
-          <Txt
-            ref={cardTexts}
-            text={f.title}
-            fontSize={22}
+            text={plan.name}
+            fontSize={20}
             fontWeight={700}
-            fill={'#ffffff'}
+            fill={GRAY}
             fontFamily={'Arial, sans-serif'}
-            x={40}
-            y={-22}
+            y={plan.popular ? -148 : -138}
           />
 
-          {/* Feature description */}
+          {/* Base info */}
           <Txt
-            ref={cardDescs}
-            text={f.desc}
-            fontSize={15}
-            fontWeight={400}
-            fill={'rgba(180,185,220,0.85)'}
+            text={plan.base}
+            fontSize={12}
+            fill={GRAY}
             fontFamily={'Arial, sans-serif'}
-            x={40}
-            y={16}
+            y={plan.popular ? -118 : -108}
           />
+
+          {/* Old price + discount */}
+          <Rect layout gap={8} alignItems={'center'} y={plan.popular ? -88 : -78}>
+            <Txt
+              text={plan.oldPrice + ' DZD'}
+              fontSize={14}
+              fill={GRAY}
+              fontFamily={'Arial, sans-serif'}
+              opacity={0.5}
+            />
+            <Rect padding={[3, 8]} radius={10} fill={RED}>
+              <Txt
+                text={plan.discount}
+                fontSize={12}
+                fontWeight={700}
+                fill={WHITE}
+                fontFamily={'Arial, sans-serif'}
+              />
+            </Rect>
+          </Rect>
+
+          {/* Price */}
+          <Rect layout gap={4} alignItems={'baseline'} y={plan.popular ? -42 : -32}>
+            <Txt
+              text={plan.price}
+              fontSize={plan.popular ? 52 : 44}
+              fontWeight={900}
+              fill={plan.popular ? GREEN : WHITE}
+              fontFamily={'Arial, sans-serif'}
+            />
+            <Txt
+              text={'DZD'}
+              fontSize={18}
+              fontWeight={600}
+              fill={GRAY}
+              fontFamily={'Arial, sans-serif'}
+            />
+          </Rect>
+
+          <Txt
+            text={'/ mois · offre de lancement'}
+            fontSize={12}
+            fill={GRAY}
+            fontFamily={'Arial, sans-serif'}
+            y={plan.popular ? 20 : 28}
+          />
+
+          {/* Features */}
+          {plan.features.map((f, fi) => (
+            <Txt
+              text={'✓  ' + f}
+              fontSize={13}
+              fill={plan.popular ? WHITE : GRAY}
+              fontFamily={'Arial, sans-serif'}
+              y={plan.popular ? 55 + fi * 26 : 63 + fi * 26}
+            />
+          ))}
+
+          {/* CTA */}
+          <Rect
+            width={240}
+            height={44}
+            radius={22}
+            fill={plan.popular ? GREEN : 'rgba(0,0,0,0)'}
+            stroke={plan.popular ? 'rgba(0,0,0,0)' : '#2a2a2a'}
+            lineWidth={1}
+            y={148}
+          >
+            <Txt
+              text={'Réserver ma place →'}
+              fontSize={14}
+              fontWeight={700}
+              fill={plan.popular ? '#000' : GRAY}
+              fontFamily={'Arial, sans-serif'}
+            />
+          </Rect>
         </Rect>
       ))}
+
+      {/* Cursor emoji */}
+      <Txt ref={cursor} text={'👆'} fontSize={36} opacity={0} x={0} y={200} />
     </>,
   );
 
-  // ── Animation ──
-
-  // Title
+  // Animate section tag
   yield* all(
-    title().opacity(1, 0.7, easeOutCubic),
-    title().y(-260, 0.7, easeOutCubic),
+    sectionTag().opacity(1, 0.5),
+    sectionTag().y(-300, 0.5, easeOutCubic),
+  );
+  yield* all(
+    title().opacity(1, 0.6),
+    title().y(-250, 0.6, easeOutCubic),
   );
 
-  yield* waitFor(0.3);
+  yield* waitFor(0.2);
 
-  // Cards fan in with stagger
-  yield* sequence(
-    0.12,
-    ...cards.map((card) =>
-      all(
-        card.opacity(1, 0.5, easeOutCubic),
-        card.scale(1, 0.5, easeOutCubic),
-      ),
-    ),
-  );
-
-  yield* waitFor(1.8);
-
-  // Highlight each card briefly
+  // Cards fan in
   yield* sequence(
     0.15,
-    ...cards.map((card, i) =>
-      all(
-        card.scale(1.04, 0.18, easeInOutCubic),
-        card.scale(1, 0.18, easeInOutCubic),
-      ),
+    ...cards.map((card) =>
+      all(card.opacity(1, 0.5, easeOutCubic), card.scale(1, 0.5, easeOutCubic)),
     ),
   );
 
   yield* waitFor(0.8);
 
+  // Cursor points to PLUS plan
+  yield* all(cursor().opacity(1, 0.3), cursor().y(170, 0.3));
+  yield* cursor().y(155, 0.3, easeInOutCubic);
+  yield* cursor().y(165, 0.2);
+
+  yield* waitFor(1.2);
+
   // Fade out
   yield* all(
-    title().opacity(0, 0.5, easeInCubic),
-    ...cards.map((card) => card.opacity(0, 0.5, easeInCubic)),
+    sectionTag().opacity(0, 0.5),
+    title().opacity(0, 0.5),
+    cursor().opacity(0, 0.3),
+    ...cards.map((c) => c.opacity(0, 0.5)),
   );
 });

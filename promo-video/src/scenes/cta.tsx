@@ -1,4 +1,4 @@
-import {makeScene2D, Rect, Txt, Circle, Line} from '@motion-canvas/2d';
+import {makeScene2D, Rect, Txt, Circle} from '@motion-canvas/2d';
 import {
   createRef,
   all,
@@ -7,226 +7,422 @@ import {
   easeOutCubic,
   easeInCubic,
   easeInOutCubic,
-  loop,
-  cancel,
 } from '@motion-canvas/core';
 
+const GREEN = '#00c896';
+const BG = '#0a0a0a';
+const WHITE = '#ffffff';
+const GRAY = '#888888';
+const CARD_BG = '#141414';
+const RED = '#ff3b30';
+const EDAHABIA_BLUE = '#1a4fa0';
+
 export default makeScene2D(function* (view) {
-  view.fill('#0a0a1a');
-  const bgGlow1 = createRef<Circle>();
-  const bgGlow2 = createRef<Circle>();
+  view.fill(BG);
+
+  // Payment screen elements
+  const paymentCard = createRef<Rect>();
+  const payLabel = createRef<Txt>();
+  const clientInfo = createRef<Rect>();
+  const amountLabel = createRef<Txt>();
+  const amount = createRef<Txt>();
+  const planLabel = createRef<Txt>();
+  const edahabiaRow = createRef<Rect>();
+  const edahabiaCheck = createRef<Circle>();
+  const cibRow = createRef<Rect>();
+  const payBtn = createRef<Rect>();
+  const payBtnTxt = createRef<Txt>();
+
+  // Success screen
+  const successCard = createRef<Rect>();
+  const checkCircle = createRef<Circle>();
+  const checkMark = createRef<Txt>();
+  const successTitle = createRef<Txt>();
+  const successSub = createRef<Txt>();
+  const successPlan = createRef<Rect>();
+
+  // Final CTA
+  const finalLogo = createRef<Rect>();
+  const finalSlogan = createRef<Txt>();
+  const finalBtn = createRef<Rect>();
+  const finalBtnTxt = createRef<Txt>();
+  const finalUrl = createRef<Txt>();
   const badge = createRef<Rect>();
-  const headline = createRef<Txt>();
-  const subheadline = createRef<Txt>();
-  const ctaButton = createRef<Rect>();
-  const ctaText = createRef<Txt>();
-  const urlText = createRef<Txt>();
-  const line1 = createRef<Line>();
-  const line2 = createRef<Line>();
-  const launchTag = createRef<Rect>();
-  const launchTxt = createRef<Txt>();
 
   view.add(
     <>
-      {/* Background glows */}
-      <Circle
-        ref={bgGlow1}
-        width={700}
-        height={700}
-        fill={'rgba(99,102,241,0.1)'}
-        x={-200}
-        y={100}
-        opacity={0}
-      />
-      <Circle
-        ref={bgGlow2}
-        width={500}
-        height={500}
-        fill={'rgba(16,185,129,0.07)'}
-        x={200}
-        y={-100}
-        opacity={0}
-      />
-
-      {/* Decorative lines */}
-      <Line
-        ref={line1}
-        points={[[-500, -10], [500, -10]]}
-        lineWidth={1}
-        stroke={'rgba(99,102,241,0.2)'}
-        opacity={0}
-      />
-      <Line
-        ref={line2}
-        points={[[-500, 10], [500, 10]]}
-        lineWidth={1}
-        stroke={'rgba(99,102,241,0.2)'}
-        opacity={0}
-      />
-
-      {/* Launch badge */}
+      {/* ── PAYMENT CARD ── */}
       <Rect
-        ref={launchTag}
-        width={200}
+        ref={paymentCard}
+        width={420}
+        height={460}
+        radius={24}
+        fill={CARD_BG}
+        stroke={'#2a2a2a'}
+        lineWidth={1}
+        opacity={0}
+        scale={0.85}
+        shadowColor={'rgba(0,200,150,0.15)'}
+        shadowBlur={60}
+      >
+        {/* Header */}
+        <Rect
+          width={380}
+          height={50}
+          fill={'rgba(0,0,0,0)'}
+          y={-175}
+          layout
+          gap={10}
+          alignItems={'center'}
+        >
+          <Rect width={32} height={32} radius={16} fill={GREEN}>
+            <Txt text={'C'} fontSize={18} fontWeight={900} fill={'#000'} fontFamily={'Arial'} />
+          </Rect>
+          <Rect layout direction={'column'} gap={2}>
+            <Txt text={'Chargily Pay'} fontSize={16} fontWeight={700} fill={WHITE} fontFamily={'Arial, sans-serif'} />
+            <Txt text={'Paiement sécurisé'} fontSize={12} fill={GRAY} fontFamily={'Arial, sans-serif'} />
+          </Rect>
+        </Rect>
+
+        {/* Client info */}
+        <Rect
+          ref={clientInfo}
+          width={380}
+          height={70}
+          radius={10}
+          fill={'#1e1e1e'}
+          y={-100}
+          layout
+          gap={0}
+          direction={'column'}
+          padding={14}
+        >
+          <Rect layout justifyContent={'space-between'} width={352}>
+            <Txt text={'Client'} fontSize={12} fill={GRAY} fontFamily={'Arial, sans-serif'} />
+            <Txt text={'Karim B.'} fontSize={12} fontWeight={600} fill={WHITE} fontFamily={'Arial, sans-serif'} />
+          </Rect>
+          <Rect layout justifyContent={'space-between'} width={352} marginTop={8}>
+            <Txt text={'Plan'} fontSize={12} fill={GRAY} fontFamily={'Arial, sans-serif'} />
+            <Txt text={'Plus'} fontSize={12} fontWeight={700} fill={GREEN} fontFamily={'Arial, sans-serif'} />
+          </Rect>
+        </Rect>
+
+        {/* Amount */}
+        <Txt
+          ref={amountLabel}
+          text={'MONTANT À PAYER'}
+          fontSize={11}
+          fill={GRAY}
+          fontFamily={'Arial, sans-serif'}
+          letterSpacing={2}
+          y={-18}
+        />
+        <Rect layout gap={6} alignItems={'baseline'} y={28}>
+          <Txt
+            ref={amount}
+            text={'1 990'}
+            fontSize={58}
+            fontWeight={900}
+            fill={WHITE}
+            fontFamily={'Arial, sans-serif'}
+          />
+          <Txt text={'DZD'} fontSize={22} fontWeight={700} fill={GRAY} fontFamily={'Arial, sans-serif'} />
+        </Rect>
+        <Txt
+          ref={planLabel}
+          text={'DinarGPT — ChatGPT Plus'}
+          fontSize={13}
+          fill={GRAY}
+          fontFamily={'Arial, sans-serif'}
+          y={72}
+        />
+
+        {/* Edahabia row */}
+        <Rect
+          ref={edahabiaRow}
+          width={380}
+          height={54}
+          radius={12}
+          fill={'rgba(26,79,160,0.15)'}
+          stroke={EDAHABIA_BLUE}
+          lineWidth={1.5}
+          y={128}
+          layout
+          alignItems={'center'}
+          gap={12}
+          padding={[0, 16]}
+        >
+          <Rect width={38} height={26} radius={4} fill={EDAHABIA_BLUE}>
+            <Txt text={'E'} fontSize={16} fontWeight={900} fill={WHITE} fontFamily={'Arial'} />
+          </Rect>
+          <Rect layout direction={'column'} gap={2} grow={1}>
+            <Txt text={'Edahabia'} fontSize={15} fontWeight={700} fill={WHITE} fontFamily={'Arial, sans-serif'} />
+            <Txt text={'Algérie Poste · CCP'} fontSize={11} fill={GRAY} fontFamily={'Arial, sans-serif'} />
+          </Rect>
+          <Circle
+            ref={edahabiaCheck}
+            width={22}
+            height={22}
+            fill={GREEN}
+            opacity={0}
+          >
+            <Txt text={'✓'} fontSize={13} fontWeight={900} fill={'#000'} fontFamily={'Arial'} />
+          </Circle>
+        </Rect>
+
+        {/* CIB row */}
+        <Rect
+          ref={cibRow}
+          width={380}
+          height={54}
+          radius={12}
+          fill={'#1e1e1e'}
+          stroke={'#2a2a2a'}
+          lineWidth={1}
+          y={192}
+          layout
+          alignItems={'center'}
+          gap={12}
+          padding={[0, 16]}
+        >
+          <Rect width={38} height={26} radius={4} fill={RED}>
+            <Txt text={'CIB'} fontSize={10} fontWeight={900} fill={WHITE} fontFamily={'Arial'} />
+          </Rect>
+          <Rect layout direction={'column'} gap={2} grow={1}>
+            <Txt text={'Carte CIB'} fontSize={15} fontWeight={700} fill={WHITE} fontFamily={'Arial, sans-serif'} />
+            <Txt text={'Banques algériennes'} fontSize={11} fill={GRAY} fontFamily={'Arial, sans-serif'} />
+          </Rect>
+        </Rect>
+
+        {/* Pay button */}
+        <Rect
+          ref={payBtn}
+          width={380}
+          height={50}
+          radius={25}
+          fill={GREEN}
+          y={258}
+          shadowColor={GREEN + '66'}
+          shadowBlur={20}
+        >
+          <Txt
+            ref={payBtnTxt}
+            text={'Payer maintenant →'}
+            fontSize={16}
+            fontWeight={700}
+            fill={'#000'}
+            fontFamily={'Arial, sans-serif'}
+          />
+        </Rect>
+      </Rect>
+
+      {/* ── SUCCESS CARD ── */}
+      <Rect
+        ref={successCard}
+        width={420}
+        height={340}
+        radius={24}
+        fill={CARD_BG}
+        stroke={GREEN}
+        lineWidth={2}
+        opacity={0}
+        scale={0.85}
+        shadowColor={GREEN + '44'}
+        shadowBlur={60}
+      >
+        <Circle
+          ref={checkCircle}
+          width={80}
+          height={80}
+          fill={GREEN}
+          y={-100}
+          scale={0}
+        >
+          <Txt ref={checkMark} text={'✓'} fontSize={40} fontWeight={900} fill={'#000'} fontFamily={'Arial'} />
+        </Circle>
+        <Txt
+          ref={successTitle}
+          text={'Paiement confirmé !'}
+          fontSize={30}
+          fontWeight={900}
+          fill={WHITE}
+          fontFamily={'Arial, sans-serif'}
+          y={-10}
+          opacity={0}
+        />
+        <Txt
+          ref={successSub}
+          text={'Bienvenue sur DinarGPT 🎉'}
+          fontSize={20}
+          fill={GRAY}
+          fontFamily={'Arial, sans-serif'}
+          y={35}
+          opacity={0}
+        />
+        <Rect
+          width={280}
+          height={44}
+          radius={22}
+          fill={'rgba(0,200,150,0.1)'}
+          stroke={GREEN}
+          lineWidth={1}
+          y={95}
+          opacity={0}
+          ref={successPlan as any}
+        >
+          <Txt
+            text={'Plan PLUS · 1 990 DZD/mois'}
+            fontSize={15}
+            fontWeight={600}
+            fill={GREEN}
+            fontFamily={'Arial, sans-serif'}
+          />
+        </Rect>
+      </Rect>
+
+      {/* ── FINAL CTA ── */}
+      <Rect ref={finalLogo} y={-240} opacity={0} layout gap={0} alignItems={'center'}>
+        <Txt text={'Dinar'} fontSize={60} fontWeight={900} fill={WHITE} fontFamily={'Arial, sans-serif'} />
+        <Txt text={'GPT'} fontSize={60} fontWeight={900} fill={GREEN} fontFamily={'Arial, sans-serif'} />
+      </Rect>
+
+      <Txt
+        ref={finalSlogan}
+        text={"L'IA mondiale, enfin en Algérie."}
+        fontSize={30}
+        fontWeight={700}
+        fill={GREEN}
+        fontFamily={'Arial, sans-serif'}
+        y={-165}
+        opacity={0}
+      />
+
+      <Rect
+        ref={badge}
+        width={260}
         height={38}
         radius={19}
-        fill={'rgba(99,102,241,0.15)'}
-        stroke={'rgba(99,102,241,0.5)'}
+        fill={'rgba(255,59,48,0.15)'}
+        stroke={RED}
         lineWidth={1}
-        y={-240}
+        y={-110}
         opacity={0}
       >
         <Txt
-          ref={launchTxt}
-          text={'✦  LANCEMENT OFFICIEL  ✦'}
-          fontSize={13}
+          text={'🔥  -20% · Offre de lancement'}
+          fontSize={14}
           fontWeight={600}
-          fill={'rgba(165,180,252,0.9)'}
+          fill={RED}
           fontFamily={'Arial, sans-serif'}
-          letterSpacing={1}
         />
       </Rect>
 
-      {/* Main headline */}
-      <Txt
-        ref={headline}
-        text={'Rejoignez la révolution'}
-        fontSize={64}
-        fontWeight={900}
-        fill={'#ffffff'}
-        fontFamily={'Arial, sans-serif'}
-        y={-140}
-        opacity={0}
-      />
-
-      {/* Sub headline with gradient-like color */}
-      <Txt
-        ref={subheadline}
-        text={'Finance & Intelligence Artificielle'}
-        fontSize={36}
-        fontWeight={400}
-        fill={'rgba(165,180,252,0.9)'}
-        fontFamily={'Arial, sans-serif'}
-        y={-75}
-        opacity={0}
-      />
-
-      {/* CTA Button */}
       <Rect
-        ref={ctaButton}
-        width={340}
-        height={70}
-        radius={35}
-        fill={'#6366f1'}
-        y={30}
+        ref={finalBtn}
+        width={380}
+        height={60}
+        radius={30}
+        fill={RED}
+        y={-40}
         opacity={0}
-        scale={0.8}
-        shadowColor={'rgba(99,102,241,0.6)'}
-        shadowBlur={40}
+        scale={0.9}
+        shadowColor={RED + '66'}
+        shadowBlur={30}
       >
         <Txt
-          ref={ctaText}
-          text={'Essayer Gratuitement →'}
-          fontSize={22}
+          ref={finalBtnTxt}
+          text={'🔥  Réserver ma place — GRATUIT'}
+          fontSize={18}
           fontWeight={700}
-          fill={'#ffffff'}
+          fill={WHITE}
           fontFamily={'Arial, sans-serif'}
         />
       </Rect>
 
-      {/* URL */}
       <Txt
-        ref={urlText}
+        ref={finalUrl}
         text={'dinargpt.com'}
-        fontSize={28}
+        fontSize={26}
         fontWeight={700}
-        fill={'rgba(99,102,241,0.9)'}
+        fill={GREEN}
         fontFamily={'Arial, sans-serif'}
-        y={140}
-        opacity={0}
         letterSpacing={2}
+        y={50}
+        opacity={0}
       />
     </>,
   );
 
-  // ── Animation ──
-
-  // Background glows
+  // ── PAYMENT ANIMATION ──
   yield* all(
-    bgGlow1().opacity(1, 1.5),
-    bgGlow2().opacity(1, 1.2),
+    paymentCard().opacity(1, 0.6, easeOutCubic),
+    paymentCard().scale(1, 0.6, easeOutCubic),
   );
 
-  // Decorative lines
+  yield* waitFor(1.0);
+
+  // Edahabia selected
+  yield* edahabiaCheck().opacity(1, 0.3);
+
+  yield* waitFor(0.6);
+
+  // Button click
   yield* all(
-    line1().opacity(1, 0.5),
-    line2().opacity(1, 0.5),
+    payBtn().scale(0.96, 0.1),
+    payBtn().shadowBlur(40, 0.1),
+  );
+  yield* all(
+    payBtn().scale(1, 0.1),
+    payBtn().shadowBlur(20, 0.1),
   );
 
-  // Launch badge
+  yield* waitFor(0.4);
+
+  // Transition to success
+  yield* paymentCard().opacity(0, 0.4, easeInCubic);
+
   yield* all(
-    launchTag().opacity(1, 0.6, easeOutCubic),
-    launchTag().y(-230, 0.6, easeOutCubic),
+    successCard().opacity(1, 0.5, easeOutCubic),
+    successCard().scale(1, 0.5, easeOutCubic),
+  );
+
+  // Check appears
+  yield* all(
+    checkCircle().scale(1, 0.4, easeOutCubic),
   );
 
   yield* waitFor(0.2);
 
-  // Headline
   yield* sequence(
     0.15,
-    all(
-      headline().opacity(1, 0.7, easeOutCubic),
-      headline().y(-130, 0.7, easeOutCubic),
-    ),
-    all(
-      subheadline().opacity(1, 0.6, easeOutCubic),
-      subheadline().y(-65, 0.6, easeOutCubic),
-    ),
+    all(successTitle().opacity(1, 0.4)),
+    all(successSub().opacity(1, 0.4)),
+    all(successPlan().opacity(1, 0.4)),
   );
 
-  yield* waitFor(0.3);
+  yield* waitFor(1.2);
 
-  // CTA Button
-  yield* all(
-    ctaButton().opacity(1, 0.5, easeOutCubic),
-    ctaButton().scale(1, 0.5, easeOutCubic),
+  // Transition to final CTA
+  yield* successCard().opacity(0, 0.5, easeInCubic);
+
+  yield* waitFor(0.1);
+
+  yield* sequence(
+    0.1,
+    all(finalLogo().opacity(1, 0.6, easeOutCubic), finalLogo().y(-230, 0.6, easeOutCubic)),
+    all(finalSlogan().opacity(1, 0.5), finalSlogan().y(-155, 0.5, easeOutCubic)),
+    all(badge().opacity(1, 0.4), badge().y(-100, 0.4, easeOutCubic)),
+    all(finalBtn().opacity(1, 0.5, easeOutCubic), finalBtn().scale(1, 0.5, easeOutCubic)),
+    all(finalUrl().opacity(1, 0.5), finalUrl().y(40, 0.5, easeOutCubic)),
   );
 
-  yield* waitFor(0.2);
-
-  // URL
-  yield* all(
-    urlText().opacity(1, 0.5, easeOutCubic),
-    urlText().y(130, 0.5, easeOutCubic),
-  );
-
+  // Button pulse
   yield* waitFor(0.5);
+  yield* all(finalBtn().scale(1.04, 0.2, easeInOutCubic), finalBtn().shadowBlur(50, 0.2));
+  yield* all(finalBtn().scale(1, 0.2, easeInOutCubic), finalBtn().shadowBlur(30, 0.2));
+  yield* waitFor(0.4);
+  yield* all(finalBtn().scale(1.04, 0.2, easeInOutCubic), finalBtn().shadowBlur(50, 0.2));
+  yield* all(finalBtn().scale(1, 0.2, easeInOutCubic), finalBtn().shadowBlur(30, 0.2));
 
-  // Button pulse animation (2 times)
-  for (let i = 0; i < 2; i++) {
-    yield* all(
-      ctaButton().scale(1.06, 0.25, easeInOutCubic),
-      ctaButton().shadowBlur(70, 0.25),
-    );
-    yield* all(
-      ctaButton().scale(1, 0.25, easeInOutCubic),
-      ctaButton().shadowBlur(40, 0.25),
-    );
-    yield* waitFor(0.4);
-  }
-
-  yield* waitFor(1.5);
-
-  // Final fade out
-  yield* all(
-    bgGlow1().opacity(0, 0.8),
-    bgGlow2().opacity(0, 0.8),
-    line1().opacity(0, 0.5),
-    line2().opacity(0, 0.5),
-    launchTag().opacity(0, 0.5),
-    headline().opacity(0, 0.6),
-    subheadline().opacity(0, 0.5),
-    ctaButton().opacity(0, 0.5),
-    urlText().opacity(0, 0.5),
-  );
+  yield* waitFor(2.0);
 });
