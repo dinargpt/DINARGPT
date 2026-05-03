@@ -38,7 +38,7 @@ export default makeScene2D(function* (view) {
         height={320}
         lineWidth={2}
         stroke={'rgba(99,102,241,0.4)'}
-        fill={'transparent'}
+        fill={'rgba(0,0,0,0)'}
         opacity={0}
         scale={0.3}
       />
