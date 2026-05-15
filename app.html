@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>DinarGPT</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23cc0000'/%3E%3Ctext y='78' x='18' font-size='80' font-weight='900' fill='white' font-family='Arial'%3ED%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11/styles/github-dark.min.css">
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11/highlight.min.js"></script>
+<script src="config.js"></script>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+:root{
+  --bg:#212121;--sidebar:#171717;--hover:#2a2a2a;
+  --input-bg:#2f2f2f;--border:#3a3a3a;
+  --white:#ececec;--muted:#8e8ea0;--muted2:#6e6e80;
+  --ai-color:#10a37f;--ai-soft:rgba(16,163,127,.12);--ai-brd:rgba(16,163,127,.3);
+  --red:#ef4444;--orange:#f97316;--brand-red:#cc0000;
+  --fb:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;
+}
+body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-smoothing:antialiased}
+[dir="rtl"] body{font-family:'Cairo','Inter',sans-serif}
+
+/* ══ ANIMATIONS ══ */
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes msgIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes blink{0%,60%,100%{opacity:.25;transform:scale(.85)}30%{opacity:1;transform:scale(1)}}
+
+/* ══ LAYOUT ══ */
+.layout{display:flex;height:100vh}
+
+/* ══ SIDEBAR ══ */
+.sb{
+  width:256px;min-width:256px;background:var(--sidebar);
+  display:flex;flex-direction:column;height:100vh;
+  transition:width .25s,min-width .25s;overflow:hidden;
+  flex-shrink:0;position:relative;z-index:20;
+}
+.sb.hidden{width:0;min-width:0}
+
+.sb-toprow{display:flex;align-items:center;gap:4px;padding:10px 8px;flex-shrink:0}
+.ico-btn{
+  width:36px;height:36px;border-radius:8px;background:none;border:none;cursor:pointer;
+  color:var(--muted);display:flex;align-items:center;justify-content:center;
+  transition:background .12s,color .12s;flex-shrink:0;
+}
+.ico-btn:hover{background:var(--hover);color:var(--white)}
+
+/* ── LOGO D ── */
+.sb-logo-d{
+  width:28px;height:28px;border-radius:7px;
+  background:var(--brand-red);
+  display:flex;align-items:center;justify-content:center;
+  font-size:17px;font-weight:900;color:#fff;
+  font-family:'Inter',sans-serif;letter-spacing:-.5px;
+  flex-shrink:0;
+}
+.sb-brand{
+  flex:1;display:flex;align-items:center;gap:8px;
+  padding:4px 6px;border-radius:8px;background:none;border:none;
+  cursor:pointer;transition:background .12s;
+}
+.sb-brand:hover{background:var(--hover)}
+.sb-brand-name{font-size:15px;font-weight:600;color:var(--white);letter-spacing:-.2px}
+.sb-brand-name span{transition:color .3s}
+
+.sb-newbtn{
+  margin:2px 8px 10px;display:flex;align-items:center;gap:10px;
+  padding:9px 12px;border-radius:10px;cursor:pointer;background:none;
+  border:1px solid var(--border);color:var(--white);
+  font-family:var(--fb);font-size:13.5px;font-weight:500;
+  transition:background .12s,border-color .12s;width:calc(100% - 16px);
+}
+.sb-newbtn:hover{background:var(--hover);border-color:var(--ai-color)}
+.sb-newbtn-ico{
+  width:26px;height:26px;border-radius:6px;background:var(--ai-color);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .3s;
+}
+
+/* AI card */
+.sb-aicard{margin:0 8px 10px;padding:11px 12px;border-radius:10px;background:var(--hover);border:1px solid var(--border);flex-shrink:0;transition:border-color .3s}
+.sb-aicard-top{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+.sb-ai-logo{width:30px;height:30px;border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sb-ai-name{font-size:13px;font-weight:600;color:var(--white)}
+.sb-ai-plan{font-size:11px;color:var(--muted);margin-top:1px}
+.q-row{display:flex;justify-content:space-between;margin-bottom:5px}
+.q-lbl{font-size:11px;color:var(--muted)}
+.q-val{font-size:11px;font-weight:500;color:var(--white)}
+.q-track{height:3px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden}
+.q-fill{height:100%;border-radius:2px;background:var(--ai-color);transition:width .5s,background .3s}
+.q-fill.warn{background:var(--orange)}.q-fill.crit{background:var(--red)}
+
+/* History */
+.sb-hlbl{padding:10px 14px 4px;font-size:11px;font-weight:600;color:var(--muted2);text-transform:uppercase;letter-spacing:.05em;flex-shrink:0}
+.sb-hlist{flex:1;overflow-y:auto;padding:2px 8px 8px}
+.sb-hlist::-webkit-scrollbar{width:3px}
+.sb-hlist::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.sb-hitem{display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:8px;cursor:pointer;transition:background .12s;margin-bottom:1px;border:1px solid transparent}
+.sb-hitem:hover{background:var(--hover)}
+.sb-hitem.active{background:var(--hover);border-color:var(--border)}
+.sb-htitle{flex:1;font-size:13.5px;color:rgba(236,236,236,.8);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-hitem.active .sb-htitle{color:var(--white)}
+.sb-hdel{opacity:0;background:none;border:none;cursor:pointer;color:var(--muted);font-size:13px;padding:2px 4px;border-radius:4px;flex-shrink:0;transition:all .12s}
+.sb-hitem:hover .sb-hdel{opacity:1}
+.sb-hdel:hover{color:var(--red);background:rgba(239,68,68,.1)}
+.sb-hempty{text-align:center;padding:20px 12px;font-size:13px;color:var(--muted);line-height:1.7}
+
+/* Footer */
+.sb-foot{padding:8px;border-top:1px solid var(--border);flex-shrink:0}
+.sb-urow{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:10px;cursor:pointer;transition:background .12s;border:none;background:none;width:100%;text-align:left}
+.sb-urow:hover{background:var(--hover)}
+.sb-av{width:32px;height:32px;border-radius:8px;flex-shrink:0;background:var(--ai-color);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;transition:background .3s}
+.sb-uinfo{flex:1;min-width:0}
+.sb-uemail{font-size:13px;color:var(--white);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-uplbl{font-size:11px;color:var(--muted)}
+.sb-ulogout{background:none;border:none;cursor:pointer;color:var(--muted);padding:4px;border-radius:5px;flex-shrink:0;transition:color .12s,background .12s}
+.sb-ulogout:hover{color:var(--red);background:rgba(239,68,68,.1)}
+
+/* ══ MAIN ══ */
+.main{flex:1;display:flex;flex-direction:column;height:100vh;overflow:hidden;min-width:0}
+
+/* ── DESKTOP TOPBAR (toujours visible) ── */
+.desk-topbar{
+  display:flex;align-items:center;gap:10px;
+  padding:8px 16px;border-bottom:1px solid var(--border);
+  flex-shrink:0;background:var(--bg);height:50px;
+}
+.desk-toggle{
+  width:36px;height:36px;border-radius:8px;background:none;border:none;
+  color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:background .12s,color .12s;flex-shrink:0;
+}
+.desk-toggle:hover{background:var(--hover);color:var(--white)}
+.desk-ai-label{font-size:14px;font-weight:600;color:var(--white);flex:1;display:flex;align-items:center;gap:8px}
+.desk-new{
+  background:none;border:1px solid var(--border);border-radius:8px;
+  padding:6px 14px;font-size:12px;color:var(--muted);cursor:pointer;
+  font-family:var(--fb);transition:all .12s;
+}
+.desk-new:hover{color:var(--white);border-color:var(--ai-color)}
+
+/* Mobile bar */
+.mob-bar{display:none;padding:10px 14px;border-bottom:1px solid var(--border);align-items:center;gap:10px;flex-shrink:0;background:var(--bg)}
+.mob-btn{width:36px;height:36px;border-radius:8px;background:none;border:none;color:var(--muted);cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center;transition:background .12s,color .12s}
+.mob-btn:hover{background:var(--hover);color:var(--white)}
+.mob-title{font-size:15px;font-weight:600;color:var(--white);flex:1;text-align:center}
+
+/* Warning */
+.warnbar{display:none;padding:8px 20px;font-size:13px;align-items:center;gap:10px;flex-shrink:0}
+.warnbar.show{display:flex}
+.warnbar.yellow{background:rgba(249,115,22,.07);border-bottom:1px solid rgba(249,115,22,.18);color:#fb923c}
+.warnbar.red{background:rgba(239,68,68,.07);border-bottom:1px solid rgba(239,68,68,.18);color:#fca5a5}
+.warnbar-cta{margin-left:auto;background:var(--ai-color);color:#fff;border:none;border-radius:6px;padding:5px 14px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;font-family:var(--fb);transition:opacity .15s,background .3s}
+.warnbar-cta:hover{opacity:.85}
+
+/* Chat */
+.chat-scroll{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+.chat-scroll::-webkit-scrollbar{width:6px}
+.chat-scroll::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* WELCOME */
+.welcome{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 20px;text-align:center;animation:fadeUp .4s ease}
+.wlc-icon{width:68px;height:68px;border-radius:18px;background:#fff;border:2px solid var(--ai-color);display:flex;align-items:center;justify-content:center;margin-bottom:18px;box-shadow:0 8px 32px rgba(0,0,0,.4);transition:border-color .3s}
+.wlc-h1{font-size:26px;font-weight:600;color:var(--white);letter-spacing:-.4px;margin-bottom:8px}
+.wlc-sub{font-size:14.5px;color:var(--muted);max-width:380px;line-height:1.65;margin-bottom:26px}
+.sug-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;max-width:560px;width:100%}
+.sug-card{background:var(--input-bg);border:1px solid var(--border);border-radius:12px;padding:13px 15px;cursor:pointer;text-align:left;transition:border-color .15s,background .15s}
+.sug-card:hover{border-color:var(--ai-color);background:var(--ai-soft)}
+.sug-emoji{font-size:17px;margin-bottom:5px;display:block}
+.sug-text{font-size:13px;color:var(--white);font-weight:500;line-height:1.4}
+.sug-hint{font-size:11.5px;color:var(--muted);margin-top:3px}
+
+/* MESSAGES */
+.msgs-wrap{width:100%;max-width:768px;margin:0 auto;padding:20px 20px 4px;display:flex;flex-direction:column}
+.msg-row{animation:msgIn .25s ease;padding:10px 0}
+.msg-row.user{display:flex;justify-content:flex-end}
+.msg-row.ai{display:flex;gap:12px;align-items:flex-start}
+.user-bubble{background:var(--input-bg);border-radius:18px 18px 4px 18px;padding:11px 16px;max-width:72%;font-size:15px;line-height:1.65;color:var(--white);word-wrap:break-word}
+.ai-avatar{width:28px;height:28px;border-radius:8px;flex-shrink:0;background:#fff;border:1.5px solid var(--ai-color);display:flex;align-items:center;justify-content:center;margin-top:3px;transition:border-color .3s}
+.ai-body{flex:1;min-width:0;padding-top:1px}
+.ai-name{font-size:12px;font-weight:600;color:var(--ai-color);margin-bottom:6px;transition:color .3s}
+.ai-text{font-size:15px;line-height:1.75;color:var(--white);word-wrap:break-word}
+.ai-text p{margin-bottom:12px}.ai-text p:last-child{margin-bottom:0}
+.ai-text h1,.ai-text h2,.ai-text h3{font-weight:600;margin:16px 0 8px;color:var(--white)}
+.ai-text h1{font-size:20px}.ai-text h2{font-size:17px}.ai-text h3{font-size:15px}
+.ai-text ul,.ai-text ol{padding-left:22px;margin:8px 0}
+.ai-text li{margin-bottom:5px;line-height:1.65}
+.ai-text code{font-family:'JetBrains Mono','Fira Code',monospace;font-size:13px;background:rgba(255,255,255,.08);border:1px solid var(--border);border-radius:5px;padding:2px 6px;color:#e2e8f0}
+.ai-text pre{background:#1a1a2e;border:1px solid var(--border);border-radius:10px;margin:12px 0;overflow:hidden}
+.code-hdr{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border-bottom:1px solid var(--border);font-size:12px;color:var(--muted)}
+.code-hdr button{background:none;border:none;color:var(--muted);cursor:pointer;font-size:12px;font-family:var(--fb);transition:color .12s}
+.code-hdr button:hover{color:var(--white)}
+.ai-text pre code{display:block;padding:14px;font-size:13px;background:none;border:none;overflow-x:auto;line-height:1.6;color:#e2e8f0}
+.ai-text blockquote{border-left:3px solid var(--ai-color);padding-left:14px;color:var(--muted);margin:10px 0;font-style:italic}
+.ai-text table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px}
+.ai-text th,.ai-text td{padding:8px 12px;border:1px solid var(--border);text-align:left}
+.ai-text th{background:var(--hover);font-weight:600}
+.ai-text strong{font-weight:600;color:var(--white)}
+.ai-text a{color:var(--ai-color);text-decoration:underline}
+.ai-text hr{border:none;border-top:1px solid var(--border);margin:16px 0}
+.ai-actions{display:flex;gap:6px;margin-top:10px}
+.ai-copy{background:none;border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12px;color:var(--muted);cursor:pointer;transition:all .12s;font-family:var(--fb)}
+.ai-copy:hover{background:var(--hover);color:var(--white);border-color:var(--ai-color)}
+
+/* TYPING */
+.typing-row{display:flex;gap:12px;align-items:flex-start;padding:10px 0;animation:msgIn .25s ease}
+.typing-av{width:28px;height:28px;border-radius:8px;flex-shrink:0;background:#fff;border:1.5px solid var(--ai-color);display:flex;align-items:center;justify-content:center;margin-top:3px}
+.typing-dots{display:flex;gap:5px;padding-top:8px}
+.typing-dots span{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:blink 1s ease infinite}
+.typing-dots span:nth-child(2){animation-delay:.2s}
+.typing-dots span:nth-child(3){animation-delay:.4s}
+
+/* ECO */
+.eco-wrap{max-width:768px;margin:6px auto;width:100%;padding:0 20px;animation:msgIn .3s ease}
+.eco-inner{background:rgba(249,115,22,.07);border:1px dashed rgba(249,115,22,.3);border-radius:10px;padding:10px 14px;font-size:13px;color:#fb923c;display:flex;align-items:center;gap:10px}
+.eco-btn{margin-left:auto;background:#f97316;color:#fff;border:none;border-radius:6px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;font-family:var(--fb)}
+
+/* INPUT */
+.input-wrap{padding:12px 20px 18px;flex-shrink:0;background:var(--bg)}
+.input-inner{max-width:768px;margin:0 auto}
+.input-box{background:var(--input-bg);border:1px solid var(--border);border-radius:14px;display:flex;align-items:flex-end;gap:8px;padding:10px 12px;transition:border-color .2s,box-shadow .2s}
+.input-box:focus-within{border-color:var(--ai-color);box-shadow:0 0 0 3px var(--ai-soft)}
+.input-ta{flex:1;background:none;border:none;outline:none;color:var(--white);font-family:var(--fb);font-size:15px;resize:none;max-height:200px;line-height:1.6;padding:3px 0}
+.input-ta::placeholder{color:var(--muted)}
+.send-btn{width:36px;height:36px;border-radius:9px;flex-shrink:0;background:var(--ai-color);border:none;cursor:pointer;color:#fff;display:flex;align-items:center;justify-content:center;transition:opacity .15s,transform .12s,background .3s}
+.send-btn:hover{opacity:.85;transform:scale(1.04)}
+.send-btn:disabled{opacity:.35;cursor:default;transform:none}
+.input-hint{text-align:center;font-size:11.5px;color:var(--muted2);margin-top:7px}
+
+/* MOBILE */
+@media(max-width:768px){
+  .layout{position:relative}
+  .sb{position:fixed;left:0;top:0;bottom:0;z-index:100;transform:translateX(-100%);transition:transform .25s;box-shadow:4px 0 20px rgba(0,0,0,.5);width:256px;min-width:256px}
+  .sb.hidden{transform:translateX(-100%) !important;width:256px;min-width:256px}
+  .sb.open{transform:none}
+  .sb-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:99;backdrop-filter:blur(3px)}
+  .sb-overlay.show{display:block}
+  .mob-bar{display:flex}
+  .desk-topbar{display:none}
+  .sug-grid{grid-template-columns:1fr}
+  .msgs-wrap{padding:16px 14px 4px}
+  .input-wrap{padding:10px 14px 16px}
+}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+</style>
+</head>
+<body>
+
+<div class="sb-overlay" id="sbOverlay" onclick="closeSb()"></div>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <nav class="sb" id="sb">
+    <div class="sb-toprow">
+      <button class="ico-btn" onclick="toggleSb()" title="Fermer sidebar">
+        <svg width="18" height="14" viewBox="0 0 18 14" fill="none"><rect width="18" height="1.5" rx=".75" fill="currentColor"/><rect y="6.25" width="18" height="1.5" rx=".75" fill="currentColor"/><rect y="12.5" width="18" height="1.5" rx=".75" fill="currentColor"/></svg>
+      </button>
+      <button class="sb-brand" onclick="newChat()">
+        <div class="sb-logo-d">D</div>
+        <span class="sb-brand-name">inar<span id="brandSpan">GPT</span></span>
+      </button>
+      <button class="ico-btn" onclick="newChat()" title="Nouvelle conversation">
+        <svg width="17" height="17" viewBox="0 0 17 17" fill="none"><path d="M8.5 1v15M1 8.5h15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <div class="sb-aicard">
+      <div class="sb-aicard-top">
+        <div class="sb-ai-logo" id="sbAiLogo"></div>
+        <div>
+          <div class="sb-ai-name" id="sbAiName">—</div>
+          <div class="sb-ai-plan" id="sbAiPlan">—</div>
+        </div>
+      </div>
+      <div class="q-row">
+        <span class="q-lbl">Messages restants</span>
+        <span class="q-val" id="qVal">—</span>
+      </div>
+      <div class="q-track"><div class="q-fill" id="qFill" style="width:100%"></div></div>
+    </div>
+
+    <button class="sb-newbtn" onclick="newChat()">
+      <div class="sb-newbtn-ico" id="sbNewIco">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M6.5 1v11M1 6.5h11" stroke="white" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </div>
+      Nouvelle conversation
+    </button>
+
+    <div class="sb-hlbl">Conversations</div>
+    <div class="sb-hlist" id="sbHlist"><div class="sb-hempty">Tes conversations apparaîtront ici 💬</div></div>
+
+    <div class="sb-foot">
+      <button class="sb-urow">
+        <div class="sb-av" id="sbAv">?</div>
+        <div class="sb-uinfo">
+          <div class="sb-uemail" id="sbEmail">—</div>
+          <div class="sb-uplbl" id="sbPlan">—</div>
+        </div>
+        <button class="sb-ulogout" onclick="doLogout()" title="Déconnexion">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6 2H3a1 1 0 00-1 1v10a1 1 0 001 1h3M11 11l3-3-3-3M14 8H6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- Desktop topbar — TOUJOURS VISIBLE, contient le toggle -->
+    <div class="desk-topbar">
+      <button class="desk-toggle" onclick="toggleSb()" title="Sidebar">
+        <svg width="18" height="14" viewBox="0 0 18 14" fill="none"><rect width="18" height="1.5" rx=".75" fill="currentColor"/><rect y="6.25" width="18" height="1.5" rx=".75" fill="currentColor"/><rect y="12.5" width="18" height="1.5" rx=".75" fill="currentColor"/></svg>
+      </button>
+      <div class="desk-ai-label">
+        <div id="deskAiLogo" style="width:22px;height:22px;display:flex;align-items:center;justify-content:center"></div>
+        <span id="deskAiName">DinarGPT</span>
+      </div>
+      <button class="desk-new" onclick="newChat()">+ Nouveau</button>
+    </div>
+
+    <!-- Mobile bar -->
+    <div class="mob-bar">
+      <button class="mob-btn" onclick="openSb()">
+        <svg width="18" height="14" viewBox="0 0 18 14" fill="none"><rect width="18" height="1.5" rx=".75" fill="currentColor"/><rect y="6.25" width="18" height="1.5" rx=".75" fill="currentColor"/><rect y="12.5" width="18" height="1.5" rx=".75" fill="currentColor"/></svg>
+      </button>
+      <div class="mob-title" id="mobTitle">DinarGPT</div>
+      <button class="mob-btn" onclick="newChat()">
+        <svg width="17" height="17" viewBox="0 0 17 17" fill="none"><path d="M8.5 1v15M1 8.5h15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <div class="warnbar" id="warnbar">
+      <span id="warnTxt"></span>
+      <button class="warnbar-cta" id="warnCta" onclick="doRecharge()">Recharger →</button>
+    </div>
+
+    <div class="chat-scroll" id="chatScroll">
+      <div id="chatContent"></div>
+    </div>
+
+    <div class="input-wrap">
+      <div class="input-inner">
+        <div class="input-box">
+          <textarea class="input-ta" id="inputTA" placeholder="Envoie un message..." rows="1" onkeydown="onKey(event)" oninput="autoH(this)"></textarea>
+          <button class="send-btn" id="sendBtn" onclick="sendMsg()">
+            <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M1 7.5h13M8.5 2l5.5 5.5L8.5 13" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+        <div class="input-hint">DinarGPT · Les réponses sont générées par IA, vérifie les informations importantes</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════════
+// AI DATA
+// ════════════════════════════════════════════════════════════════
+const AI = {
+  chatgpt: {
+    label:'ChatGPT', color:'#10a37f', soft:'rgba(16,163,127,.12)', brd:'rgba(16,163,127,.3)',
+    logo:`<svg viewBox="0 0 41 41" fill="none" xmlns="http://www.w3.org/2000/svg" width="18" height="18"><path d="M37.532 16.87a9.963 9.963 0 00-.856-8.184 10.078 10.078 0 00-10.855-4.835 9.964 9.964 0 00-7.505-3.348 10.079 10.079 0 00-9.612 6.977 9.967 9.967 0 00-6.664 4.834 10.08 10.08 0 001.24 11.817 9.965 9.965 0 00.856 8.185 10.079 10.079 0 0010.855 4.835 9.965 9.965 0 007.504 3.347 10.078 10.078 0 009.617-6.981 9.967 9.967 0 006.663-4.834 10.079 10.079 0 00-1.243-11.813zM22.498 37.886a7.474 7.474 0 01-4.799-1.735c.061-.033.168-.091.237-.134l7.964-4.6a1.294 1.294 0 00.655-1.134V19.054l3.366 1.944a.12.12 0 01.066.092v9.299a7.505 7.505 0 01-7.49 7.496zM6.392 31.006a7.471 7.471 0 01-.894-5.023c.06.036.162.099.237.141l7.964 4.6a1.297 1.297 0 001.308 0l9.724-5.614v3.888a.12.12 0 01-.048.103l-8.051 4.649a7.504 7.504 0 01-10.24-2.744zM4.297 13.62A7.469 7.469 0 018.2 10.333c0 .068-.004.19-.004.274v9.201a1.294 1.294 0 00.654 1.132l9.723 5.614-3.366 1.944a.12.12 0 01-.114.012L7.044 23.86a7.504 7.504 0 01-2.747-10.24zm27.658 6.437l-9.724-5.615 3.367-1.943a.121.121 0 01.114-.012l8.048 4.648a7.498 7.498 0 01-1.158 13.528v-9.476a1.293 1.293 0 00-.647-1.13zm3.35-5.043c-.059-.037-.162-.099-.236-.141l-7.965-4.6a1.298 1.298 0 00-1.308 0l-9.723 5.614v-3.888a.12.12 0 01.048-.103l8.05-4.645a7.497 7.497 0 0111.135 7.763zm-21.063 6.929l-3.367-1.944a.12.12 0 01-.065-.092v-9.299a7.497 7.497 0 0112.293-5.756 6.94 6.94 0 00-.236.134l-7.965 4.6a1.294 1.294 0 00-.654 1.132l-.006 11.225zm1.829-3.943l4.33-2.501 4.332 2.499v4.993l-4.331 2.5-4.331-2.5V18z" fill="#10a37f"/></svg>`,
+    suggs:[{e:'💻',t:'Écris moi du code Python',h:'Programmation & Dev'},{e:'📝',t:'Génère des idées de contenu',h:'Marketing'},{e:'🌍',t:'Traduis ce texte en anglais',h:'Traduction'},{e:'🧮',t:'Résous ce problème maths',h:'Sciences'}]
+  },
+  claude: {
+    label:'Claude', color:'#d97757', soft:'rgba(217,119,87,.12)', brd:'rgba(217,119,87,.3)',
+    logo:`<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="18" height="18"><path d="M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-4.819.068-.56-1.896 6.869-4.147.79.942-4.123 2.438-.097.226.096.128h.273l4.868-.055.506 1.772-7.048 4.269-.246-.74zM12.494 20l-1.246-.6 2.805-5.885H9.648l-.546-1.854 5.315-8.661h1.246l-1.246 5.018h3.43L12.494 20z" fill="#d97757"/></svg>`,
+    suggs:[{e:'✍️',t:'Rédige un email professionnel',h:'Rédaction'},{e:'📊',t:'Analyse et résume ce texte',h:'Analyse'},{e:'💡',t:'Explique le machine learning',h:'IA & Tech'},{e:'🔧',t:'Améliore mon CV',h:'Carrière'}]
+  },
+  gemini: {
+    label:'Gemini', color:'#4285F4', soft:'rgba(66,133,244,.12)', brd:'rgba(66,133,244,.3)',
+    logo:`<svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" width="18" height="18"><path d="M14 28C14 26.0633 13.6267 24.2433 12.88 22.54C12.1567 20.8367 11.165 19.355 9.905 18.095C8.645 16.835 7.16333 15.8433 5.46 15.12C3.75667 14.3733 1.93667 14 0 14C1.93667 14 3.75667 13.6383 5.46 12.915C7.16333 12.1683 8.645 11.165 9.905 9.905C11.165 8.645 12.1567 7.16333 12.88 5.46C13.6267 3.75667 14 1.93667 14 0C14 1.93667 14.3617 3.75667 15.085 5.46C15.8317 7.16333 16.835 8.645 18.095 9.905C19.355 11.165 20.8367 12.1683 22.54 12.915C24.2433 13.6383 26.0633 14 28 14C26.0633 14 24.2433 14.3733 22.54 15.12C20.8367 15.8433 19.355 16.835 18.095 18.095C16.835 19.355 15.8317 20.8367 15.085 22.54C14.3617 24.2433 14 26.0633 14 28Z" fill="url(#gg)"/><defs><linearGradient id="gg" x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse"><stop stop-color="#4285F4"/><stop offset=".5" stop-color="#9B72CB"/><stop offset="1" stop-color="#D96570"/></linearGradient></defs></svg>`,
+    suggs:[{e:'🖼️',t:'Analyse cette image',h:'Vision'},{e:'🔍',t:'Recherche des infos',h:'Recherche'},{e:'📱',t:'Aide moi à créer une app',h:'Dev'},{e:'🎨',t:'Idées créatives',h:'Créativité'}]
+  },
+  deepseek: {
+    label:'DeepSeek', color:'#4D6BFE', soft:'rgba(77,107,254,.12)', brd:'rgba(77,107,254,.3)',
+    logo:`<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" width="18" height="18"><circle cx="12" cy="12" r="11" fill="#4D6BFE"/><path d="M7 12c0-2.76 2.24-5 5-5s5 2.24 5 5-2.24 5-5 5" stroke="white" stroke-width="1.4" stroke-linecap="round" fill="none"/><circle cx="12" cy="12" r="2" fill="white"/><circle cx="16" cy="8" r="1.2" fill="#00E5FF"/></svg>`,
+    suggs:[{e:'🧠',t:'Explique un concept scientifique',h:'Science'},{e:'💬',t:'Traduis et reformule',h:'Traduction'},{e:'📖',t:'Résume ce document',h:'Synthèse'},{e:'🔢',t:'Aide avec les maths',h:'Logique'}]
+  }
+};
+
+// ════════════════════════════════════════════════════════════════
+// SUPABASE
+// ════════════════════════════════════════════════════════════════
+const { createClient } = supabase;
+const SB = createClient(DINARGPT_CONFIG.supabase.url, DINARGPT_CONFIG.supabase.anonKey);
+
+let member=null, user=null, convs=[], activeConv=null, msgs=[], busy=false, ecoCount=0;
+let sbVisible = true; // track sidebar state
+
+// ════════════════════════════════════════════════════════════════
+// BOOT
+// ════════════════════════════════════════════════════════════════
+async function boot() {
+  const { data:{ session } } = await SB.auth.getSession();
+  if (!session) { location.href = DINARGPT_CONFIG.brand.loginUrl; return; }
+  user = session.user;
+  const { data:m, error } = await SB.from('members').select('*').eq('user_id',user.id).single();
+  if (error||!m||!m.actif) { await SB.auth.signOut(); location.href = DINARGPT_CONFIG.brand.loginUrl; return; }
+  member = m;
+
+  // Vérifier si terms acceptés
+  if (localStorage.getItem('dinargpt_terms_accepted') !== '1.0') {
+    location.href = DINARGPT_CONFIG.brand.termsUrl;
+    return;
+  }
+
+  applyTheme(m.ai_choice);
+  renderSb();
+  await loadConvs();
+  showWelcome();
+}
+
+// ════════════════════════════════════════════════════════════════
+// THEME
+// ════════════════════════════════════════════════════════════════
+function applyTheme(ai) {
+  const d = AI[ai]||AI.chatgpt;
+  document.documentElement.style.setProperty('--ai-color', d.color);
+  document.documentElement.style.setProperty('--ai-soft', d.soft);
+  document.documentElement.style.setProperty('--ai-brd', d.brd);
+}
+
+// ════════════════════════════════════════════════════════════════
+// SIDEBAR RENDER
+// ════════════════════════════════════════════════════════════════
+function renderSb() {
+  const m=member, ai=m.ai_choice, d=AI[ai]||AI.chatgpt;
+  const plan=DINARGPT_CONFIG.plans[m.plan]||{messages:150,label:m.plan};
+  const pctU=(plan.messages-m.messages_restants)/plan.messages;
+  const pctL=m.messages_restants/plan.messages;
+
+  document.getElementById('brandSpan').style.color = d.color;
+  document.getElementById('sbAiLogo').innerHTML = d.logo;
+  document.getElementById('sbAiLogo').style.cssText = `width:30px;height:30px;border-radius:8px;background:#fff;border:1.5px solid ${d.color};display:flex;align-items:center;justify-content:center;flex-shrink:0`;
+  document.getElementById('sbAiName').textContent = d.label;
+  document.getElementById('sbAiPlan').textContent = plan.label+' · '+m.messages_restants+' msg';
+  document.getElementById('sbNewIco').style.background = d.color;
+  document.getElementById('qVal').textContent = m.messages_restants+' / '+plan.messages;
+
+  const f=document.getElementById('qFill');
+  f.style.width=Math.max(0,pctL*100)+'%';
+  f.className='q-fill'+(pctU>=.9?' crit':pctU>=.7?' warn':'');
+
+  document.getElementById('sbAv').textContent = (user.email||'?')[0].toUpperCase();
+  document.getElementById('sbAv').style.background = d.color;
+  document.getElementById('sbEmail').textContent = user.email||'';
+  document.getElementById('sbPlan').textContent = d.label+' · '+plan.label;
+  document.getElementById('mobTitle').textContent = d.label;
+
+  // Desktop topbar
+  document.getElementById('deskAiLogo').innerHTML = d.logo;
+  document.getElementById('deskAiName').textContent = d.label;
+
+  // Warning bar
+  const wb=document.getElementById('warnbar'), wt=document.getElementById('warnTxt');
+  document.getElementById('warnCta').style.background = d.color;
+  if (m.messages_restants<=0) {
+    wb.className='warnbar show red';
+    wt.textContent='⚡ Mode économique activé — Recharge pour retrouver '+d.label;
+  } else if (pctU>=DINARGPT_CONFIG.thresholds.warningAt) {
+    wb.className='warnbar show yellow';
+    wt.textContent='⚠️ '+Math.round(pctU*100)+'% de ton forfait consommé';
+  } else { wb.className='warnbar'; }
+}
+
+// ════════════════════════════════════════════════════════════════
+// CONVERSATIONS
+// ════════════════════════════════════════════════════════════════
+async function loadConvs() {
+  const {data}=await SB.from('conversations').select('id,title,updated_at').eq('user_id',user.id).order('updated_at',{ascending:false}).limit(40);
+  convs=data||[]; renderConvList();
+}
+
+function renderConvList() {
+  const el=document.getElementById('sbHlist');
+  if (!convs.length){el.innerHTML='<div class="sb-hempty">Tes conversations apparaîtront ici 💬</div>';return;}
+  el.innerHTML=convs.map(c=>`
+    <div class="sb-hitem ${c.id===activeConv?'active':''}" onclick="loadConv('${c.id}')">
+      <span class="sb-htitle">${esc(c.title||'Nouvelle conversation')}</span>
+      <button class="sb-hdel" onclick="delConv(event,'${c.id}')">✕</button>
+    </div>`).join('');
+}
+
+async function loadConv(id) {
+  activeConv=id; renderConvList();
+  const {data}=await SB.from('messages').select('*').eq('conversation_id',id).order('created_at',{ascending:true});
+  msgs=(data||[]).map(m=>({role:m.role,content:m.content}));
+  renderAllMsgs();
+  if (window.innerWidth<=768) closeSb();
+}
+
+async function delConv(e,id) {
+  e.stopPropagation();
+  await SB.from('messages').delete().eq('conversation_id',id);
+  await SB.from('conversations').delete().eq('id',id);
+  convs=convs.filter(c=>c.id!==id);
+  if (activeConv===id){activeConv=null;msgs=[];showWelcome();}
+  renderConvList();
+}
+
+function newChat(){
+  activeConv=null;msgs=[];ecoCount=0;
+  renderConvList();showWelcome();
+  if(window.innerWidth<=768)closeSb();
+}
+
+// ════════════════════════════════════════════════════════════════
+// WELCOME
+// ════════════════════════════════════════════════════════════════
+function showWelcome() {
+  const d=AI[member.ai_choice]||AI.chatgpt;
+  document.getElementById('chatContent').innerHTML=`
+    <div class="welcome">
+      <div class="wlc-icon" style="border-color:${d.color}">${d.logo.replace('width="18" height="18"','width="36" height="36"')}</div>
+      <div class="wlc-h1">Bonjour, je suis ${d.label}</div>
+      <div class="wlc-sub">Ton accès DinarGPT est actif.<br>Comment puis-je t'aider aujourd'hui ?</div>
+      <div class="sug-grid">
+        ${d.suggs.map(s=>`
+          <div class="sug-card" onclick="quickSend('${s.t.replace(/'/g,"\\'")}')">
+            <span class="sug-emoji">${s.e}</span>
+            <div class="sug-text">${s.t}</div>
+            <div class="sug-hint">${s.h}</div>
+          </div>`).join('')}
+      </div>
+    </div>`;
+}
+
+// ════════════════════════════════════════════════════════════════
+// SEND
+// ════════════════════════════════════════════════════════════════
+function quickSend(t){document.getElementById('inputTA').value=t;sendMsg();}
+
+async function sendMsg() {
+  if(busy)return;
+  const ta=document.getElementById('inputTA');
+  const text=ta.value.trim();
+  if(!text)return;
+  ta.value='';autoH(ta);
+
+  const isEco=member.messages_restants<=0;
+  if(isEco){ecoCount++;if(ecoCount%DINARGPT_CONFIG.thresholds.reminderEvery===0)addEcoBar();}
+
+  if(document.querySelector('.welcome')||!document.getElementById('msgsWrap')){
+    document.getElementById('chatContent').innerHTML='<div class="msgs-wrap" id="msgsWrap"></div>';
+  }
+
+  msgs.push({role:'user',content:text});
+  appendMsg('user',text);
+  if(!activeConv)await createConv(text);
+  await saveMsgDB('user',text);
+  await callAI(text);
+}
+
+// ════════════════════════════════════════════════════════════════
+// AI CALL
+// ════════════════════════════════════════════════════════════════
+async function callAI(userText) {
+  busy=true;document.getElementById('sendBtn').disabled=true;
+  const isEco=member.messages_restants<=0;
+  const aiKey=isEco?'fallback':member.ai_choice;
+  const d=AI[member.ai_choice]||AI.chatgpt;
+
+  // Agent actif ?
+  let agentPrompt = null;
+  const savedAgent = localStorage.getItem('dinargpt_agent');
+  if (savedAgent) {
+    try { agentPrompt = JSON.parse(savedAgent).prompt; } catch(e){}
+  }
+
+  const typingEl=addTyping(d);
+
+  try {
+    const or=DINARGPT_CONFIG.openrouter;
+    const cfg=DINARGPT_CONFIG.apis[aiKey]||DINARGPT_CONFIG.apis.fallback;
+
+    // Construire les messages avec system prompt si agent
+    let apiMsgs = msgs.map(m=>({role:m.role==='assistant'?'assistant':'user',content:m.content}));
+    if (agentPrompt) {
+      apiMsgs = [{ role:'system', content: agentPrompt }, ...apiMsgs];
+    }
+
+    const res=await fetch(or.baseUrl,{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+or.key,'HTTP-Referer':'https://dinargpt.com','X-Title':'DinarGPT'},
+      body:JSON.stringify({model:cfg.model, messages:apiMsgs})
+    });
+    const data=await res.json();
+    typingEl.remove();
+    if(data.error)throw new Error(data.error.message||'Erreur API');
+    const reply=data.choices?.[0]?.message?.content||'';
+    if(reply){
+      msgs.push({role:'assistant',content:reply});
+      appendMsg('ai',reply,d);
+      await saveMsgDB('assistant',reply);
+      if(!isEco){
+        member.messages_restants=Math.max(0,member.messages_restants-1);
+        await SB.from('members').update({messages_restants:member.messages_restants}).eq('user_id',user.id);
+        renderSb();
+      }
+      if(msgs.length===2)await updateTitle(userText);
+    }
+  } catch(err) {
+    typingEl.remove();
+    appendErr('❌ '+(err.message||'Erreur de connexion. Réessaie.'));
+  } finally {
+    busy=false;document.getElementById('sendBtn').disabled=false;scrollBot();
+  }
+}
+
+// ════════════════════════════════════════════════════════════════
+// DOM
+// ════════════════════════════════════════════════════════════════
+function appendMsg(role,content,d) {
+  const wrap=document.getElementById('msgsWrap');if(!wrap)return;
+  const ai=d||(AI[member.ai_choice]||AI.chatgpt);
+  const row=document.createElement('div');row.className='msg-row '+role;
+  if(role==='user'){
+    row.innerHTML=`<div class="user-bubble">${esc(content).replace(/\n/g,'<br>')}</div>`;
+  } else {
+    marked.setOptions({breaks:true,gfm:true});
+    const html=marked.parse(content);
+    row.innerHTML=`
+      <div class="ai-avatar" style="border-color:${ai.color}">${ai.logo}</div>
+      <div class="ai-body">
+        <div class="ai-name" style="color:${ai.color}">${ai.label}</div>
+        <div class="ai-text">${html}</div>
+        <div class="ai-actions"><button class="ai-copy" onclick="copyTxt(this)">📋 Copier</button></div>
+      </div>`;
+    row.querySelectorAll('pre code').forEach(el=>{
+      const pre=el.parentElement;
+      const lang=el.className.replace('language-','').split(' ')[0]||'code';
+      const hdr=document.createElement('div');hdr.className='code-hdr';
+      hdr.innerHTML=`<span>${lang}</span><button onclick="copyCode(this)">Copier</button>`;
+      pre.insertBefore(hdr,el);hljs.highlightElement(el);
+    });
+  }
+  wrap.appendChild(row);scrollBot();
+}
+
+function addTyping(d) {
+  const wrap=document.getElementById('msgsWrap');
+  const el=document.createElement('div');el.className='typing-row';
+  el.innerHTML=`<div class="typing-av" style="border-color:${d.color}">${d.logo}</div><div class="typing-dots"><span></span><span></span><span></span></div>`;
+  wrap.appendChild(el);scrollBot();return el;
+}
+
+function appendErr(msg) {
+  const wrap=document.getElementById('msgsWrap');if(!wrap)return;
+  const el=document.createElement('div');el.className='msg-row ai';
+  el.innerHTML=`<div style="color:#f87171;font-size:14px;padding:6px 0">${msg}</div>`;
+  wrap.appendChild(el);
+}
+
+function addEcoBar() {
+  const el=document.createElement('div');el.className='eco-wrap';
+  el.innerHTML=`<div class="eco-inner">⚡ Mode économique actif — <button class="eco-btn" onclick="doRecharge()">Recharger pour retrouver ton IA →</button></div>`;
+  document.getElementById('chatContent').appendChild(el);scrollBot();
+}
+
+function renderAllMsgs() {
+  const d=AI[member.ai_choice]||AI.chatgpt;
+  document.getElementById('chatContent').innerHTML='<div class="msgs-wrap" id="msgsWrap"></div>';
+  msgs.forEach(m=>appendMsg(m.role,m.content,d));
+}
+
+function scrollBot(){const s=document.getElementById('chatScroll');s.scrollTop=s.scrollHeight;}
+
+// ════════════════════════════════════════════════════════════════
+// SUPABASE
+// ════════════════════════════════════════════════════════════════
+async function createConv(text) {
+  const title=text.substring(0,55);
+  const {data,error}=await SB.from('conversations').insert({user_id:user.id,title,ai_choice:member.ai_choice}).select().single();
+  if(!error&&data){activeConv=data.id;convs.unshift(data);renderConvList();}
+}
+async function updateTitle(text) {
+  const title=text.substring(0,55);
+  await SB.from('conversations').update({title}).eq('id',activeConv);
+  const c=convs.find(c=>c.id===activeConv);if(c){c.title=title;renderConvList();}
+}
+async function saveMsgDB(role,content) {
+  if(!activeConv)return;
+  await SB.from('messages').insert({conversation_id:activeConv,user_id:user.id,role,content});
+}
+
+// ════════════════════════════════════════════════════════════════
+// UI
+// ════════════════════════════════════════════════════════════════
+function toggleSb() {
+  const sb = document.getElementById('sb');
+  if (window.innerWidth <= 768) {
+    openSb(); return;
+  }
+  sbVisible = !sbVisible;
+  sb.classList.toggle('hidden', !sbVisible);
+}
+function openSb(){
+  document.getElementById('sb').classList.add('open');
+  document.getElementById('sb').classList.remove('hidden');
+  document.getElementById('sbOverlay').classList.add('show');
+  sbVisible=true;
+}
+function closeSb(){
+  document.getElementById('sb').classList.remove('open');
+  document.getElementById('sbOverlay').classList.remove('show');
+}
+function autoH(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,200)+'px'}
+function onKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();}}
+async function doLogout(){await SB.auth.signOut();location.href=DINARGPT_CONFIG.brand.loginUrl;}
+function doRecharge(){alert('📲 Contacte nous sur WhatsApp pour recharger !\nTon accès sera réactivé immédiatement après paiement.')}
+function copyTxt(btn){const t=btn.closest('.ai-body').querySelector('.ai-text').innerText;navigator.clipboard.writeText(t).then(()=>{btn.textContent='✓ Copié';setTimeout(()=>btn.textContent='📋 Copier',2000)})}
+function copyCode(btn){const c=btn.closest('pre').querySelector('code').innerText;navigator.clipboard.writeText(c).then(()=>{btn.textContent='✓';setTimeout(()=>btn.textContent='Copier',2000)})}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+boot();
+</script>
+</body>
+</html>

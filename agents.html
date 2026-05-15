@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DinarGPT — Assistants IA Spécialisés</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23cc0000'/%3E%3Ctext y='78' x='18' font-size='80' font-weight='900' fill='white' font-family='Arial'%3ED%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#212121;--bg2:#1a1a1a;--bg3:#2a2a2a;--bg4:#2f2f2f;
+  --white:#ececec;--muted:#8e8ea0;--muted2:#6e6e80;--border:#3a3a3a;
+  --accent:#10a37f;--red:#cc0000;
+  --fb:'Inter',-apple-system,sans-serif;
+}
+body{background:var(--bg);color:var(--white);font-family:var(--fb);min-height:100vh;-webkit-font-smoothing:antialiased}
+[dir="rtl"] body{font-family:'Cairo','Inter',sans-serif}
+
+/* ── NAV ── */
+.nav{position:sticky;top:0;z-index:50;background:rgba(33,33,33,.95);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;height:56px;gap:12px}
+.nav-logo{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--white)}
+.nav-logo-icon{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#cc0000,#ff1a1a);display:flex;align-items:center;justify-content:center;font-size:15px}
+.nav-logo-name{font-size:16px;font-weight:700;letter-spacing:-.2px}
+.nav-logo-name span{color:var(--accent)}
+.nav-back{margin-left:auto;display:flex;align-items:center;gap:6px;text-decoration:none;font-size:13px;color:var(--muted);transition:color .15s;border:1px solid var(--border);border-radius:8px;padding:6px 12px}
+.nav-back:hover{color:var(--white);border-color:var(--accent)}
+
+/* Lang */
+.lang-bar{display:flex;gap:5px;margin-left:12px}
+.lang-btn{background:none;border:1px solid var(--border);border-radius:6px;padding:4px 9px;font-size:11px;font-weight:600;color:var(--muted);cursor:pointer;transition:all .15s;font-family:inherit}
+.lang-btn.active,.lang-btn:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+/* ── HERO ── */
+.hero{text-align:center;padding:60px 24px 40px;max-width:700px;margin:0 auto}
+.hero-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(16,163,127,.1);border:1px solid rgba(16,163,127,.25);border-radius:100px;padding:5px 14px;font-size:11px;font-weight:700;color:var(--accent);letter-spacing:.05em;text-transform:uppercase;margin-bottom:20px}
+.hero-badge::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--accent);animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.hero-h1{font-size:36px;font-weight:700;color:var(--white);letter-spacing:-.8px;line-height:1.15;margin-bottom:12px}
+.hero-sub{font-size:16px;color:var(--muted);line-height:1.65;max-width:500px;margin:0 auto}
+
+/* ── GRID ── */
+.agents-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;max-width:1100px;margin:0 auto;padding:0 24px 60px}
+
+/* ── AGENT CARD ── */
+.agent-card{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:24px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+.agent-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--card-color-soft,transparent),transparent);opacity:0;transition:opacity .2s;pointer-events:none}
+.agent-card:hover{border-color:var(--card-color,var(--accent));transform:translateY(-2px);box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.agent-card:hover::before{opacity:1}
+
+.agent-top{display:flex;align-items:flex-start;gap:14px;margin-bottom:14px}
+.agent-emoji{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;background:var(--bg3);border:1px solid var(--border);transition:border-color .2s}
+.agent-card:hover .agent-emoji{border-color:var(--card-color,var(--accent))}
+.agent-info{flex:1;min-width:0}
+.agent-name{font-size:16px;font-weight:700;color:var(--white);margin-bottom:4px}
+.agent-ai-badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;padding:2px 8px;border-radius:100px;letter-spacing:.04em}
+.agent-desc{font-size:13.5px;color:var(--muted);line-height:1.6;margin-bottom:14px}
+
+.agent-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.agent-tag{background:var(--bg4);border:1px solid var(--border);border-radius:6px;padding:3px 9px;font-size:11px;color:var(--muted2);font-weight:500}
+
+.agent-btn{width:100%;background:var(--card-color,var(--accent));color:#fff;border:none;border-radius:9px;padding:11px;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;transition:opacity .15s;display:flex;align-items:center;justify-content:center;gap:8px}
+.agent-btn:hover{opacity:.85}
+
+/* ── DETAIL MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);backdrop-filter:blur(16px);z-index:200;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.open{display:flex;animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:20px;width:100%;max-width:560px;max-height:90vh;overflow-y:auto;animation:modalUp .25s ease}
+@keyframes modalUp{from{opacity:0;transform:translateY(20px) scale(.97)}to{opacity:1;transform:none}}
+
+.modal-header{padding:24px 28px 18px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;gap:14px}
+.modal-emoji{width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:28px;background:var(--bg3);flex-shrink:0}
+.modal-info{flex:1}
+.modal-name{font-size:20px;font-weight:700;color:var(--white);margin-bottom:4px}
+.modal-ai{font-size:12px;font-weight:600;padding:3px 10px;border-radius:100px}
+.modal-close{background:var(--bg3);border:1px solid var(--border);border-radius:8px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);font-size:16px;transition:all .15s;flex-shrink:0}
+.modal-close:hover{background:var(--bg4);color:var(--white)}
+
+.modal-body{padding:24px 28px}
+.modal-section{margin-bottom:20px}
+.modal-section-title{font-size:11px;font-weight:700;color:var(--muted2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px}
+.modal-desc{font-size:14.5px;color:var(--muted);line-height:1.7}
+.modal-examples{display:flex;flex-direction:column;gap:8px}
+.modal-example{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:11px 14px;font-size:13.5px;color:var(--white);cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:10px}
+.modal-example:hover{border-color:var(--modal-color,var(--accent));background:rgba(16,163,127,.06)}
+.modal-example::before{content:'→';color:var(--modal-color,var(--accent));font-weight:700;flex-shrink:0}
+.modal-tags{display:flex;flex-wrap:wrap;gap:7px}
+.modal-tag{background:var(--bg4);border:1px solid var(--border);border-radius:7px;padding:5px 12px;font-size:12px;color:var(--muted);font-weight:500}
+
+.modal-footer{padding:16px 28px 24px;border-top:1px solid var(--border)}
+.modal-cta{width:100%;border:none;border-radius:12px;padding:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;color:#fff;transition:opacity .15s,transform .12s}
+.modal-cta:hover{opacity:.88;transform:translateY(-1px)}
+
+@media(max-width:600px){
+  .hero-h1{font-size:26px}
+  .agents-grid{grid-template-columns:1fr;padding:0 16px 40px}
+  .modal{border-radius:16px 16px 0 0;position:fixed;bottom:0;left:0;right:0;max-height:85vh}
+  .modal-overlay{align-items:flex-end;padding:0}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <a href="index.html" class="nav-logo">
+    <div class="nav-logo-icon" style="font-size:16px;font-weight:900;font-family:Inter,sans-serif">D</div>
+    <div class="nav-logo-name">Dinar<span>GPT</span></div>
+  </a>
+  <div class="lang-bar">
+    <button class="lang-btn active" onclick="setLang('fr')" id="btn-fr">FR</button>
+    <button class="lang-btn" onclick="setLang('ar')" id="btn-ar">ع</button>
+    <button class="lang-btn" onclick="setLang('en')" id="btn-en">EN</button>
+  </div>
+  <a href="index.html" class="nav-back" id="nav-back-btn">← Retour</a>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-badge">✨ <span id="hero-badge-txt">Assistants Spécialisés</span></div>
+  <h1 class="hero-h1" id="hero-h1">Des IA entraînées<br>pour chaque besoin</h1>
+  <p class="hero-sub" id="hero-sub">Chaque assistant est optimisé pour un domaine précis. Choisis celui qui correspond à ta tâche.</p>
+</div>
+
+<!-- GRID -->
+<div class="agents-grid" id="agentsGrid"></div>
+
+<!-- DETAIL MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" id="modalBox">
+    <div class="modal-header">
+      <div class="modal-emoji" id="mEmoji"></div>
+      <div class="modal-info">
+        <div class="modal-name" id="mName"></div>
+        <div class="modal-ai" id="mAiBadge"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-section">
+        <div class="modal-section-title" id="m-about-lbl">À propos</div>
+        <div class="modal-desc" id="mDesc"></div>
+      </div>
+      <div class="modal-section">
+        <div class="modal-section-title" id="m-examples-lbl">Exemples de questions</div>
+        <div class="modal-examples" id="mExamples"></div>
+      </div>
+      <div class="modal-section">
+        <div class="modal-section-title" id="m-tags-lbl">Domaines</div>
+        <div class="modal-tags" id="mTags"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="modal-cta" id="mCta" onclick="useAgent()"></button>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentAgent = null;
+const AI_COLORS = DINARGPT_CONFIG.aiColors;
+
+const AI_LABEL_COLORS = {
+  chatgpt:  { bg: 'rgba(16,163,127,.15)',  color: '#10a37f'  },
+  claude:   { bg: 'rgba(217,119,87,.15)',  color: '#d97757'  },
+  gemini:   { bg: 'rgba(66,133,244,.15)',  color: '#4285F4'  },
+  deepseek: { bg: 'rgba(77,107,254,.15)',  color: '#4D6BFE'  },
+};
+
+// ── LANG ──
+function setLang(lang) {
+  localStorage.setItem('dinargpt_lang', lang);
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('btn-'+lang).classList.add('active');
+  applyLangDir();
+  renderAll();
+}
+
+function renderAll() {
+  renderHero();
+  renderGrid();
+}
+
+function renderHero() {
+  const lang = getLang();
+  const isAr = lang === 'ar', isEn = lang === 'en';
+  document.getElementById('hero-badge-txt').textContent = isAr ? 'مساعدون متخصصون' : isEn ? 'Specialized Assistants' : 'Assistants Spécialisés';
+  document.getElementById('hero-h1').innerHTML = isAr ? 'ذكاء اصطناعي مُدرَّب<br>لكل احتياج' : isEn ? 'AI trained<br>for every need' : 'Des IA entraînées<br>pour chaque besoin';
+  document.getElementById('hero-sub').textContent = isAr ? 'كل مساعد محسّن لمجال محدد. اختر المناسب لمهمتك.' : isEn ? 'Each assistant is optimized for a specific field. Choose the one that fits your task.' : 'Chaque assistant est optimisé pour un domaine précis. Choisis celui qui correspond à ta tâche.';
+  document.getElementById('nav-back-btn').textContent = isAr ? 'العودة ←' : isEn ? '← Back' : '← Retour';
+}
+
+function renderGrid() {
+  const lang = getLang();
+  const grid = document.getElementById('agentsGrid');
+  const agents = DINARGPT_CONFIG.agents;
+  const aiC = AI_LABEL_COLORS;
+
+  grid.innerHTML = agents.map((a, i) => {
+    const name = a['name_'+lang] || a.name_fr;
+    const desc = a['desc_'+lang] || a.desc_fr;
+    const tags = (a['tags_'+lang] || a.tags_fr || []).join('</div><div class="agent-tag">');
+    const aiLabel = { chatgpt:'ChatGPT', claude:'Claude', gemini:'Gemini', deepseek:'DeepSeek' }[a.ai] || a.ai;
+    const aiStyle = aiC[a.ai] || aiC.chatgpt;
+    const btnTxt = lang === 'ar' ? 'استخدام هذا المساعد' : lang === 'en' ? 'Use this assistant' : 'Utiliser cet assistant';
+
+    return `
+      <div class="agent-card" onclick="openAgent(${i})"
+        style="--card-color:${a.color};--card-color-soft:${a.color}18">
+        <div class="agent-top">
+          <div class="agent-emoji">${a.emoji}</div>
+          <div class="agent-info">
+            <div class="agent-name">${name}</div>
+            <div class="agent-ai-badge" style="background:${aiStyle.bg};color:${aiStyle.color}">${aiLabel}</div>
+          </div>
+        </div>
+        <div class="agent-desc">${desc}</div>
+        <div class="agent-tags"><div class="agent-tag">${tags}</div></div>
+        <button class="agent-btn" style="background:${a.color}">${btnTxt} →</button>
+      </div>`;
+  }).join('');
+}
+
+function openAgent(idx) {
+  const lang = getLang();
+  const a = DINARGPT_CONFIG.agents[idx];
+  currentAgent = a;
+  const aiC = AI_LABEL_COLORS[a.ai] || AI_LABEL_COLORS.chatgpt;
+  const aiLabel = { chatgpt:'ChatGPT', claude:'Claude', gemini:'Gemini', deepseek:'DeepSeek' }[a.ai] || a.ai;
+
+  document.getElementById('mEmoji').textContent = a.emoji;
+  document.getElementById('mName').textContent = a['name_'+lang] || a.name_fr;
+  const badge = document.getElementById('mAiBadge');
+  badge.textContent = aiLabel;
+  badge.style.background = aiC.bg;
+  badge.style.color = aiC.color;
+
+  document.getElementById('mDesc').textContent = a['desc_'+lang] || a.desc_fr;
+
+  // Labels
+  const isAr = lang === 'ar', isEn = lang === 'en';
+  document.getElementById('m-about-lbl').textContent = isAr ? 'حول المساعد' : isEn ? 'About' : 'À propos';
+  document.getElementById('m-examples-lbl').textContent = isAr ? 'أمثلة على الأسئلة' : isEn ? 'Example questions' : 'Exemples de questions';
+  document.getElementById('m-tags-lbl').textContent = isAr ? 'المجالات' : isEn ? 'Domains' : 'Domaines';
+
+  const examples = a['examples_'+lang] || a.examples_fr || [];
+  document.getElementById('mExamples').innerHTML = examples.map(e =>
+    `<div class="modal-example" onclick="startWithExample('${e.replace(/'/g,"\\'")}')">
+      ${e}
+    </div>`).join('');
+
+  const tags = a['tags_'+lang] || a.tags_fr || [];
+  document.getElementById('mTags').innerHTML = tags.map(t => `<div class="modal-tag">${t}</div>`).join('');
+
+  const cta = document.getElementById('mCta');
+  cta.textContent = (isAr ? 'استخدام هذا المساعد' : isEn ? 'Use this assistant' : 'Utiliser cet assistant') + ' →';
+  cta.style.background = a.color;
+  document.getElementById('modalBox').style.setProperty('--modal-color', a.color);
+
+  document.getElementById('modalOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal(e) {
+  if (e && e.target !== document.getElementById('modalOverlay')) return;
+  document.getElementById('modalOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function useAgent() {
+  if (!currentAgent) return;
+  // Sauvegarder l'agent sélectionné pour l'app
+  localStorage.setItem('dinargpt_agent', JSON.stringify({
+    id:     currentAgent.id,
+    prompt: currentAgent.prompt,
+    name:   currentAgent['name_'+getLang()] || currentAgent.name_fr,
+    emoji:  currentAgent.emoji,
+    color:  currentAgent.color,
+  }));
+  location.href = DINARGPT_CONFIG.brand.appUrl;
+}
+
+function startWithExample(text) {
+  localStorage.setItem('dinargpt_agent', JSON.stringify({
+    id:          currentAgent.id,
+    prompt:      currentAgent.prompt,
+    name:        currentAgent['name_'+getLang()] || currentAgent.name_fr,
+    emoji:       currentAgent.emoji,
+    color:       currentAgent.color,
+    first_msg:   text,
+  }));
+  location.href = DINARGPT_CONFIG.brand.appUrl;
+}
+
+// Fermer modal avec ESC
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal({ target: document.getElementById('modalOverlay') });
+});
+
+// ── INIT ──
+window.addEventListener('load', function(){
+  if (typeof DINARGPT_CONFIG === 'undefined' || !DINARGPT_CONFIG.agents) {
+    document.getElementById('agentsGrid').innerHTML = '<p style="color:#f87171;text-align:center;padding:40px">Erreur de chargement.</p>';
+    return;
+  }
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+  const lang = getLang();
+  document.getElementById('btn-'+lang) && document.getElementById('btn-'+lang).classList.add('active');
+  applyLangDir();
+  renderAll();
+});
+</script>
+</body>
+</html>
