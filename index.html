@@ -307,6 +307,10 @@ nav ul a{color:var(--muted2);text-decoration:none;font-size:13px;font-weight:400
 nav ul a:hover{color:var(--white)}
 .nav-cta{background:var(--accent)!important;color:#000!important;font-weight:600!important;font-size:13px!important;padding:9px 20px;border-radius:8px;transition:background .2s,transform .15s!important}
 .nav-cta:hover{background:var(--accent2)!important;transform:translateY(-1px)}
+.nav-member{color:var(--muted2)!important;font-size:13px!important;font-weight:400!important;text-decoration:none;transition:color .2s!important}
+.nav-member:hover{color:var(--white)!important}
+.nav-signup{background:rgba(0,200,150,.1)!important;color:var(--accent)!important;font-size:13px!important;font-weight:600!important;padding:7px 16px;border-radius:8px;text-decoration:none;border:1px solid rgba(0,200,150,.3);transition:all .2s!important}
+.nav-signup:hover{background:rgba(0,200,150,.2)!important;transform:translateY(-1px)}
 
 /* ── HAMBURGER ── */
 .hamburger{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:6px;background:var(--bg3);border:1px solid var(--border2);border-radius:8px}
@@ -1576,6 +1580,8 @@ footer p{font-size:13px;color:var(--muted2)}
         <button class="lang-btn" onclick="setLang('en')">EN</button>
       </div>
     </li>
+    <li><a href="login.html" class="nav-member" data-fr="Déjà membre" data-ar="لديك حساب" data-en="Already a member">Déjà membre</a></li>
+    <li><a href="#" class="nav-signup" onclick="openWaitlist(event)" data-fr="S'inscrire" data-ar="التسجيل" data-en="Sign up">S'inscrire</a></li>
     <li><a href="#" class="nav-cta lang-el" onclick="openWaitlist(event)" data-fr="Réserver →" data-ar="احجز →" data-en="Reserve →">Réserver →</a></li>
   </ul>
   <!-- Hamburger -->
@@ -1596,6 +1602,7 @@ footer p{font-size:13px;color:var(--muted2)}
   <a href="#how" onclick="closeMobileNav()">Comment ça marche <span>→</span></a>
   <a href="#" onclick="openFAQ(event);closeMobileNav()">FAQ <span>→</span></a>
   <a href="#" onclick="openCGU(event);closeMobileNav()">CGU <span>→</span></a>
+  <a href="login.html" onclick="closeMobileNav()">👤 Déjà membre — Se connecter <span>→</span></a>
   <a href="#" class="mobile-cta" onclick="openWaitlist(event);closeMobileNav()">🔥 Réserver ma place — Gratuit</a>
 </div>
 
@@ -2334,6 +2341,56 @@ footer p{font-size:13px;color:var(--muted2)}
       <div style="font-size:12px;color:var(--muted2);margin-top:12px">🔒 Aucun paiement aujourd'hui · Inscription en 30 secondes</div>
     </div>
 
+  </div>
+</section>
+
+
+<!-- ══ AGENTS IA SECTION ══ -->
+<section class="agents-section" id="agents" style="padding:80px 0;background:var(--bg2)">
+  <div class="section-inner" style="max-width:1100px;margin:0 auto;padding:0 24px;text-align:center">
+    <span class="section-tag reveal" style="display:inline-flex;align-items:center;gap:6px;background:rgba(0,200,150,.1);border:1px solid rgba(0,200,150,.25);border-radius:100px;padding:5px 14px;font-size:11px;font-weight:700;color:var(--accent);letter-spacing:.05em;text-transform:uppercase;margin-bottom:20px">✨ Assistants Spécialisés</span>
+    <h2 class="reveal" style="font-family:var(--fd);font-size:36px;font-weight:700;color:var(--white);letter-spacing:-.8px;line-height:1.15;margin-bottom:12px">Des IA entraînées pour<br><em style="color:var(--accent);font-style:normal">chaque besoin.</em></h2>
+    <p class="reveal" style="font-size:16px;color:var(--muted2);max-width:500px;margin:0 auto 40px;line-height:1.65">Chaque assistant est optimisé pour un domaine précis — rédaction, code, traduction, juridique et plus.</p>
+
+    <!-- Grid aperçu agents -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;max-width:900px;margin:0 auto 40px" class="reveal">
+      <div style="background:var(--bg3);border:1px solid var(--border2);border-radius:14px;padding:20px 16px;text-align:center;transition:all .2s;cursor:pointer" onmouseover="this.style.borderColor='#10a37f'" onmouseout="this.style.borderColor='var(--border2)'">
+        <div style="font-size:28px;margin-bottom:8px">✍️</div>
+        <div style="font-size:13px;font-weight:600;color:var(--white);margin-bottom:4px">Rédacteur Pro</div>
+        <div style="font-size:11px;color:var(--muted2)">Emails · Articles · CV</div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border2);border-radius:14px;padding:20px 16px;text-align:center;transition:all .2s;cursor:pointer" onmouseover="this.style.borderColor='#d97757'" onmouseout="this.style.borderColor='var(--border2)'">
+        <div style="font-size:28px;margin-bottom:8px">💻</div>
+        <div style="font-size:13px;font-weight:600;color:var(--white);margin-bottom:4px">Dev Assistant</div>
+        <div style="font-size:11px;color:var(--muted2)">Python · JS · Debug</div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border2);border-radius:14px;padding:20px 16px;text-align:center;transition:all .2s;cursor:pointer" onmouseover="this.style.borderColor='#4285F4'" onmouseout="this.style.borderColor='var(--border2)'">
+        <div style="font-size:28px;margin-bottom:8px">🌍</div>
+        <div style="font-size:13px;font-weight:600;color:var(--white);margin-bottom:4px">Traducteur</div>
+        <div style="font-size:11px;color:var(--muted2)">AR · FR · EN</div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border2);border-radius:14px;padding:20px 16px;text-align:center;transition:all .2s;cursor:pointer" onmouseover="this.style.borderColor='#4D6BFE'" onmouseout="this.style.borderColor='var(--border2)'">
+        <div style="font-size:28px;margin-bottom:8px">📊</div>
+        <div style="font-size:13px;font-weight:600;color:var(--white);margin-bottom:4px">Analyste Business</div>
+        <div style="font-size:11px;color:var(--muted2)">Rapports · KPI</div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border2);border-radius:14px;padding:20px 16px;text-align:center;transition:all .2s;cursor:pointer" onmouseover="this.style.borderColor='#10a37f'" onmouseout="this.style.borderColor='var(--border2)'">
+        <div style="font-size:28px;margin-bottom:8px">⚖️</div>
+        <div style="font-size:13px;font-weight:600;color:var(--white);margin-bottom:4px">Juridique</div>
+        <div style="font-size:11px;color:var(--muted2)">Contrats · Courriers</div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border2);border-radius:14px;padding:20px 16px;text-align:center;transition:all .2s;cursor:pointer" onmouseover="this.style.borderColor='#d97757'" onmouseout="this.style.borderColor='var(--border2)'">
+        <div style="font-size:28px;margin-bottom:8px">🚀</div>
+        <div style="font-size:13px;font-weight:600;color:var(--white);margin-bottom:4px">Marketing Digital</div>
+        <div style="font-size:11px;color:var(--muted2)">Instagram · TikTok</div>
+      </div>
+    </div>
+
+    <!-- Gros bouton -->
+    <a href="agents.html" style="display:inline-flex;align-items:center;gap:10px;background:linear-gradient(135deg,var(--accent),#00e5a0);color:#000;font-family:var(--fd);font-size:16px;font-weight:700;padding:16px 36px;border-radius:14px;text-decoration:none;transition:transform .15s,box-shadow .2s;box-shadow:0 8px 32px rgba(0,200,150,.25)" onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 12px 40px rgba(0,200,150,.4)'" onmouseout="this.style.transform='none';this.style.boxShadow='0 8px 32px rgba(0,200,150,.25)'">
+      🤖 Découvrir tous les Assistants IA →
+    </a>
+    <div style="font-size:12px;color:var(--muted2);margin-top:12px">6 assistants disponibles · Accès membres inclus</div>
   </div>
 </section>
 
