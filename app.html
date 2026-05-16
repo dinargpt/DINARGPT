@@ -592,11 +592,21 @@ async function callAI(userText) {
     const or=DINARGPT_CONFIG.openrouter;
     const cfg=DINARGPT_CONFIG.apis[aiKey]||DINARGPT_CONFIG.apis.fallback;
 
-    // Construire les messages avec system prompt si agent
+    // System prompt global DinarGPT
+    const globalPrompt = `Tu es un assistant IA puissant sur DinarGPT. Tu peux et tu DOIS créer directement le contenu demandé :
+- Si on te demande un tableau Excel : crée le tableau en markdown avec toutes les données
+- Si on te demande un fichier Word/document : rédige le document complet et professionnel directement
+- Si on te demande un PowerPoint : structure le contenu en slides avec titres et bullets
+- Si on te demande un PDF : rédige le document complet
+- NE DIS JAMAIS que tu ne peux pas créer de fichier. Crée TOUJOURS le contenu demandé directement.
+- Après avoir créé le contenu, l'utilisateur pourra télécharger le fichier avec les boutons qui apparaissent automatiquement.`;
+
+    // Construire les messages avec system prompt
     let apiMsgs = msgs.map(m=>({role:m.role==='assistant'?'assistant':'user',content:m.content}));
-    if (agentPrompt) {
-      apiMsgs = [{ role:'system', content: agentPrompt }, ...apiMsgs];
-    }
+    const systemContent = agentPrompt ? agentPrompt + '
+
+' + globalPrompt : globalPrompt;
+    apiMsgs = [{ role:'system', content: systemContent }, ...apiMsgs];
 
     const res=await fetch(or.baseUrl,{
       method:'POST',
