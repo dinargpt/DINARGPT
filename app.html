@@ -10,8 +10,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11/styles/github-dark.min.css">
-<script src="https://cdn.jsdelivr.net/npm/highlight.js@11/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11/highlight.min.js" defer></script>
 <script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
 <style>
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
 html,body{height:100%;overflow:hidden}
@@ -206,6 +208,12 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 .ai-actions{display:flex;gap:6px;margin-top:10px}
 .ai-copy{background:none;border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12px;color:var(--muted);cursor:pointer;transition:all .12s;font-family:var(--fb)}
 .ai-copy:hover{background:var(--hover);color:var(--white);border-color:var(--ai-color)}
+.ai-dl-excel{background:rgba(16,163,127,.1);border:1px solid rgba(16,163,127,.3);border-radius:6px;padding:4px 12px;font-size:12px;color:#10a37f;cursor:pointer;transition:all .12s;font-family:var(--fb);font-weight:600}
+.ai-dl-excel:hover{background:rgba(16,163,127,.2);transform:translateY(-1px)}
+.ai-dl-word{background:rgba(66,133,244,.1);border:1px solid rgba(66,133,244,.3);border-radius:6px;padding:4px 12px;font-size:12px;color:#4285F4;cursor:pointer;transition:all .12s;font-family:var(--fb);font-weight:600}
+.ai-dl-word:hover{background:rgba(66,133,244,.2);transform:translateY(-1px)}
+.ai-dl-pdf{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:6px;padding:4px 12px;font-size:12px;color:#ef4444;cursor:pointer;transition:all .12s;font-family:var(--fb);font-weight:600}
+.ai-dl-pdf:hover{background:rgba(239,68,68,.2);transform:translateY(-1px)}
 
 /* TYPING */
 .typing-row{display:flex;gap:12px;align-items:flex-start;padding:10px 0;animation:msgIn .25s ease}
@@ -590,15 +598,55 @@ async function callAI(userText) {
     const res=await fetch(or.baseUrl,{
       method:'POST',
       headers:{'Content-Type':'application/json','Authorization':'Bearer '+or.key,'HTTP-Referer':'https://dinargpt.com','X-Title':'DinarGPT'},
-      body:JSON.stringify({model:cfg.model, messages:apiMsgs})
+      body:JSON.stringify({model:cfg.model, messages:apiMsgs, stream:true})
     });
-    const data=await res.json();
+
     typingEl.remove();
-    if(data.error)throw new Error(data.error.message||'Erreur API');
-    const reply=data.choices?.[0]?.message?.content||'';
+
+    // Streaming
+    const wrap=document.getElementById('msgsWrap');
+    const row=document.createElement('div');row.className='msg-row ai';
+    const avatarDiv=document.createElement('div');avatarDiv.className='ai-avatar';avatarDiv.style.borderColor=d.color;avatarDiv.innerHTML=d.logo;
+    const body=document.createElement('div');body.className='ai-body';body.style.paddingTop='1px';
+    const nameDiv=document.createElement('div');nameDiv.className='ai-name';nameDiv.style.color=d.color;nameDiv.textContent=d.label;
+    const textDiv=document.createElement('div');textDiv.className='ai-text';
+    body.appendChild(nameDiv);body.appendChild(textDiv);
+    row.appendChild(avatarDiv);row.appendChild(body);
+    wrap.appendChild(row);
+
+    const reader=res.body.getReader();
+    const decoder=new TextDecoder();
+    let reply='';
+
+    while(true){
+      const {done,value}=await reader.read();
+      if(done)break;
+      const chunk=decoder.decode(value);
+      const lines=chunk.split('
+');
+      for(const line of lines){
+        if(line.startsWith('data: ')){
+          const data=line.slice(6);
+          if(data==='[DONE]')continue;
+          try{
+            const parsed=JSON.parse(data);
+            const token=parsed.choices?.[0]?.delta?.content||'';
+            if(token){reply+=token;marked.setOptions({breaks:true,gfm:true});textDiv.innerHTML=marked.parse(reply);scrollBot();}
+          }catch(e){}
+        }
+      }
+    }
+
+    // Détecter le type de contenu et ajouter boutons
+    const actDiv=document.createElement('div');actDiv.className='ai-actions';
+    const dlBtns = detectContentType(reply);
+    actDiv.innerHTML='<button class="ai-copy" onclick="copyTxt(this)">📋 Copier</button>' + dlBtns;
+    body.appendChild(actDiv);
+    // Attacher les événements download
+    attachDownloadEvents(actDiv, reply);
+
     if(reply){
       msgs.push({role:'assistant',content:reply});
-      appendMsg('ai',reply,d);
       await saveMsgDB('assistant',reply);
       if(!isEco){
         member.messages_restants=Math.max(0,member.messages_restants-1);
@@ -632,14 +680,14 @@ function appendMsg(role,content,d) {
       <div class="ai-body">
         <div class="ai-name" style="color:${ai.color}">${ai.label}</div>
         <div class="ai-text">${html}</div>
-        <div class="ai-actions"><button class="ai-copy" onclick="copyTxt(this)">📋 Copier</button></div>
+        <div class="ai-actions" data-content="${esc(content)}"><button class="ai-copy" onclick="copyTxt(this)">📋 Copier</button></div>
       </div>`;
     row.querySelectorAll('pre code').forEach(el=>{
       const pre=el.parentElement;
       const lang=el.className.replace('language-','').split(' ')[0]||'code';
       const hdr=document.createElement('div');hdr.className='code-hdr';
       hdr.innerHTML=`<span>${lang}</span><button onclick="copyCode(this)">Copier</button>`;
-      pre.insertBefore(hdr,el);hljs.highlightElement(el);
+      pre.insertBefore(hdr,el);if(typeof hljs !== "undefined") hljs.highlightElement(el);
     });
   }
   wrap.appendChild(row);scrollBot();
@@ -719,6 +767,155 @@ function doRecharge(){alert('📲 Contacte nous sur WhatsApp pour recharger !\nT
 function copyTxt(btn){const t=btn.closest('.ai-body').querySelector('.ai-text').innerText;navigator.clipboard.writeText(t).then(()=>{btn.textContent='✓ Copié';setTimeout(()=>btn.textContent='📋 Copier',2000)})}
 function copyCode(btn){const c=btn.closest('pre').querySelector('code').innerText;navigator.clipboard.writeText(c).then(()=>{btn.textContent='✓';setTimeout(()=>btn.textContent='Copier',2000)})}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+// ════════════════════════════════════════════════════════════════
+// DÉTECTION TYPE CONTENU + DOWNLOAD
+// ════════════════════════════════════════════════════════════════
+
+function detectContentType(text) {
+  let btns = '';
+  // Détecter tableau (markdown table)
+  if (text.includes('|') && text.match(/\|.+\|/g) && text.match(/\|[-:]+\|/)) {
+    btns += '<button class="ai-dl-excel" onclick="downloadExcel(this)">📊 Télécharger Excel</button>';
+  }
+  // Détecter document long (rapport, contrat, lettre)
+  const wordKeywords = ['contrat', 'rapport', 'lettre', 'document', 'accord', 'convention', 'certificat', 'attestation', 'facture', 'devis', 'procès-verbal', 'note de service', 'email', 'mail', 'objet :'];
+  const hasWordContent = wordKeywords.some(k => text.toLowerCase().includes(k)) || text.length > 500;
+  if (hasWordContent) {
+    btns += '<button class="ai-dl-word" onclick="downloadWord(this)">📄 Télécharger Word</button>';
+  }
+  return btns;
+}
+
+function attachDownloadEvents(container, content) {
+  container.dataset.rawContent = content;
+}
+
+function getContent(btn) {
+  // Chercher le contenu dans le parent ai-body
+  const body = btn.closest('.ai-body');
+  const textEl = body.querySelector('.ai-text');
+  return textEl ? textEl.innerText : '';
+}
+
+function downloadExcel(btn) {
+  const text = getContent(btn);
+  
+  // Parser le tableau markdown
+  const lines = text.split('\n').filter(l => l.includes('|'));
+  const rows = lines
+    .filter(l => !l.match(/^\|[-:| ]+\|$/)) // ignorer ligne séparateur
+    .map(l => l.split('|').filter(c => c.trim() !== '').map(c => c.trim()));
+  
+  if (rows.length === 0) {
+    alert('Aucun tableau détecté dans la réponse.');
+    return;
+  }
+
+  // Créer workbook
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  
+  // Style header
+  const range = XLSX.utils.decode_range(ws['!ref']);
+  for (let C = range.s.c; C <= range.e.c; C++) {
+    const addr = XLSX.utils.encode_cell({r:0, c:C});
+    if (!ws[addr]) continue;
+    ws[addr].s = { font: { bold: true }, fill: { fgColor: { rgb: "10a37f" } } };
+  }
+  
+  // Largeur colonnes auto
+  ws['!cols'] = rows[0].map(() => ({ wch: 20 }));
+  
+  XLSX.utils.book_append_sheet(wb, ws, 'DinarGPT');
+  XLSX.writeFile(wb, 'dinargpt-export.xlsx');
+  
+  btn.textContent = '✓ Téléchargé !';
+  setTimeout(() => btn.textContent = '📊 Télécharger Excel', 2000);
+}
+
+async function downloadWord(btn) {
+  btn.textContent = '⏳ Génération...';
+  btn.disabled = true;
+  
+  try {
+    const text = getContent(btn);
+    const { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType } = docx;
+    
+    // Parser le texte en paragraphes
+    const lines = text.split('\n');
+    const children = [];
+    
+    for (const line of lines) {
+      if (!line.trim()) {
+        children.push(new Paragraph({ text: '' }));
+        continue;
+      }
+      
+      // Titre H1
+      if (line.startsWith('# ')) {
+        children.push(new Paragraph({
+          text: line.replace('# ', ''),
+          heading: HeadingLevel.HEADING_1,
+        }));
+      }
+      // Titre H2
+      else if (line.startsWith('## ')) {
+        children.push(new Paragraph({
+          text: line.replace('## ', ''),
+          heading: HeadingLevel.HEADING_2,
+        }));
+      }
+      // Titre H3
+      else if (line.startsWith('### ')) {
+        children.push(new Paragraph({
+          text: line.replace('### ', ''),
+          heading: HeadingLevel.HEADING_3,
+        }));
+      }
+      // Liste
+      else if (line.startsWith('- ') || line.startsWith('* ')) {
+        children.push(new Paragraph({
+          text: line.replace(/^[-*] /, ''),
+          bullet: { level: 0 },
+        }));
+      }
+      // Texte normal
+      else {
+        // Gérer le gras **text**
+        const parts = line.split(/(\*\*[^*]+\*\*)/g);
+        const runs = parts.map(part => {
+          if (part.startsWith('**') && part.endsWith('**')) {
+            return new TextRun({ text: part.slice(2,-2), bold: true });
+          }
+          return new TextRun({ text: part });
+        });
+        children.push(new Paragraph({ children: runs }));
+      }
+    }
+    
+    const doc = new Document({
+      sections: [{
+        properties: {},
+        children: children,
+      }],
+    });
+    
+    const blob = await Packer.toBlob(doc);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'dinargpt-document.docx';
+    a.click(); URL.revokeObjectURL(url);
+    
+    btn.textContent = '✓ Téléchargé !';
+    setTimeout(() => { btn.textContent = '📄 Télécharger Word'; btn.disabled = false; }, 2000);
+    
+  } catch(err) {
+    console.error(err);
+    btn.textContent = '❌ Erreur';
+    setTimeout(() => { btn.textContent = '📄 Télécharger Word'; btn.disabled = false; }, 2000);
+  }
+}
 
 boot();
 </script>
