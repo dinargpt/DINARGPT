@@ -13,7 +13,7 @@ const DINARGPT_CONFIG = {
 
   // ── OPENROUTER ────────────────────────────────────────────────
   openrouter: {
-    key: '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',
+    key: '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',
     baseUrl: 'https://openrouter.ai/api/v1/chat/completions',
   },
 
