@@ -685,10 +685,27 @@ async function callAI(userText) {
     const hadAttachment = currentAttachment !== null;
     removeAttachment();
 
+    // Choisir modèle vision si image jointe
+    let modelToUse = cfg.model;
+    if (hadAttachment && currentAttachment === null) {
+      // On vient de reset l'attachment, utiliser le bon modèle vision
+    }
+    // Pour les images, forcer un modèle vision compatible
+    const isVision = apiMsgs.some(m => Array.isArray(m.content) && m.content.some(c => c.type === 'image_url'));
+    if (isVision) {
+      const visionModels = {
+        claude: 'anthropic/claude-sonnet-4-5',
+        chatgpt: 'openai/gpt-4o',
+        gemini: 'google/gemini-2.0-flash-001',
+        deepseek: 'openai/gpt-4o-mini'
+      };
+      modelToUse = visionModels[member.ai_choice] || 'openai/gpt-4o';
+    }
+
     const res=await fetch(or.baseUrl,{
       method:'POST',
       headers:{'Content-Type':'application/json','Authorization':'Bearer '+or.key,'HTTP-Referer':'https://dinargpt.com','X-Title':'DinarGPT'},
-      body:JSON.stringify({model:cfg.model, messages:apiMsgs, stream:true})
+      body:JSON.stringify({model:modelToUse, messages:apiMsgs, stream:true})
     });
 
     typingEl.remove();
@@ -1334,38 +1351,44 @@ function buildApiMessages(msgs) {
   const userText = apiMsgs[lastIdx].content;
 
   if (currentAttachment.type === 'image') {
-    // Vision — envoyer image en base64
+    // Vision — texte AVANT image (requis par OpenRouter)
     apiMsgs[lastIdx] = {
       role: 'user',
       content: [
+        { type: 'text', text: userText || 'Analyse cette image et décris ce que tu vois en détail.' },
         {
           type: 'image_url',
           image_url: {
-            url: 'data:' + currentAttachment.mimeType + ';base64,' + currentAttachment.data
+            url: 'data:' + currentAttachment.mimeType + ';base64,' + currentAttachment.data,
+            detail: 'high'
           }
-        },
-        { type: 'text', text: userText || 'Analyse cette image et décris ce que tu vois.' }
+        }
       ]
     };
   } else if (currentAttachment.type === 'pdf') {
-    // PDF en base64
+    // PDF — convertir en texte et envoyer dans le message
+    apiMsgs[lastIdx].content = (userText || 'Analyse ce document PDF et résume son contenu.') + 
+      '\n\n[Document PDF joint: ' + currentAttachment.name + ']' +
+      '\nBase64: data:application/pdf;base64,' + currentAttachment.data.substring(0, 100) + '...';
+    // Note: pour PDF complet on l'inclut via plugin OpenRouter
     apiMsgs[lastIdx] = {
       role: 'user',
       content: [
+        { type: 'text', text: userText || 'Analyse ce document PDF et résume son contenu.' },
         {
-          type: 'document',
-          source: {
-            type: 'base64',
-            media_type: 'application/pdf',
-            data: currentAttachment.data
+          type: 'file',
+          file: {
+            filename: currentAttachment.name,
+            file_data: 'data:application/pdf;base64,' + currentAttachment.data
           }
-        },
-        { type: 'text', text: userText || 'Analyse ce document PDF et résume son contenu.' }
+        }
       ]
     };
   } else {
-    // Fichier texte — insérer dans le message
-    apiMsgs[lastIdx].content = userText + '\n\nContenu du fichier "' + currentAttachment.name + '":\n```\n' + currentAttachment.data.substring(0, 8000) + '\n```';
+    // Fichier texte — insérer directement dans le message
+    const fileContent = currentAttachment.data.substring(0, 12000);
+    apiMsgs[lastIdx].content = (userText ? userText + '\n\n' : 'Analyse ce fichier:\n\n') + 
+      'Fichier: ' + currentAttachment.name + '\n```\n' + fileContent + '\n```';
   }
 
   return apiMsgs;
