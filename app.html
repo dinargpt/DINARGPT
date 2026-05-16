@@ -593,19 +593,11 @@ async function callAI(userText) {
     const cfg=DINARGPT_CONFIG.apis[aiKey]||DINARGPT_CONFIG.apis.fallback;
 
     // System prompt global DinarGPT
-    const globalPrompt = `Tu es un assistant IA puissant sur DinarGPT. Tu peux et tu DOIS créer directement le contenu demandé :
-- Si on te demande un tableau Excel : crée le tableau en markdown avec toutes les données
-- Si on te demande un fichier Word/document : rédige le document complet et professionnel directement
-- Si on te demande un PowerPoint : structure le contenu en slides avec titres et bullets
-- Si on te demande un PDF : rédige le document complet
-- NE DIS JAMAIS que tu ne peux pas créer de fichier. Crée TOUJOURS le contenu demandé directement.
-- Après avoir créé le contenu, l'utilisateur pourra télécharger le fichier avec les boutons qui apparaissent automatiquement.`;
+    const globalPrompt = 'Tu es un assistant IA puissant sur DinarGPT. Tu peux et tu DOIS créer directement le contenu demandé. Si on te demande un tableau Excel : crée le tableau en markdown avec toutes les données. Si on te demande un fichier Word : rédige le document complet et professionnel directement. Si on te demande un PowerPoint : structure le contenu en slides avec titres et bullets. Si on te demande un PDF : rédige le document complet. NE DIS JAMAIS que tu ne peux pas créer de fichier. Crée TOUJOURS le contenu demandé directement. Apres avoir cree le contenu les boutons de telechargement apparaissent automatiquement.';
 
     // Construire les messages avec system prompt
     let apiMsgs = msgs.map(m=>({role:m.role==='assistant'?'assistant':'user',content:m.content}));
-    const systemContent = agentPrompt ? agentPrompt + '
-
-' + globalPrompt : globalPrompt;
+    const systemContent = agentPrompt ? agentPrompt + ' ' + globalPrompt : globalPrompt;
     apiMsgs = [{ role:'system', content: systemContent }, ...apiMsgs];
 
     const res=await fetch(or.baseUrl,{
@@ -830,24 +822,16 @@ function getContent(btn) {
 
 // ── Appel OpenRouter pour reformater le contenu ──
 async function reformatWithAI(content, targetFormat) {
+  const promptExcel = 'Tu es un expert en donnees. Analyse ce contenu et retourne UNIQUEMENT un JSON valide avec cette structure: {"title":"Titre","headers":["Col1","Col2","Col3"],"rows":[["val1","val2","val3"]]} Contenu: ' + content;
+  const promptWord = '# INSTRUCTION: Reformate ce contenu en document Word professionnel avec markdown (# titres, ## sections, - listes, **gras**). Document complet et professionnel. Contenu: ' + content;
+  const promptPdf = 'Reformate ce contenu en HTML complet professionnel pour PDF avec CSS inline moderne. Retourne UNIQUEMENT le HTML. Contenu: ' + content;
+  const promptPpt = 'Analyse ce contenu et retourne UNIQUEMENT un JSON: {"title":"Titre","slides":[{"title":"Titre slide","bullets":["Point 1","Point 2","Point 3"]}]} Maximum 8 slides. Contenu: ' + content;
+  
   const prompts = {
-    excel: `Tu es un expert en données. Analyse ce contenu et retourne UNIQUEMENT un JSON valide (sans markdown, sans backticks) avec cette structure exacte:
-{"title":"Titre","headers":["Col1","Col2","Col3"],"rows":[["val1","val2","val3"]]}
-Contenu: ${content}`,
-
-    word: `Tu es un expert en rédaction professionnelle. Reformate ce contenu en un document Word professionnel.
-Utilise UNIQUEMENT ces balises markdown: # pour titre principal, ## pour sections, ### pour sous-sections, **gras**, - pour listes.
-Rends le document complet, professionnel et bien structuré. Commence directement par le contenu sans introduction.
-Contenu: ${content}`,
-
-    pdf: `Tu es un expert en mise en page. Reformate ce contenu en HTML complet et professionnel pour un PDF.
-Utilise du CSS inline moderne avec des couleurs (#212121 fond, #10a37f accent), police Inter, mise en page soignée.
-Retourne UNIQUEMENT le HTML complet avec <html><head><style>...</style></head><body>...</body></html>.
-Contenu: ${content}`,
-
-    ppt: `Tu es un expert en présentations. Analyse ce contenu et retourne UNIQUEMENT un JSON valide (sans markdown):
-{"title":"Titre présentation","slides":[{"title":"Titre slide","bullets":["Point 1","Point 2","Point 3"],"color":"#10a37f"}]}
-Maximum 8 slides, 4 bullets max par slide. Contenu: ${content}`
+    excel: promptExcel,
+    word: promptWord,
+    pdf: promptPdf,
+    ppt: promptPpt
   };
 
   const or = DINARGPT_CONFIG.openrouter;
@@ -1031,40 +1015,7 @@ async function downloadPDF(btn) {
     let finalHtml = htmlContent;
     if (!htmlContent.includes('<html')) {
       // Convertir markdown en HTML propre
-      finalHtml = `<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
-<style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { font-family: 'Segoe UI', Arial, sans-serif; color: #212121; padding: 40px; line-height: 1.6; }
-  .header { background: ${aiColor}; color: white; padding: 24px 32px; margin: -40px -40px 32px; border-radius: 0 0 12px 12px; }
-  .header h1 { font-size: 24px; font-weight: 700; }
-  .header p { font-size: 12px; opacity: 0.8; margin-top: 4px; }
-  h1 { font-size: 22px; color: ${aiColor}; margin: 24px 0 12px; border-bottom: 2px solid ${aiColor}; padding-bottom: 8px; }
-  h2 { font-size: 18px; color: #333; margin: 20px 0 10px; }
-  h3 { font-size: 15px; color: #555; margin: 16px 0 8px; }
-  p { margin-bottom: 10px; font-size: 13px; }
-  ul, ol { padding-left: 24px; margin: 8px 0; }
-  li { margin-bottom: 5px; font-size: 13px; }
-  strong { font-weight: 600; color: #212121; }
-  table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 13px; }
-  th { background: ${aiColor}; color: white; padding: 10px 12px; text-align: left; font-weight: 600; }
-  td { padding: 8px 12px; border-bottom: 1px solid #eee; }
-  tr:nth-child(even) td { background: #f8f9fa; }
-  .footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid #eee; font-size: 11px; color: #999; text-align: center; }
-  @media print { body { padding: 20px; } .header { margin: -20px -20px 24px; } }
-</style>
-</head>
-<body>
-<div class="header">
-  <h1>${aiName} — Document Généré</h1>
-  <p>Créé le ${new Date().toLocaleDateString('fr-FR', {day:'2-digit',month:'long',year:'numeric'})}</p>
-</div>
-${marked.parse(text)}
-<div class="footer">Généré par DinarGPT · dinargpt.com</div>
-</body>
-</html>`;
+      finalHtml = '<!DOCTYPE html><html><head><meta charset="UTF-8"><style>* {margin:0;padding:0;box-sizing:border-box} body{font-family:Arial,sans-serif;color:#212121;padding:40px;line-height:1.6} .hdr{background:' + aiColor + ';color:white;padding:24px 32px;margin:-40px -40px 32px} .hdr h1{font-size:24px;font-weight:700} h1{font-size:22px;color:' + aiColor + ';margin:24px 0 12px;border-bottom:2px solid ' + aiColor + ';padding-bottom:8px} h2{font-size:18px;color:#333;margin:20px 0 10px} p{margin-bottom:10px;font-size:13px} ul,ol{padding-left:24px;margin:8px 0} li{margin-bottom:5px;font-size:13px} strong{font-weight:600} table{width:100%;border-collapse:collapse;margin:16px 0} th{background:' + aiColor + ';color:white;padding:10px 12px;text-align:left} td{padding:8px 12px;border-bottom:1px solid #eee} tr:nth-child(even) td{background:#f8f9fa} .ftr{margin-top:40px;padding-top:16px;border-top:1px solid #eee;font-size:11px;color:#999;text-align:center}</style></head><body><div class="hdr"><h1>' + aiName + ' - Document</h1><p>DinarGPT</p></div>' + marked.parse(text) + '<div class="ftr">Genere par DinarGPT - dinargpt.com</div></body></html>'
     }
 
     // Ouvrir dans un nouvel onglet et déclencher l'impression/sauvegarde PDF
@@ -1151,19 +1102,19 @@ async function downloadPPT(btn) {
       const yStep = 0.12;
       bullets.slice(0,5).forEach((bullet, i) => {
         s.addShape(pres.ShapeType.rect, {
-          x: '3%', y: `${(yStart + i * yStep) * 100}%`,
+          x: '3%', y: ((yStart + i * yStep) * 100) + '%',
           w: '0.5%', h: '4%',
           fill: { color: aiColorHex }
         });
         s.addText(bullet, {
-          x: '5%', y: `${(yStart + i * yStep) * 100}%`,
+          x: '5%', y: ((yStart + i * yStep) * 100) + '%',
           w: '92%', h: '10%',
           fontSize: 16, color: 'DDDDDD', fontFace: 'Arial'
         });
       });
 
       // Numéro de slide
-      s.addText(`${(data.slides||[]).indexOf(slide) + 1} / ${(data.slides||[]).length}`, {
+      s.addText(((data.slides||[]).indexOf(slide) + 1) + ' / ' + (data.slides||[]).length, {
         x: '85%', y: '92%', w: '12%', h: '5%',
         fontSize: 10, color: '666666', align: 'right', fontFace: 'Arial'
       });
