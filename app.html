@@ -14,6 +14,7 @@
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
 <style>
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
 html,body{height:100%;overflow:hidden}
@@ -214,6 +215,8 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 .ai-dl-word:hover{background:rgba(66,133,244,.2);transform:translateY(-1px)}
 .ai-dl-pdf{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:6px;padding:4px 12px;font-size:12px;color:#ef4444;cursor:pointer;transition:all .12s;font-family:var(--fb);font-weight:600}
 .ai-dl-pdf:hover{background:rgba(239,68,68,.2);transform:translateY(-1px)}
+.ai-dl-ppt{background:rgba(249,115,22,.1);border:1px solid rgba(249,115,22,.3);border-radius:6px;padding:4px 12px;font-size:12px;color:#f97316;cursor:pointer;transition:all .12s;font-family:var(--fb);font-weight:600}
+.ai-dl-ppt:hover{background:rgba(249,115,22,.2);transform:translateY(-1px)}
 
 /* TYPING */
 .typing-row{display:flex;gap:12px;align-items:flex-start;padding:10px 0;animation:msgIn .25s ease}
@@ -768,20 +771,39 @@ function copyCode(btn){const c=btn.closest('pre').querySelector('code').innerTex
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 
 // ════════════════════════════════════════════════════════════════
-// DÉTECTION TYPE CONTENU + DOWNLOAD
+// DÉTECTION TYPE CONTENU + DOWNLOAD — Claude-Powered
 // ════════════════════════════════════════════════════════════════
 
 function detectContentType(text) {
+  const lower = text.toLowerCase();
   let btns = '';
-  // Détecter tableau (markdown table)
-  if (text.includes('|') && text.match(/\|.+\|/g) && text.match(/\|[-:]+\|/)) {
+
+  // Excel — tableau détecté
+  const hasTable = text.includes('|') && /\|.+\|/.test(text) && /\|[-: ]+\|/.test(text);
+
+  // Word — document textuel
+  const wordKw = ['contrat','rapport','lettre','accord','convention','certificat',
+    'attestation','facture','devis','procès','note de service','objet :',
+    'madame','monsieur','cordialement','veuillez','cv','curriculum'];
+  const hasWord = wordKw.some(k => lower.includes(k)) || (text.length > 400 && !hasTable);
+
+  // PowerPoint — présentation
+  const pptKw = ['présentation','slides','slide','powerpoint','pitch','diapositive'];
+  const hasPPT = pptKw.some(k => lower.includes(k));
+
+  if (hasPPT) {
+    btns += '<button class="ai-dl-ppt" onclick="downloadPPT(this)">🎨 Télécharger PowerPoint</button>';
+  }
+  if (hasTable && !hasWord) {
     btns += '<button class="ai-dl-excel" onclick="downloadExcel(this)">📊 Télécharger Excel</button>';
   }
-  // Détecter document long (rapport, contrat, lettre)
-  const wordKeywords = ['contrat', 'rapport', 'lettre', 'document', 'accord', 'convention', 'certificat', 'attestation', 'facture', 'devis', 'procès-verbal', 'note de service', 'email', 'mail', 'objet :'];
-  const hasWordContent = wordKeywords.some(k => text.toLowerCase().includes(k)) || text.length > 500;
-  if (hasWordContent) {
+  if (hasWord) {
     btns += '<button class="ai-dl-word" onclick="downloadWord(this)">📄 Télécharger Word</button>';
+    btns += '<button class="ai-dl-pdf" onclick="downloadPDF(this)">📑 Télécharger PDF</button>';
+  }
+  if (!btns) {
+    btns += '<button class="ai-dl-word" onclick="downloadWord(this)">📄 Télécharger Word</button>';
+    btns += '<button class="ai-dl-excel" onclick="downloadExcel(this)">📊 Télécharger Excel</button>';
   }
   return btns;
 }
@@ -791,128 +813,359 @@ function attachDownloadEvents(container, content) {
 }
 
 function getContent(btn) {
-  // Chercher le contenu dans le parent ai-body
   const body = btn.closest('.ai-body');
   const textEl = body.querySelector('.ai-text');
   return textEl ? textEl.innerText : '';
 }
 
-function downloadExcel(btn) {
-  const text = getContent(btn);
-  
-  // Parser le tableau markdown
-  const lines = text.split('\n').filter(l => l.includes('|'));
-  const rows = lines
-    .filter(l => !l.match(/^\|[-:| ]+\|$/)) // ignorer ligne séparateur
-    .map(l => l.split('|').filter(c => c.trim() !== '').map(c => c.trim()));
-  
-  if (rows.length === 0) {
-    alert('Aucun tableau détecté dans la réponse.');
-    return;
-  }
+// ── Appel OpenRouter pour reformater le contenu ──
+async function reformatWithAI(content, targetFormat) {
+  const prompts = {
+    excel: `Tu es un expert en données. Analyse ce contenu et retourne UNIQUEMENT un JSON valide (sans markdown, sans backticks) avec cette structure exacte:
+{"title":"Titre","headers":["Col1","Col2","Col3"],"rows":[["val1","val2","val3"]]}
+Contenu: ${content}`,
 
-  // Créer workbook
-  const wb = XLSX.utils.book_new();
-  const ws = XLSX.utils.aoa_to_sheet(rows);
-  
-  // Style header
-  const range = XLSX.utils.decode_range(ws['!ref']);
-  for (let C = range.s.c; C <= range.e.c; C++) {
-    const addr = XLSX.utils.encode_cell({r:0, c:C});
-    if (!ws[addr]) continue;
-    ws[addr].s = { font: { bold: true }, fill: { fgColor: { rgb: "10a37f" } } };
-  }
-  
-  // Largeur colonnes auto
-  ws['!cols'] = rows[0].map(() => ({ wch: 20 }));
-  
-  XLSX.utils.book_append_sheet(wb, ws, 'DinarGPT');
-  XLSX.writeFile(wb, 'dinargpt-export.xlsx');
-  
-  btn.textContent = '✓ Téléchargé !';
-  setTimeout(() => btn.textContent = '📊 Télécharger Excel', 2000);
+    word: `Tu es un expert en rédaction professionnelle. Reformate ce contenu en un document Word professionnel.
+Utilise UNIQUEMENT ces balises markdown: # pour titre principal, ## pour sections, ### pour sous-sections, **gras**, - pour listes.
+Rends le document complet, professionnel et bien structuré. Commence directement par le contenu sans introduction.
+Contenu: ${content}`,
+
+    pdf: `Tu es un expert en mise en page. Reformate ce contenu en HTML complet et professionnel pour un PDF.
+Utilise du CSS inline moderne avec des couleurs (#212121 fond, #10a37f accent), police Inter, mise en page soignée.
+Retourne UNIQUEMENT le HTML complet avec <html><head><style>...</style></head><body>...</body></html>.
+Contenu: ${content}`,
+
+    ppt: `Tu es un expert en présentations. Analyse ce contenu et retourne UNIQUEMENT un JSON valide (sans markdown):
+{"title":"Titre présentation","slides":[{"title":"Titre slide","bullets":["Point 1","Point 2","Point 3"],"color":"#10a37f"}]}
+Maximum 8 slides, 4 bullets max par slide. Contenu: ${content}`
+  };
+
+  const or = DINARGPT_CONFIG.openrouter;
+  const res = await fetch(or.baseUrl, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + or.key,
+      'HTTP-Referer': 'https://dinargpt.com',
+      'X-Title': 'DinarGPT'
+    },
+    body: JSON.stringify({
+      model: 'anthropic/claude-sonnet-4-5',
+      max_tokens: 4096,
+      messages: [{ role: 'user', content: prompts[targetFormat] }]
+    })
+  });
+  const data = await res.json();
+  return data.choices?.[0]?.message?.content || '';
 }
 
-async function downloadWord(btn) {
-  btn.textContent = '⏳ Génération...';
+// ── EXCEL ──────────────────────────────────────────────────────
+async function downloadExcel(btn) {
+  btn.textContent = '⏳ Préparation...';
   btn.disabled = true;
-  
   try {
     const text = getContent(btn);
-    const { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType } = docx;
-    
-    // Parser le texte en paragraphes
-    const lines = text.split('\n');
-    const children = [];
-    
-    for (const line of lines) {
-      if (!line.trim()) {
-        children.push(new Paragraph({ text: '' }));
-        continue;
-      }
-      
-      // Titre H1
-      if (line.startsWith('# ')) {
-        children.push(new Paragraph({
-          text: line.replace('# ', ''),
-          heading: HeadingLevel.HEADING_1,
-        }));
-      }
-      // Titre H2
-      else if (line.startsWith('## ')) {
-        children.push(new Paragraph({
-          text: line.replace('## ', ''),
-          heading: HeadingLevel.HEADING_2,
-        }));
-      }
-      // Titre H3
-      else if (line.startsWith('### ')) {
-        children.push(new Paragraph({
-          text: line.replace('### ', ''),
-          heading: HeadingLevel.HEADING_3,
-        }));
-      }
-      // Liste
-      else if (line.startsWith('- ') || line.startsWith('* ')) {
-        children.push(new Paragraph({
-          text: line.replace(/^[-*] /, ''),
-          bullet: { level: 0 },
-        }));
-      }
-      // Texte normal
-      else {
-        // Gérer le gras **text**
-        const parts = line.split(/(\*\*[^*]+\*\*)/g);
-        const runs = parts.map(part => {
-          if (part.startsWith('**') && part.endsWith('**')) {
-            return new TextRun({ text: part.slice(2,-2), bold: true });
-          }
-          return new TextRun({ text: part });
-        });
-        children.push(new Paragraph({ children: runs }));
+    let rows = [];
+
+    // D'abord essayer de parser le tableau markdown directement
+    const tableLines = text.split('\n').filter(l => l.includes('|'));
+    const parsedRows = tableLines
+      .filter(l => !l.match(/^\|[-:| ]+\|$/))
+      .map(l => l.split('|').filter(c => c.trim() !== '').map(c => c.trim()));
+
+    if (parsedRows.length > 1) {
+      rows = parsedRows;
+    } else {
+      // Sinon utiliser Claude pour structurer
+      btn.textContent = '⏳ Claude structure les données...';
+      const json = await reformatWithAI(text, 'excel');
+      const clean = json.replace(/```json\n?/g,'').replace(/```\n?/g,'').trim();
+      const data = JSON.parse(clean);
+      rows = [data.headers, ...data.rows];
+    }
+
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+
+    // Style header row
+    const aiColor = (member && AI[member.ai_choice]) ? AI[member.ai_choice].color.replace('#','') : '10a37f';
+    const range = XLSX.utils.decode_range(ws['!ref']);
+    for (let C = range.s.c; C <= range.e.c; C++) {
+      const addr = XLSX.utils.encode_cell({r:0, c:C});
+      if (!ws[addr]) continue;
+      ws[addr].s = {
+        font: { bold: true, color: { rgb: 'FFFFFF' }, sz: 12 },
+        fill: { fgColor: { rgb: aiColor }, patternType: 'solid' },
+        alignment: { horizontal: 'center', vertical: 'center' },
+        border: { bottom: { style: 'thin', color: { rgb: '000000' } } }
+      };
+    }
+    // Style data rows
+    for (let R = 1; R <= range.e.r; R++) {
+      for (let C = range.s.c; C <= range.e.c; C++) {
+        const addr = XLSX.utils.encode_cell({r:R, c:C});
+        if (!ws[addr]) continue;
+        ws[addr].s = {
+          alignment: { vertical: 'center' },
+          fill: { fgColor: { rgb: R%2===0 ? 'F8F9FA' : 'FFFFFF' }, patternType: 'solid' },
+        };
       }
     }
-    
+
+    ws['!cols'] = rows[0].map(h => ({ wch: Math.max(String(h).length + 4, 15) }));
+    ws['!rows'] = rows.map(() => ({ hpt: 22 }));
+
+    XLSX.utils.book_append_sheet(wb, ws, 'DinarGPT Export');
+    XLSX.writeFile(wb, 'dinargpt-export.xlsx');
+
+    btn.textContent = '✅ Téléchargé !';
+    setTimeout(() => { btn.textContent = '📊 Télécharger Excel'; btn.disabled = false; }, 2000);
+  } catch(err) {
+    console.error(err);
+    btn.textContent = '❌ Erreur';
+    setTimeout(() => { btn.textContent = '📊 Télécharger Excel'; btn.disabled = false; }, 2500);
+  }
+}
+
+// ── WORD ───────────────────────────────────────────────────────
+async function downloadWord(btn) {
+  btn.textContent = '⏳ Claude rédige le document...';
+  btn.disabled = true;
+  try {
+    const text = getContent(btn);
+    const formatted = await reformatWithAI(text, 'word');
+    const { Document, Packer, Paragraph, TextRun, HeadingLevel,
+            AlignmentType, NumberingLevel } = docx;
+
+    const aiColor = (member && AI[member.ai_choice]) ? AI[member.ai_choice].color.replace('#','') : '10a37f';
+    const children = [];
+
+    const lines = formatted.split('\n');
+    for (const line of lines) {
+      if (!line.trim()) { children.push(new Paragraph({ spacing: { after: 120 } })); continue; }
+
+      if (line.startsWith('# ')) {
+        children.push(new Paragraph({
+          children: [new TextRun({ text: line.slice(2), bold: true, size: 36, color: aiColor })],
+          spacing: { before: 400, after: 200 },
+          border: { bottom: { color: aiColor, size: 6, style: 'single', space: 1 } },
+        }));
+      } else if (line.startsWith('## ')) {
+        children.push(new Paragraph({
+          children: [new TextRun({ text: line.slice(3), bold: true, size: 28, color: aiColor })],
+          spacing: { before: 300, after: 120 },
+        }));
+      } else if (line.startsWith('### ')) {
+        children.push(new Paragraph({
+          children: [new TextRun({ text: line.slice(4), bold: true, size: 24 })],
+          spacing: { before: 200, after: 80 },
+        }));
+      } else if (line.startsWith('- ') || line.startsWith('* ')) {
+        children.push(new Paragraph({
+          children: [new TextRun({ text: '• ' + line.slice(2), size: 22 })],
+          indent: { left: 360 },
+          spacing: { after: 60 },
+        }));
+      } else {
+        // Gérer **gras**
+        const parts = line.split(/(\*\*[^*]+\*\*)/g);
+        const runs = parts.map(p => p.startsWith('**') && p.endsWith('**')
+          ? new TextRun({ text: p.slice(2,-2), bold: true, size: 22 })
+          : new TextRun({ text: p, size: 22 })
+        );
+        children.push(new Paragraph({ children: runs, spacing: { after: 100 } }));
+      }
+    }
+
     const doc = new Document({
+      styles: {
+        default: {
+          document: { run: { font: 'Calibri', size: 22 } }
+        }
+      },
       sections: [{
-        properties: {},
-        children: children,
+        properties: {
+          page: { margin: { top: 1440, right: 1080, bottom: 1440, left: 1080 } }
+        },
+        children,
       }],
     });
-    
+
     const blob = await Packer.toBlob(doc);
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url; a.download = 'dinargpt-document.docx';
     a.click(); URL.revokeObjectURL(url);
-    
-    btn.textContent = '✓ Téléchargé !';
+
+    btn.textContent = '✅ Téléchargé !';
     setTimeout(() => { btn.textContent = '📄 Télécharger Word'; btn.disabled = false; }, 2000);
-    
   } catch(err) {
     console.error(err);
     btn.textContent = '❌ Erreur';
-    setTimeout(() => { btn.textContent = '📄 Télécharger Word'; btn.disabled = false; }, 2000);
+    setTimeout(() => { btn.textContent = '📄 Télécharger Word'; btn.disabled = false; }, 2500);
+  }
+}
+
+// ── PDF ────────────────────────────────────────────────────────
+async function downloadPDF(btn) {
+  btn.textContent = '⏳ Claude prépare le PDF...';
+  btn.disabled = true;
+  try {
+    const text = getContent(btn);
+    const aiColor = (member && AI[member.ai_choice]) ? AI[member.ai_choice].color : '#10a37f';
+    const aiName = (member && AI[member.ai_choice]) ? AI[member.ai_choice].label : 'DinarGPT';
+
+    const htmlContent = await reformatWithAI(text, 'pdf');
+
+    // Fallback si l'IA n'a pas retourné du HTML complet
+    let finalHtml = htmlContent;
+    if (!htmlContent.includes('<html')) {
+      // Convertir markdown en HTML propre
+      finalHtml = `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; color: #212121; padding: 40px; line-height: 1.6; }
+  .header { background: ${aiColor}; color: white; padding: 24px 32px; margin: -40px -40px 32px; border-radius: 0 0 12px 12px; }
+  .header h1 { font-size: 24px; font-weight: 700; }
+  .header p { font-size: 12px; opacity: 0.8; margin-top: 4px; }
+  h1 { font-size: 22px; color: ${aiColor}; margin: 24px 0 12px; border-bottom: 2px solid ${aiColor}; padding-bottom: 8px; }
+  h2 { font-size: 18px; color: #333; margin: 20px 0 10px; }
+  h3 { font-size: 15px; color: #555; margin: 16px 0 8px; }
+  p { margin-bottom: 10px; font-size: 13px; }
+  ul, ol { padding-left: 24px; margin: 8px 0; }
+  li { margin-bottom: 5px; font-size: 13px; }
+  strong { font-weight: 600; color: #212121; }
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 13px; }
+  th { background: ${aiColor}; color: white; padding: 10px 12px; text-align: left; font-weight: 600; }
+  td { padding: 8px 12px; border-bottom: 1px solid #eee; }
+  tr:nth-child(even) td { background: #f8f9fa; }
+  .footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid #eee; font-size: 11px; color: #999; text-align: center; }
+  @media print { body { padding: 20px; } .header { margin: -20px -20px 24px; } }
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>${aiName} — Document Généré</h1>
+  <p>Créé le ${new Date().toLocaleDateString('fr-FR', {day:'2-digit',month:'long',year:'numeric'})}</p>
+</div>
+${marked.parse(text)}
+<div class="footer">Généré par DinarGPT · dinargpt.com</div>
+</body>
+</html>`;
+    }
+
+    // Ouvrir dans un nouvel onglet et déclencher l'impression/sauvegarde PDF
+    const win = window.open('', '_blank');
+    win.document.write(finalHtml);
+    win.document.close();
+    win.focus();
+    setTimeout(() => win.print(), 800);
+
+    btn.textContent = '✅ PDF ouvert !';
+    setTimeout(() => { btn.textContent = '📑 Télécharger PDF'; btn.disabled = false; }, 3000);
+  } catch(err) {
+    console.error(err);
+    btn.textContent = '❌ Erreur';
+    setTimeout(() => { btn.textContent = '📑 Télécharger PDF'; btn.disabled = false; }, 2500);
+  }
+}
+
+// ── POWERPOINT ──────────────────────────────────────────────────
+async function downloadPPT(btn) {
+  btn.textContent = '⏳ Claude crée la présentation...';
+  btn.disabled = true;
+  try {
+    const text = getContent(btn);
+    const aiColor = (member && AI[member.ai_choice]) ? AI[member.ai_choice].color : '#10a37f';
+    const aiColorHex = aiColor.replace('#', '');
+
+    const json = await reformatWithAI(text, 'ppt');
+    const clean = json.replace(/```json\n?/g,'').replace(/```\n?/g,'').trim();
+    const data = JSON.parse(clean);
+
+    const pres = new PptxGenJS();
+    pres.layout = 'LAYOUT_WIDE';
+    pres.author = 'DinarGPT';
+    pres.title = data.title || 'Présentation DinarGPT';
+
+    // Slide titre
+    const titleSlide = pres.addSlide();
+    titleSlide.background = { color: '0A0A0A' };
+    titleSlide.addShape(pres.ShapeType.rect, {
+      x: 0, y: 0, w: '100%', h: '8%',
+      fill: { color: aiColorHex }
+    });
+    titleSlide.addText(data.title || 'Présentation', {
+      x: '5%', y: '30%', w: '90%', h: '25%',
+      fontSize: 40, bold: true, color: 'FFFFFF',
+      align: 'center', fontFace: 'Arial'
+    });
+    titleSlide.addText('Généré par DinarGPT · dinargpt.com', {
+      x: '5%', y: '75%', w: '90%', h: '10%',
+      fontSize: 14, color: aiColorHex, align: 'center', fontFace: 'Arial'
+    });
+    titleSlide.addShape(pres.ShapeType.rect, {
+      x: '35%', y: '68%', w: '30%', h: '0.5%',
+      fill: { color: aiColorHex }
+    });
+
+    // Slides contenu
+    for (const slide of (data.slides || [])) {
+      const s = pres.addSlide();
+      s.background = { color: '0A0A0A' };
+
+      // Bande couleur en haut
+      s.addShape(pres.ShapeType.rect, {
+        x: 0, y: 0, w: '100%', h: '12%',
+        fill: { color: '141414' }
+      });
+      // Accent couleur gauche
+      s.addShape(pres.ShapeType.rect, {
+        x: 0, y: 0, w: '0.8%', h: '100%',
+        fill: { color: aiColorHex }
+      });
+
+      // Titre slide
+      s.addText(slide.title || '', {
+        x: '3%', y: '2%', w: '94%', h: '10%',
+        fontSize: 24, bold: true, color: 'FFFFFF',
+        fontFace: 'Arial'
+      });
+
+      // Bullets
+      const bullets = slide.bullets || [];
+      const yStart = 0.18;
+      const yStep = 0.12;
+      bullets.slice(0,5).forEach((bullet, i) => {
+        s.addShape(pres.ShapeType.rect, {
+          x: '3%', y: `${(yStart + i * yStep) * 100}%`,
+          w: '0.5%', h: '4%',
+          fill: { color: aiColorHex }
+        });
+        s.addText(bullet, {
+          x: '5%', y: `${(yStart + i * yStep) * 100}%`,
+          w: '92%', h: '10%',
+          fontSize: 16, color: 'DDDDDD', fontFace: 'Arial'
+        });
+      });
+
+      // Numéro de slide
+      s.addText(`${(data.slides||[]).indexOf(slide) + 1} / ${(data.slides||[]).length}`, {
+        x: '85%', y: '92%', w: '12%', h: '5%',
+        fontSize: 10, color: '666666', align: 'right', fontFace: 'Arial'
+      });
+    }
+
+    await pres.writeFile({ fileName: 'dinargpt-presentation.pptx' });
+    btn.textContent = '✅ Téléchargé !';
+    setTimeout(() => { btn.textContent = '🎨 Télécharger PowerPoint'; btn.disabled = false; }, 2000);
+  } catch(err) {
+    console.error(err);
+    btn.textContent = '❌ Erreur';
+    setTimeout(() => { btn.textContent = '🎨 Télécharger PowerPoint'; btn.disabled = false; }, 2500);
   }
 }
 
