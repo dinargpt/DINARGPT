@@ -593,7 +593,13 @@ async function callAI(userText) {
     const cfg=DINARGPT_CONFIG.apis[aiKey]||DINARGPT_CONFIG.apis.fallback;
 
     // System prompt global DinarGPT
-    const globalPrompt = 'Tu es un assistant IA puissant sur DinarGPT. Tu peux et tu DOIS créer directement le contenu demandé. Si on te demande un tableau Excel : crée le tableau en markdown avec toutes les données. Si on te demande un fichier Word : rédige le document complet et professionnel directement. Si on te demande un PowerPoint : structure le contenu en slides avec titres et bullets. Si on te demande un PDF : rédige le document complet. NE DIS JAMAIS que tu ne peux pas créer de fichier. Crée TOUJOURS le contenu demandé directement. Apres avoir cree le contenu les boutons de telechargement apparaissent automatiquement.';
+    const globalPrompt = 'Tu es un assistant IA expert. REGLES ABSOLUES pour la creation de fichiers: ' +
+      '1. EXCEL/tableau demande -> Reponds UNIQUEMENT avec un tableau markdown propre avec | colonnes | et une ligne de separateur |---|---| . Rien dautre. ' +
+      '2. WORD/document/rapport/contrat demande -> Redige le document complet en markdown avec # titres ## sections - listes **gras**. ' +
+      '3. POWERPOINT/presentation demande -> Structure en slides: ## Slide 1: Titre, bullets avec -. ' +
+      '4. PDF demande -> Redige le document complet. ' +
+      'INTERDIT: Ne dis JAMAIS que tu ne peux pas creer un fichier. Ne donne JAMAIS des instructions sur comment creer le fichier. Cree TOUJOURS le contenu directement. ' +
+      'Pour Excel: commence directement par le tableau | Col1 | Col2 | sans texte avant.';
 
     // Construire les messages avec system prompt
     let apiMsgs = msgs.map(m=>({role:m.role==='assistant'?'assistant':'user',content:m.content}));
@@ -780,32 +786,36 @@ function detectContentType(text) {
   const lower = text.toLowerCase();
   let btns = '';
 
-  // Excel — tableau détecté
-  const hasTable = text.includes('|') && /\|.+\|/.test(text) && /\|[-: ]+\|/.test(text);
-
-  // Word — document textuel
-  const wordKw = ['contrat','rapport','lettre','accord','convention','certificat',
-    'attestation','facture','devis','procès','note de service','objet :',
-    'madame','monsieur','cordialement','veuillez','cv','curriculum'];
-  const hasWord = wordKw.some(k => lower.includes(k)) || (text.length > 400 && !hasTable);
+  // Excel — tableau markdown détecté (priorité si tableau présent)
+  const tableLines = text.split('\n').filter(l => l.trim().startsWith('|') && l.includes('|'));
+  const hasTable = tableLines.length >= 2;
 
   // PowerPoint — présentation
   const pptKw = ['présentation','slides','slide','powerpoint','pitch','diapositive'];
   const hasPPT = pptKw.some(k => lower.includes(k));
 
+  // Word — document avec titres markdown ou texte long sans tableau
+  const hasMarkdownTitle = /^#{1,3} /m.test(text);
+  const wordKw = ['contrat','rapport','lettre','accord','convention','certificat',
+    'attestation','facture','devis','madame','monsieur','cordialement','veuillez','cv'];
+  const hasWordKw = wordKw.some(k => lower.includes(k));
+  const hasWord = (hasMarkdownTitle || hasWordKw) && !hasTable;
+
+  // Toujours montrer tous les boutons pertinents
   if (hasPPT) {
-    btns += '<button class="ai-dl-ppt" onclick="downloadPPT(this)">🎨 Télécharger PowerPoint</button>';
+    btns += '<button class="ai-dl-ppt" onclick="downloadPPT(this)">🎨 PowerPoint</button>';
   }
-  if (hasTable && !hasWord) {
-    btns += '<button class="ai-dl-excel" onclick="downloadExcel(this)">📊 Télécharger Excel</button>';
+  if (hasTable) {
+    btns += '<button class="ai-dl-excel" onclick="downloadExcel(this)">📊 Excel</button>';
   }
-  if (hasWord) {
-    btns += '<button class="ai-dl-word" onclick="downloadWord(this)">📄 Télécharger Word</button>';
-    btns += '<button class="ai-dl-pdf" onclick="downloadPDF(this)">📑 Télécharger PDF</button>';
+  if (hasWord || (!hasTable && !hasPPT)) {
+    btns += '<button class="ai-dl-word" onclick="downloadWord(this)">📄 Word</button>';
+    btns += '<button class="ai-dl-pdf" onclick="downloadPDF(this)">📑 PDF</button>';
   }
   if (!btns) {
-    btns += '<button class="ai-dl-word" onclick="downloadWord(this)">📄 Télécharger Word</button>';
-    btns += '<button class="ai-dl-excel" onclick="downloadExcel(this)">📊 Télécharger Excel</button>';
+    btns += '<button class="ai-dl-excel" onclick="downloadExcel(this)">📊 Excel</button>';
+    btns += '<button class="ai-dl-word" onclick="downloadWord(this)">📄 Word</button>';
+    btns += '<button class="ai-dl-pdf" onclick="downloadPDF(this)">📑 PDF</button>';
   }
   return btns;
 }
