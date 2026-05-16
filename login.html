@@ -266,13 +266,71 @@ const sb = createClient(
   DINARGPT_CONFIG.supabase.anonKey
 );
 
-// ── CHECK SI DÉJÀ CONNECTÉ ──
+// ── HANDLE RESET PASSWORD TOKEN ──
 (async () => {
+  // Vérifier si c'est un lien de reset password
+  const hash = window.location.hash;
+  const params = new URLSearchParams(hash.replace('#', '?'));
+  const accessToken = params.get('access_token');
+  const type = params.get('type');
+
+  if (accessToken && type === 'recovery') {
+    // Afficher formulaire nouveau mot de passe
+    showNewPasswordForm(accessToken);
+    return;
+  }
+
+  // Sinon check session normale
   const { data: { session } } = await sb.auth.getSession();
   if (session) {
     window.location.href = DINARGPT_CONFIG.brand.appUrl;
   }
 })();
+
+function showNewPasswordForm(token) {
+  document.getElementById('loginForm').classList.add('hidden');
+  document.getElementById('forgotForm').classList.remove('active');
+  const card = document.querySelector('.card');
+  const div = document.createElement('div');
+  div.id = 'newPwForm';
+  div.innerHTML = `
+    <div class="card-title">Nouveau mot de passe 🔐</div>
+    <div class="card-sub">Choisis un nouveau mot de passe pour ton compte</div>
+    <div class="error-msg" id="newPwError"></div>
+    <div class="success-msg" id="newPwSuccess"></div>
+    <div class="field">
+      <label class="label">Nouveau mot de passe</label>
+      <div class="input-wrap">
+        <input class="input" type="password" id="newPwInput" placeholder="Minimum 8 caractères">
+        <button class="toggle-pw" onclick="togglePassword('newPwInput')" type="button">👁️</button>
+      </div>
+    </div>
+    <div class="field">
+      <label class="label">Confirmer le mot de passe</label>
+      <input class="input" type="password" id="newPwConfirm" placeholder="Répète ton mot de passe">
+    </div>
+    <button class="btn" onclick="saveNewPassword('${token}')">Enregistrer le mot de passe</button>
+  `;
+  card.insertBefore(div, card.children[2]);
+}
+
+async function saveNewPassword(token) {
+  const pw = document.getElementById('newPwInput').value;
+  const pw2 = document.getElementById('newPwConfirm').value;
+  if (pw.length < 8) { showError('newPwError', '❌ Minimum 8 caractères'); return; }
+  if (pw !== pw2) { showError('newPwError', '❌ Les mots de passe ne correspondent pas'); return; }
+
+  // Connecter avec le token
+  const { error: sessionError } = await sb.auth.setSession({ access_token: token, refresh_token: token });
+  
+  const { error } = await sb.auth.updateUser({ password: pw });
+  if (error) {
+    showError('newPwError', '❌ ' + error.message);
+  } else {
+    showSuccess('newPwSuccess', '✅ Mot de passe mis à jour ! Redirection...');
+    setTimeout(() => { window.location.href = 'login.html'; }, 1500);
+  }
+}
 
 // ── LOGIN ──
 async function handleLogin() {
