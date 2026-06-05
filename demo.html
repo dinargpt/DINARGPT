@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0,maximum-scale=1">
+<title>Demo Live — DinarGPT · Testez les 4 IA en direct</title>
+<meta name="description" content="Essayez ChatGPT, Claude, Gemini et DeepSeek gratuitement avant le lancement de DinarGPT. Démo interactive en direct.">
+<meta property="og:title" content="DinarGPT — Démo Live des 4 IA">
+<meta property="og:description" content="Testez les 4 plus grandes IA mondiales gratuitement. Inscription en 30 secondes.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='80' font-size='80'%3E💎%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Bricolage+Grotesque:wght@400;500;600;700;800&family=Roboto:wght@400;500;700&family=Noto+Serif:wght@400;500;700&family=Cairo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+:root{
+  --bg:#0A0A0A;--bg2:#111;--bg3:#161616;--bg4:#1A1A1A;
+  --accent:#00C896;--accent2:#00FF9D;
+  --white:#ECEAE5;--muted:#5A5A5A;--muted2:#888;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.12);
+  --border-accent:rgba(0,200,150,0.25);
+  --fd:'Bricolage Grotesque',sans-serif;
+  --fb:'Inter',sans-serif
+}
+body{background:var(--bg);color:var(--white);font-family:var(--fb);line-height:1.6;-webkit-font-smoothing:antialiased}
+
+/* Animations */
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(1.5)}}
+@keyframes msgIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes typing{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+@keyframes scaleIn{from{transform:scale(0)}to{transform:scale(1)}}
+@keyframes badgePulse{from{transform:scale(1)}to{transform:scale(1.06)}}
+@keyframes modalIn{from{opacity:0;transform:scale(.9) translateY(20px)}to{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes scaleAnim{0%{transform:scale(1)}50%{transform:scale(.99);opacity:.85}100%{transform:scale(1)}}
+
+/* ═══ FULLSCREEN APP CONTAINER ═══ */
+.app-fullscreen{height:100vh;display:grid;grid-template-columns:280px 1fr;transition:all .5s ease}
+.app-fullscreen.switching{animation:scaleAnim .5s ease}
+
+/* ═══ SIDEBAR PLEIN HAUTEUR ═══ */
+.sb{padding:18px 14px;display:flex;flex-direction:column;gap:14px;border-right:1px solid;transition:all .5s ease;overflow-y:auto;height:100vh}
+.sb-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.sb-logo{font-family:var(--fd);font-size:20px;font-weight:700;display:flex;align-items:center;gap:6px;text-decoration:none;transition:color .5s ease}
+.sb-logo span{color:var(--accent)}
+.sb-back{width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none;font-size:13px;transition:all .15s;border:1px solid;color:inherit}
+.sb-new-btn{border:none;border-radius:10px;padding:11px 14px;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;transition:all .3s ease;font-family:inherit;width:100%}
+.sb-label{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:0 8px;margin-top:4px;transition:color .5s ease}
+.sb-list{display:flex;flex-direction:column;gap:3px}
+.sb-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;cursor:pointer;transition:all .15s;border:1px solid transparent;user-select:none}
+.sb-icon{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:white;overflow:hidden;background:#FFFFFF;border:1px solid #E5E5E5}
+.sb-icon svg{display:block}
+.sb-icon.gpt{color:#10A37F;border-color:#10A37F}
+.sb-icon.claude{color:#C8783C;border-color:#C8783C}
+.sb-icon.gemini{border-color:#4285F4}
+.sb-icon.ds{color:#4D82E6;border-color:#4D82E6}
+.sb-icon.multi{background:linear-gradient(135deg,#00C896,#00FF9D);color:#000;border:none}
+.sb-name{font-size:13.5px;font-weight:500;transition:color .5s ease}
+.sb-badge{margin-left:auto;font-size:9px;font-weight:700;color:#000;background:#00C896;padding:2px 7px;border-radius:4px}
+.sb-history{display:flex;flex-direction:column;gap:2px}
+.sb-hist{display:flex;align-items:center;gap:8px;padding:8px 11px;border-radius:8px;cursor:pointer;font-size:12.5px;transition:all .15s}
+.sb-hist-icon{font-size:12px;flex-shrink:0;opacity:.7}
+.sb-hist-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.sb-footer{margin-top:auto;padding:12px 8px 4px;border-top:1px solid;display:flex;flex-direction:column;gap:6px;font-size:11px;transition:all .5s ease}
+.sb-footer-link{color:inherit;text-decoration:none;opacity:.7;display:flex;align-items:center;gap:6px;padding:5px 0;transition:opacity .15s}
+.sb-footer-link:hover{opacity:1}
+
+/* ═══ ZONE CHAT ═══ */
+.chat{display:flex;flex-direction:column;height:100vh;transition:all .5s ease;position:relative}
+.chat-header{padding:16px 28px;border-bottom:1px solid;display:flex;align-items:center;gap:14px;transition:all .5s ease;flex-shrink:0}
+.chat-header-icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:#FFFFFF;border:1.5px solid;overflow:hidden;flex-shrink:0}
+.chat-header-icon svg{display:block}
+.chat-header-icon.gpt{color:#10A37F;border-color:#10A37F}
+.chat-header-icon.claude{color:#C8783C;border-color:#C8783C}
+.chat-header-icon.gemini{border-color:#4285F4}
+.chat-header-icon.ds{color:#4D82E6;border-color:#4D82E6}
+.chat-header-icon.multi{background:linear-gradient(135deg,#00C896,#00FF9D);color:#000;border:none}
+.chat-header-info{display:flex;flex-direction:column;gap:1px}
+.chat-name{font-size:15px;font-weight:600;transition:color .5s ease}
+.chat-status{font-size:11.5px;display:flex;align-items:center;gap:5px;transition:color .5s ease}
+.chat-status::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;animation:pulse 1.5s infinite}
+.chat-pill-demo{margin-left:auto;font-size:11px;border:1px solid;padding:5px 12px;border-radius:100px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;transition:all .5s ease}
+
+.chat-body{flex:1;overflow-y:auto;padding:32px 0;transition:background .5s ease;display:flex;flex-direction:column;gap:18px}
+.chat-body-inner{max-width:780px;width:100%;margin:0 auto;padding:0 28px;display:flex;flex-direction:column;gap:18px}
+.msg{padding:14px 18px;border-radius:16px;font-size:14.5px;line-height:1.7;animation:msgIn .35s ease;transition:all .5s ease;word-wrap:break-word;max-width:80%}
+.msg.user{margin-left:auto;border-radius:16px 16px 4px 16px;max-width:75%}
+.msg.ai{border-radius:16px 16px 16px 4px;max-width:90%}
+.msg.ai p{margin-bottom:12px}
+.msg.ai p:last-child{margin-bottom:0}
+.msg.ai ul{padding-left:22px;margin:10px 0}
+.msg.ai li{margin-bottom:5px}
+.msg.ai.rtl{direction:rtl;text-align:right;font-family:'Cairo','Inter',sans-serif}
+.msg.user.rtl{direction:rtl;text-align:right;font-family:'Cairo','Inter',sans-serif}
+
+.typing{display:flex;align-items:center;gap:10px;padding:13px 18px;border-radius:16px 16px 16px 4px;width:fit-content;transition:all .5s ease}
+.typing-dots{display:flex;gap:5px}
+.typing-dots span{width:7px;height:7px;border-radius:50%;animation:typing .9s ease-in-out infinite;transition:background .5s ease}
+.typing-dots span:nth-child(2){animation-delay:.15s}
+.typing-dots span:nth-child(3){animation-delay:.3s}
+.typing-text{font-size:12px;font-style:italic;transition:color .5s ease}
+
+/* Welcome state - centered hero */
+.welcome{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;flex:1;padding:40px 28px;gap:18px;animation:fadeIn .5s ease}
+.welcome-icon{width:78px;height:78px;border-radius:22px;background:#FFFFFF;border:2px solid;display:flex;align-items:center;justify-content:center;overflow:hidden;transition:all .5s ease;animation:scaleIn .5s cubic-bezier(.34,1.56,.64,1)}
+.welcome-icon svg{display:block;width:55%;height:55%}
+.welcome-icon.gpt{color:#10A37F;border-color:#10A37F}
+.welcome-icon.claude{color:#C8783C;border-color:#C8783C}
+.welcome-icon.gemini{border-color:#4285F4}
+.welcome-icon.ds{color:#4D82E6;border-color:#4D82E6}
+.welcome-icon.multi{background:linear-gradient(135deg,#00C896,#00FF9D);color:#000;border-color:transparent}
+.welcome-title{font-family:var(--fd);font-size:32px;font-weight:700;letter-spacing:-1px;line-height:1.15;transition:color .5s ease}
+.welcome-sub{font-size:15px;max-width:440px;line-height:1.7;transition:color .5s ease}
+.welcome-sub strong{font-weight:600}
+
+.suggestions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:680px;margin-top:16px}
+.suggest-chip{border:1px solid;border-radius:14px;padding:14px 18px;font-size:13.5px;cursor:pointer;transition:all .2s;user-select:none;text-align:left;display:flex;align-items:center;gap:10px;flex:0 1 auto;min-width:200px;max-width:300px}
+.suggest-chip:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.15)}
+.suggest-emoji{font-size:18px;flex-shrink:0}
+.suggest-text{font-weight:500}
+
+/* Mockups */
+.mock-preview{display:flex;flex-direction:column;gap:12px;margin:16px 0;animation:fadeIn .5s ease;width:100%}
+.mock-card{border-radius:12px;overflow:hidden;border:1px solid;animation:fadeIn .5s ease;transition:all .3s}
+.mock-card-label{font-size:12px;font-weight:600;display:flex;align-items:center;gap:7px;padding:10px 14px;border-bottom:1px solid}
+.mock-card-content{padding:14px;display:flex;flex-direction:column;gap:7px}
+
+.mock-image{height:140px;border-radius:7px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.mock-image::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.4),transparent 60%)}
+.mock-image-icon{font-size:42px;z-index:1;filter:drop-shadow(0 4px 12px rgba(0,0,0,.3))}
+.mock-image-tag{position:absolute;bottom:10px;right:10px;background:rgba(0,0,0,.7);color:white;font-size:10px;font-weight:700;padding:4px 10px;border-radius:5px;z-index:2}
+.mock-image.style-creative{background:linear-gradient(135deg,#FF6B6B 0%,#4ECDC4 50%,#45B7D1 100%);background-size:200% 200%;animation:shimmer 4s ease infinite}
+.mock-image.style-business{background:linear-gradient(135deg,#1E3A8A 0%,#3B82F6 100%)}
+.mock-image.style-cv{background:linear-gradient(135deg,#F59E0B 0%,#DC2626 100%)}
+.mock-image.style-food{background:linear-gradient(135deg,#FB923C 0%,#EF4444 100%)}
+.mock-image.style-tech{background:linear-gradient(135deg,#1F2937 0%,#4F46E5 100%)}
+
+.mock-excel{font-family:'Inter',sans-serif}
+.mock-excel-row{display:grid;gap:1px;background:#E5E5E5;font-size:11px}
+.mock-excel-row.cols-4{grid-template-columns:32px 1fr 90px 70px}
+.mock-excel-row.cols-3{grid-template-columns:32px 1fr 100px}
+.mock-excel-cell{background:white;padding:6px 9px;color:#333;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mock-excel-cell.header{background:#10A37F;color:white;font-weight:700}
+.mock-excel-cell.num{text-align:right;color:#1F7A47;font-weight:600}
+.mock-excel-cell.idx{background:#F0F0F0;color:#666;text-align:center;font-weight:600}
+
+.mock-pdf{padding:10px 14px;background:#FFFAF0;border-radius:7px;border:1px solid #E5DAB8}
+.mock-pdf-line{height:6px;background:#D4C5A0;border-radius:2px;margin-bottom:7px}
+.mock-pdf-line.short{width:60%}
+.mock-pdf-line.medium{width:80%}
+.mock-pdf-line.title{height:9px;background:#8B6914;width:50%;margin-bottom:11px}
+
+.mock-cv{display:grid;grid-template-columns:90px 1fr;gap:12px;background:white;padding:12px;border-radius:7px}
+.mock-cv-photo{background:linear-gradient(135deg,#3B82F6,#1E40AF);border-radius:50%;width:70px;height:70px;display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:24px}
+.mock-cv-content{display:flex;flex-direction:column;gap:6px}
+.mock-cv-name{height:9px;background:#1E40AF;border-radius:2px;width:80%}
+.mock-cv-job{height:6px;background:#6B7280;border-radius:2px;width:60%}
+.mock-cv-line{height:5px;background:#D1D5DB;border-radius:2px}
+.mock-cv-line.short{width:70%}
+
+.mock-code{background:#1E1E2E;padding:12px 14px;border-radius:7px;font-family:'JetBrains Mono','Courier New',monospace;font-size:11.5px;line-height:1.7;color:#E0E0F0}
+.mock-code-line{display:flex;gap:10px}
+.mock-code-num{color:#666;width:20px;text-align:right;flex-shrink:0}
+.mock-code .kw{color:#C586C0}
+.mock-code .fn{color:#DCDCAA}
+.mock-code .str{color:#CE9178}
+.mock-code .var{color:#9CDCFE}
+.mock-code .com{color:#6A9955;font-style:italic}
+
+.mock-email{background:white;padding:12px;border-radius:7px;color:#333;font-size:12px}
+.mock-email-from{display:flex;align-items:center;gap:9px;padding-bottom:8px;border-bottom:1px solid #E5E7EB;margin-bottom:9px}
+.mock-email-avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#10B981,#059669);color:white;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px}
+.mock-email-info{flex:1}
+.mock-email-name{font-weight:600;color:#111;font-size:12px}
+.mock-email-addr{color:#6B7280;font-size:10px}
+.mock-email-subj{font-weight:700;font-size:12px;margin-bottom:6px;color:#111}
+.mock-email-line{height:6px;background:#E5E7EB;border-radius:2px;margin-bottom:6px}
+.mock-email-line.short{width:50%}
+.mock-email-line.medium{width:75%}
+
+.mock-slide{background:linear-gradient(135deg,#1E40AF,#3B82F6);padding:16px;border-radius:7px;color:white;position:relative;overflow:hidden}
+.mock-slide-num{position:absolute;top:7px;right:9px;font-size:10px;opacity:.7}
+.mock-slide-title{font-weight:700;font-size:14px;margin-bottom:7px}
+.mock-slide-line{height:5px;background:rgba(255,255,255,.4);border-radius:2px;margin-bottom:6px}
+.mock-slide-line.short{width:60%}
+
+/* CTAs */
+.mock-ctas{display:flex;flex-direction:column;gap:9px;margin-top:18px}
+.mock-cta-btn{padding:14px 18px;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;border:none;display:flex;align-items:center;justify-content:center;gap:8px;font-family:inherit;transition:all .2s;text-decoration:none}
+.mock-cta-btn.primary{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:15px}
+.mock-cta-btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.2)}
+
+/* Input bar */
+.input-bar{padding:18px 28px 24px;border-top:1px solid;transition:all .5s ease;flex-shrink:0}
+.input-wrap{max-width:780px;margin:0 auto;display:flex;gap:12px;align-items:center}
+.input-field{flex:1;border:1px solid;border-radius:14px;padding:14px 18px;font-size:15px;outline:none;transition:all .3s ease;font-family:inherit}
+.input-send{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;border:none;transition:all .3s ease}
+.input-disclaimer{max-width:780px;margin:8px auto 0;font-size:11px;text-align:center;transition:color .5s ease}
+
+/* ═══════════════════════ THÈMES ═══════════════════════ */
+
+/* 🟢 ChatGPT */
+.theme-gpt{background:#FFFFFF;color:#202123}
+.theme-gpt .sb{background:#171717;border-color:#2D2D2F;color:#ECECF1}
+.theme-gpt .sb-logo{color:#FFFFFF}
+.theme-gpt .sb-back{background:transparent;color:#FFFFFF;border-color:#4D4D4F}
+.theme-gpt .sb-back:hover{background:#2D2D2F}
+.theme-gpt .sb-new-btn{background:transparent;color:#FFFFFF;border:1px solid #4D4D4F}
+.theme-gpt .sb-new-btn:hover{background:#2D2D2F}
+.theme-gpt .sb-label{color:#8E8EA0}
+.theme-gpt .sb-item:hover{background:#2D2D2F}
+.theme-gpt .sb-item.active{background:rgba(16,163,127,.15);border-color:rgba(16,163,127,.3)}
+.theme-gpt .sb-name{color:#ECECF1}
+.theme-gpt .sb-hist:hover{background:#2D2D2F}
+.theme-gpt .sb-footer{color:#8E8EA0;border-color:#2D2D2F}
+.theme-gpt .chat{background:#FFFFFF;font-family:'Inter',sans-serif}
+.theme-gpt .chat-header{background:#FFFFFF;border-color:#E5E5E5}
+.theme-gpt .chat-name{color:#202123}
+.theme-gpt .chat-status{color:#10A37F}
+.theme-gpt .chat-pill-demo{color:#10A37F;background:rgba(16,163,127,.08);border-color:rgba(16,163,127,.3)}
+.theme-gpt .chat-body{background:#FFFFFF}
+.theme-gpt .msg.user{background:#10A37F;color:#FFFFFF}
+.theme-gpt .msg.ai{background:#F7F7F8;color:#202123;border:1px solid #E5E5E5}
+.theme-gpt .msg.ai strong{color:#10A37F}
+.theme-gpt .typing{background:#F7F7F8;border:1px solid #E5E5E5}
+.theme-gpt .typing-dots span{background:#8E8EA0}
+.theme-gpt .typing-text{color:#6E6E80}
+.theme-gpt .welcome-title{color:#202123}
+.theme-gpt .welcome-sub{color:#6E6E80}
+.theme-gpt .suggest-chip{background:#FFFFFF;border-color:#E5E5E5;color:#202123}
+.theme-gpt .suggest-chip:hover{background:#F7F7F8;border-color:#10A37F;color:#10A37F}
+.theme-gpt .input-bar{background:#FFFFFF;border-color:#E5E5E5}
+.theme-gpt .input-field{background:#F7F7F8;border-color:#E5E5E5;color:#202123}
+.theme-gpt .input-field::placeholder{color:#8E8EA0}
+.theme-gpt .input-field:focus{border-color:#10A37F;background:#FFFFFF}
+.theme-gpt .input-send{background:#10A37F;color:#FFFFFF}
+.theme-gpt .input-send:hover{background:#0D8B6C;transform:scale(1.05)}
+.theme-gpt .input-disclaimer{color:#8E8EA0}
+.theme-gpt .mock-card{background:#FFFFFF;border-color:#E5E5E5}
+.theme-gpt .mock-card-label{background:#F7F7F8;border-color:#E5E5E5;color:#202123}
+.theme-gpt .mock-cta-btn.primary{background:#10A37F;color:#FFFFFF}
+.theme-gpt .mock-cta-btn.secondary{background:#FFFFFF;color:#202123;border:1px solid #E5E5E5}
+.theme-gpt .mock-cta-btn.tertiary{background:rgba(16,163,127,.08);color:#10A37F;border:1px solid rgba(16,163,127,.3)}
+
+/* 🟠 Claude */
+.theme-claude{background:#F5F1E8;color:#2C2A26}
+.theme-claude .sb{background:#2C2A26;border-color:#3D3A33;color:#EAE5D7}
+.theme-claude .sb-logo{color:#F5F1E8}
+.theme-claude .sb-back{background:transparent;color:#F5F1E8;border-color:#4F4B41}
+.theme-claude .sb-back:hover{background:#3D3A33}
+.theme-claude .sb-new-btn{background:transparent;color:#F5F1E8;border:1px solid #4F4B41}
+.theme-claude .sb-new-btn:hover{background:#3D3A33}
+.theme-claude .sb-label{color:#A8A091}
+.theme-claude .sb-item:hover{background:#3D3A33}
+.theme-claude .sb-item.active{background:rgba(200,120,60,.15);border-color:rgba(200,120,60,.4)}
+.theme-claude .sb-name{color:#EAE5D7}
+.theme-claude .sb-hist:hover{background:#3D3A33}
+.theme-claude .sb-footer{color:#A8A091;border-color:#3D3A33}
+.theme-claude .chat{background:#F5F1E8;font-family:'Noto Serif',serif}
+.theme-claude .chat-header{background:#F5F1E8;border-color:#E0D5BC}
+.theme-claude .chat-name{color:#2C2A26;font-family:'Noto Serif',serif}
+.theme-claude .chat-status{color:#C8783C}
+.theme-claude .chat-pill-demo{color:#C8783C;background:rgba(200,120,60,.08);border-color:rgba(200,120,60,.3)}
+.theme-claude .chat-body{background:#F5F1E8}
+.theme-claude .msg.user{background:#C8783C;color:#FFFFFF;font-family:'Noto Serif',serif}
+.theme-claude .msg.ai{background:#FFFFFF;color:#2C2A26;border:1px solid #E0D5BC;font-family:'Noto Serif',serif}
+.theme-claude .msg.ai strong{color:#C8783C}
+.theme-claude .typing{background:#FFFFFF;border:1px solid #E0D5BC}
+.theme-claude .typing-dots span{background:#A8A091}
+.theme-claude .typing-text{color:#7C6D55}
+.theme-claude .welcome-title{color:#2C2A26;font-family:'Noto Serif',serif}
+.theme-claude .welcome-sub{color:#7C6D55}
+.theme-claude .suggest-chip{background:#FFFFFF;border-color:#E0D5BC;color:#2C2A26}
+.theme-claude .suggest-chip:hover{background:#FFF8EA;border-color:#C8783C;color:#C8783C}
+.theme-claude .input-bar{background:#F5F1E8;border-color:#E0D5BC}
+.theme-claude .input-field{background:#FFFFFF;border-color:#E0D5BC;color:#2C2A26}
+.theme-claude .input-field::placeholder{color:#A8A091}
+.theme-claude .input-field:focus{border-color:#C8783C}
+.theme-claude .input-send{background:#C8783C;color:#FFFFFF}
+.theme-claude .input-send:hover{background:#B36A33;transform:scale(1.05)}
+.theme-claude .input-disclaimer{color:#A8A091}
+.theme-claude .mock-card{background:#FFFFFF;border-color:#E0D5BC}
+.theme-claude .mock-card-label{background:#FFF8EA;border-color:#E0D5BC;color:#2C2A26}
+.theme-claude .mock-cta-btn.primary{background:#C8783C;color:#FFFFFF}
+.theme-claude .mock-cta-btn.secondary{background:#FFFFFF;color:#2C2A26;border:1px solid #E0D5BC}
+.theme-claude .mock-cta-btn.tertiary{background:rgba(200,120,60,.08);color:#C8783C;border:1px solid rgba(200,120,60,.3)}
+
+/* 🔵 Gemini */
+.theme-gemini{background:#FFFFFF;color:#202124}
+.theme-gemini .sb{background:#1F1F1F;border-color:#2D2E30;color:#E8EAED}
+.theme-gemini .sb-logo{color:#FFFFFF}
+.theme-gemini .sb-back{background:transparent;color:#FFFFFF;border-color:#3D3E40}
+.theme-gemini .sb-back:hover{background:#2D2E30}
+.theme-gemini .sb-new-btn{background:linear-gradient(135deg,#4285F4,#9B72CB,#D96570);color:#FFFFFF;border:none}
+.theme-gemini .sb-new-btn:hover{opacity:.9}
+.theme-gemini .sb-label{color:#9AA0A6}
+.theme-gemini .sb-item:hover{background:#2D2E30}
+.theme-gemini .sb-item.active{background:rgba(66,133,244,.15);border-color:rgba(66,133,244,.4)}
+.theme-gemini .sb-name{color:#E8EAED}
+.theme-gemini .sb-hist:hover{background:#2D2E30}
+.theme-gemini .sb-footer{color:#9AA0A6;border-color:#2D2E30}
+.theme-gemini .chat{background:#FFFFFF;font-family:'Roboto',sans-serif}
+.theme-gemini .chat-header{background:#FFFFFF;border-color:#E0E0E0}
+.theme-gemini .chat-name{color:#202124}
+.theme-gemini .chat-status{color:#4285F4}
+.theme-gemini .chat-pill-demo{color:#4285F4;background:rgba(66,133,244,.08);border-color:rgba(66,133,244,.3)}
+.theme-gemini .chat-body{background:#FFFFFF}
+.theme-gemini .msg.user{background:linear-gradient(135deg,#4285F4,#9B72CB);color:#FFFFFF}
+.theme-gemini .msg.ai{background:#F8F9FA;color:#202124;border:1px solid #E0E0E0}
+.theme-gemini .msg.ai strong{color:#4285F4}
+.theme-gemini .typing{background:#F8F9FA;border:1px solid #E0E0E0}
+.theme-gemini .typing-dots span{background:#5F6368}
+.theme-gemini .typing-text{color:#5F6368}
+.theme-gemini .welcome-title{color:#202124}
+.theme-gemini .welcome-sub{color:#5F6368}
+.theme-gemini .suggest-chip{background:#FFFFFF;border-color:#E0E0E0;color:#202124}
+.theme-gemini .suggest-chip:hover{background:#F8F9FA;border-color:#4285F4;color:#4285F4}
+.theme-gemini .input-bar{background:#FFFFFF;border-color:#E0E0E0}
+.theme-gemini .input-field{background:#F8F9FA;border-color:#E0E0E0;color:#202124}
+.theme-gemini .input-field::placeholder{color:#9AA0A6}
+.theme-gemini .input-field:focus{border-color:#4285F4;background:#FFFFFF}
+.theme-gemini .input-send{background:linear-gradient(135deg,#4285F4,#9B72CB);color:#FFFFFF}
+.theme-gemini .input-send:hover{transform:scale(1.05)}
+.theme-gemini .input-disclaimer{color:#9AA0A6}
+.theme-gemini .mock-card{background:#FFFFFF;border-color:#E0E0E0}
+.theme-gemini .mock-card-label{background:#F8F9FA;border-color:#E0E0E0;color:#202124}
+.theme-gemini .mock-cta-btn.primary{background:linear-gradient(135deg,#4285F4,#9B72CB);color:#FFFFFF}
+.theme-gemini .mock-cta-btn.secondary{background:#FFFFFF;color:#202124;border:1px solid #E0E0E0}
+.theme-gemini .mock-cta-btn.tertiary{background:rgba(66,133,244,.08);color:#4285F4;border:1px solid rgba(66,133,244,.3)}
+
+/* 🔷 DeepSeek */
+.theme-ds{background:#1E1E2E;color:#E0E0F0}
+.theme-ds .sb{background:#191927;border-color:#2A2A3D;color:#E0E0F0}
+.theme-ds .sb-logo{color:#FFFFFF}
+.theme-ds .sb-back{background:transparent;color:#FFFFFF;border-color:#3D3D5C}
+.theme-ds .sb-back:hover{background:#2A2A3D}
+.theme-ds .sb-new-btn{background:#4D82E6;color:#FFFFFF;border:none}
+.theme-ds .sb-new-btn:hover{background:#3D6FD9}
+.theme-ds .sb-label{color:#7B7B9D}
+.theme-ds .sb-item:hover{background:#2A2A3D}
+.theme-ds .sb-item.active{background:rgba(77,130,230,.18);border-color:rgba(77,130,230,.45)}
+.theme-ds .sb-name{color:#E0E0F0}
+.theme-ds .sb-hist:hover{background:#2A2A3D}
+.theme-ds .sb-footer{color:#7B7B9D;border-color:#2A2A3D}
+.theme-ds .chat{background:#1E1E2E;font-family:'Inter',sans-serif}
+.theme-ds .chat-header{background:#1E1E2E;border-color:#2A2A3D}
+.theme-ds .chat-name{color:#FFFFFF}
+.theme-ds .chat-status{color:#4D82E6}
+.theme-ds .chat-pill-demo{color:#4D82E6;background:rgba(77,130,230,.1);border-color:rgba(77,130,230,.3)}
+.theme-ds .chat-body{background:#1E1E2E}
+.theme-ds .msg.user{background:#4D82E6;color:#FFFFFF}
+.theme-ds .msg.ai{background:#2A2A3D;color:#E0E0F0;border:1px solid #3D3D5C}
+.theme-ds .msg.ai strong{color:#4D82E6}
+.theme-ds .typing{background:#2A2A3D;border:1px solid #3D3D5C}
+.theme-ds .typing-dots span{background:#7B7B9D}
+.theme-ds .typing-text{color:#7B7B9D}
+.theme-ds .welcome-title{color:#FFFFFF}
+.theme-ds .welcome-sub{color:#7B7B9D}
+.theme-ds .suggest-chip{background:#2A2A3D;border-color:#3D3D5C;color:#E0E0F0}
+.theme-ds .suggest-chip:hover{background:#3D3D5C;border-color:#4D82E6;color:#4D82E6}
+.theme-ds .input-bar{background:#1E1E2E;border-color:#2A2A3D}
+.theme-ds .input-field{background:#2A2A3D;border-color:#3D3D5C;color:#E0E0F0}
+.theme-ds .input-field::placeholder{color:#7B7B9D}
+.theme-ds .input-field:focus{border-color:#4D82E6;background:#1E1E2E}
+.theme-ds .input-send{background:#4D82E6;color:#FFFFFF}
+.theme-ds .input-send:hover{background:#3D6FD9;transform:scale(1.05)}
+.theme-ds .input-disclaimer{color:#7B7B9D}
+.theme-ds .mock-card{background:#2A2A3D;border-color:#3D3D5C}
+.theme-ds .mock-card-label{background:#191927;border-color:#3D3D5C;color:#E0E0F0}
+.theme-ds .mock-cta-btn.primary{background:#4D82E6;color:#FFFFFF}
+.theme-ds .mock-cta-btn.secondary{background:#2A2A3D;color:#E0E0F0;border:1px solid #3D3D5C}
+.theme-ds .mock-cta-btn.tertiary{background:rgba(77,130,230,.1);color:#4D82E6;border:1px solid rgba(77,130,230,.3)}
+
+/* ⭐ Multi-AI */
+.theme-multi{background:#0F0F12;color:#ECEAE5}
+.theme-multi .sb{background:#161616;border-color:rgba(0,200,150,.15);color:#ECEAE5}
+.theme-multi .sb-logo{color:#ECEAE5}
+.theme-multi .sb-back{background:transparent;color:#ECEAE5;border-color:rgba(0,200,150,.2)}
+.theme-multi .sb-back:hover{background:#1A1A1A}
+.theme-multi .sb-new-btn{background:linear-gradient(135deg,#00C896,#00FF9D);color:#000;border:none}
+.theme-multi .sb-new-btn:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(0,200,150,.3)}
+.theme-multi .sb-label{color:#5A5A5A}
+.theme-multi .sb-item:hover{background:#1A1A1A}
+.theme-multi .sb-item.active{background:rgba(0,200,150,.15);border-color:rgba(0,200,150,.4)}
+.theme-multi .sb-name{color:#ECEAE5}
+.theme-multi .sb-hist:hover{background:#1A1A1A;color:#ECEAE5}
+.theme-multi .sb-footer{color:#5A5A5A;border-color:rgba(0,200,150,.15)}
+.theme-multi .chat{background:#0F0F12;font-family:'Bricolage Grotesque','Inter',sans-serif}
+.theme-multi .chat-header{background:#0F0F12;border-color:rgba(0,200,150,.15)}
+.theme-multi .chat-name{color:#ECEAE5}
+.theme-multi .chat-status{color:#00C896}
+.theme-multi .chat-pill-demo{color:#00C896;background:rgba(0,200,150,.08);border-color:rgba(0,200,150,.3)}
+.theme-multi .chat-body{background:#0F0F12}
+.theme-multi .msg.user{background:linear-gradient(135deg,#00C896,#00FF9D);color:#000;font-weight:500}
+.theme-multi .msg.ai{background:#1A1A1A;color:#ECEAE5;border:1px solid rgba(0,200,150,.15)}
+.theme-multi .msg.ai strong{color:#00C896}
+.theme-multi .typing{background:#1A1A1A;border:1px solid rgba(0,200,150,.15)}
+.theme-multi .typing-dots span{background:#00C896}
+.theme-multi .typing-text{color:#00C896}
+.theme-multi .welcome-title{color:#ECEAE5}
+.theme-multi .welcome-sub{color:#888}
+.theme-multi .suggest-chip{background:#1A1A1A;border-color:rgba(0,200,150,.2);color:#ECEAE5}
+.theme-multi .suggest-chip:hover{background:rgba(0,200,150,.08);border-color:#00C896;color:#00C896}
+.theme-multi .input-bar{background:#0F0F12;border-color:rgba(0,200,150,.15)}
+.theme-multi .input-field{background:#1A1A1A;border-color:rgba(0,200,150,.2);color:#ECEAE5}
+.theme-multi .input-field::placeholder{color:#5A5A5A}
+.theme-multi .input-field:focus{border-color:#00C896}
+.theme-multi .input-send{background:linear-gradient(135deg,#00C896,#00FF9D);color:#000}
+.theme-multi .input-send:hover{transform:scale(1.05)}
+.theme-multi .input-disclaimer{color:#888}
+.theme-multi .mock-card{background:#1A1A1A;border-color:rgba(0,200,150,.2)}
+.theme-multi .mock-card-label{background:#0F0F12;border-color:rgba(0,200,150,.2);color:#ECEAE5}
+.theme-multi .mock-cta-btn.primary{background:linear-gradient(135deg,#00C896,#00FF9D);color:#000}
+.theme-multi .mock-cta-btn.secondary{background:#1A1A1A;color:#ECEAE5;border:1px solid rgba(0,200,150,.2)}
+.theme-multi .mock-cta-btn.tertiary{background:rgba(0,200,150,.08);color:#00C896;border:1px solid rgba(0,200,150,.3)}
+
+/* ═══ MODALS (réutilisés) ═══ */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);backdrop-filter:blur(20px);z-index:550;display:none;align-items:flex-start;justify-content:center;padding:20px;overflow-y:auto}
+.modal-overlay.open{display:flex}
+.modal-pricing,.modal-multiai{background:var(--bg2);border:1px solid var(--border-accent);border-radius:20px;padding:32px;max-width:920px;width:100%;animation:modalIn .4s ease;position:relative;margin:auto;box-shadow:0 30px 80px rgba(0,200,150,.15)}
+.modal-multiai{max-width:680px}
+.modal-close{position:absolute;top:14px;right:14px;width:32px;height:32px;background:var(--bg3);border:1px solid var(--border);border-radius:9px;cursor:pointer;color:var(--muted2);font-size:16px;display:flex;align-items:center;justify-content:center;transition:all .2s;z-index:5}
+.modal-close:hover{color:var(--white);background:var(--bg4)}
+.modal-header{text-align:center;margin-bottom:28px}
+.modal-pill{display:inline-flex;align-items:center;gap:6px;background:rgba(0,200,150,.1);border:1px solid var(--border-accent);border-radius:100px;padding:5px 14px;font-size:11px;font-weight:700;color:var(--accent);margin-bottom:14px;text-transform:uppercase;letter-spacing:.04em}
+.modal-title{font-family:var(--fd);font-size:28px;font-weight:700;color:var(--white);margin-bottom:8px;letter-spacing:-.5px;line-height:1.15}
+.modal-title em{font-style:normal;color:var(--accent)}
+.modal-sub{font-size:14px;color:var(--muted2);max-width:520px;margin:0 auto;line-height:1.6}
+.modal-plans{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:24px}
+.modal-plan{background:var(--bg3);border:1px solid var(--border);border-radius:18px;padding:24px 20px;position:relative;transition:transform .25s,border-color .25s;color:var(--white)}
+.modal-plan:hover{transform:translateY(-4px);border-color:var(--border2)}
+.modal-plan.featured{border:2px solid var(--accent);background:linear-gradient(160deg,rgba(0,200,150,.07) 0%,var(--bg3) 50%)}
+.modal-plan-badge{position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:var(--accent);color:#000;font-family:var(--fd);font-size:9px;font-weight:800;letter-spacing:1px;text-transform:uppercase;padding:4px 12px;border-radius:100px}
+.modal-plan-name{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted2);margin-bottom:10px}
+.modal-plan-price-old{font-size:11px;color:var(--muted2);text-decoration:line-through;margin-bottom:2px;display:flex;align-items:center;gap:6px}
+.modal-plan-price{font-family:var(--fd);font-size:32px;font-weight:800;color:var(--white);line-height:1;margin-bottom:3px;letter-spacing:-1px}
+.modal-plan-price .dzd{font-size:14px;color:var(--accent);font-weight:700;letter-spacing:0;margin-left:4px}
+.modal-plan-period{font-size:11px;color:var(--muted2);margin-bottom:18px}
+.modal-plan-features{list-style:none;display:flex;flex-direction:column;gap:7px;margin-bottom:20px;min-height:140px}
+.modal-plan-features li{font-size:12px;color:var(--muted2);display:flex;align-items:flex-start;gap:7px;line-height:1.5}
+.modal-plan-features li::before{content:'';width:14px;height:14px;border-radius:50%;flex-shrink:0;margin-top:2px;background:rgba(0,200,150,.15);background-image:url("data:image/svg+xml,%3Csvg width='8' height='6' viewBox='0 0 8 6' fill='none'%3E%3Cpath d='M1 3l2 2 4-4' stroke='%2300C896' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:center}
+.modal-plan-features li strong{color:var(--white)}
+.modal-plan-btn{display:block;width:100%;padding:11px;border-radius:10px;font-family:'Bricolage Grotesque',sans-serif;font-size:13px;font-weight:600;cursor:pointer;border:none;text-align:center;transition:all .2s}
+.modal-plan-btn.primary{background:var(--accent);color:#000}
+.modal-plan-btn.primary:hover{background:var(--accent2)}
+.modal-plan-btn.outline{background:transparent;color:var(--white);border:1px solid var(--border2)}
+.modal-plan-btn.outline:hover{border-color:var(--border-accent)}
+.multiai-hero{display:flex;justify-content:center;gap:8px;margin-bottom:20px}
+.multiai-hero-ai{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;animation:fadeIn .5s ease;overflow:hidden;background:#FFFFFF}
+.multiai-hero-ai svg{display:block}
+.multiai-hero-ai.gpt{color:#10A37F;border:1.5px solid #10A37F}
+.multiai-hero-ai.claude{color:#C8783C;border:1.5px solid #C8783C}
+.multiai-hero-ai.gemini{border:1.5px solid #4285F4}
+.multiai-hero-ai.ds{color:#4D82E6;border:1.5px solid #4D82E6}
+.multiai-hero-plus{display:flex;align-items:center;color:var(--accent);font-size:18px;font-weight:800}
+.multiai-features{background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:20px;margin:20px 0}
+.multiai-feat{display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--muted2);padding:7px 0;line-height:1.5}
+.multiai-feat::before{content:'';width:18px;height:18px;border-radius:50%;flex-shrink:0;margin-top:1px;background:rgba(0,200,150,.15);background-image:url("data:image/svg+xml,%3Csvg width='10' height='8' viewBox='0 0 10 8' fill='none'%3E%3Cpath d='M1 4l2.5 2.5L9 1' stroke='%2300C896' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:center}
+.multiai-feat strong{color:var(--white)}
+.multiai-price-block{text-align:center;background:linear-gradient(160deg,rgba(0,200,150,.08) 0%,var(--bg3) 70%);border:2px solid var(--accent);border-radius:18px;padding:24px;margin-top:20px}
+.multiai-price{font-family:var(--fd);font-size:48px;font-weight:800;color:var(--white);line-height:1;margin-bottom:4px;letter-spacing:-2px}
+.multiai-price .dzd{font-size:18px;color:var(--accent);font-weight:700;letter-spacing:0;margin-left:6px}
+.multiai-price-period{font-size:12px;color:var(--muted2);margin-bottom:20px}
+.multiai-cta{display:block;width:100%;padding:14px;background:var(--accent);color:#000;font-family:var(--fd);font-size:14px;font-weight:800;border:none;border-radius:11px;cursor:pointer;transition:all .2s;letter-spacing:.04em}
+.multiai-cta:hover{background:var(--accent2);transform:translateY(-2px);box-shadow:0 10px 28px rgba(0,200,150,.3)}
+
+/* Waitlist modal (simple) */
+.wl-overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);backdrop-filter:blur(16px);z-index:600;display:none;align-items:flex-start;justify-content:center;padding:20px;overflow-y:auto}
+.wl-overlay.open{display:flex}
+.wl-modal{background:var(--bg2);border:1px solid var(--border2);border-radius:20px;padding:30px;max-width:480px;width:100%;position:relative;margin:auto;animation:modalIn .3s ease;color:var(--white)}
+.wl-close{position:absolute;top:14px;right:14px;width:30px;height:30px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;cursor:pointer;color:var(--muted2);display:flex;align-items:center;justify-content:center}
+.wl-close:hover{color:var(--white)}
+.wl-title{font-family:var(--fd);font-size:24px;font-weight:700;margin-bottom:8px;text-align:center}
+.wl-sub{font-size:13px;color:var(--muted2);text-align:center;margin-bottom:20px}
+.wl-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.wl-input{background:var(--bg3);border:1px solid var(--border2);border-radius:10px;padding:11px 14px;color:var(--white);font-family:inherit;font-size:14px;outline:none;width:100%;transition:border-color .2s;margin-bottom:10px}
+.wl-input:focus{border-color:var(--accent)}
+.wl-submit{background:var(--accent);color:#000;border:none;border-radius:11px;padding:13px;font-family:var(--fd);font-size:15px;font-weight:800;cursor:pointer;width:100%;margin-top:8px;transition:all .2s}
+.wl-submit:hover{background:var(--accent2);transform:translateY(-1px);box-shadow:0 8px 24px rgba(0,200,150,.3)}
+.wl-back-link{display:block;text-align:center;margin-top:16px;color:var(--muted2);font-size:12px;text-decoration:none}
+.wl-back-link:hover{color:var(--white)}
+
+/* ═══ RESPONSIVE ═══ */
+@media(max-width:780px){
+  .app-fullscreen{grid-template-columns:1fr}
+  .sb{display:none}
+  .sb.mobile-open{display:flex;position:fixed;inset:0;z-index:100;height:100vh}
+  .modal-plans{grid-template-columns:1fr;max-width:340px;margin:24px auto 0}
+  .modal-pricing,.modal-multiai{padding:24px 20px}
+  .modal-title{font-size:22px}
+  .multiai-price{font-size:36px}
+  .input-bar{padding:14px 20px 18px}
+  .chat-header{padding:14px 20px}
+  .chat-body-inner{padding:0 20px}
+  .welcome-title{font-size:24px}
+  .suggest-chip{min-width:0;width:100%}
+  .mock-cta-btn{font-size:13px;padding:11px 14px}
+  .menu-mobile{display:flex}
+}
+@media(min-width:781px){.menu-mobile{display:none}}
+
+.menu-mobile{position:fixed;top:14px;left:14px;width:38px;height:38px;border-radius:10px;background:rgba(0,0,0,.6);backdrop-filter:blur(10px);color:white;border:1px solid rgba(255,255,255,.2);align-items:center;justify-content:center;cursor:pointer;z-index:50;font-size:18px;display:none}
+
+.fake-toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#00C896;color:#000;padding:14px 28px;border-radius:100px;font-weight:700;font-family:'Bricolage Grotesque';z-index:10001;box-shadow:0 12px 40px rgba(0,200,150,.4);font-size:13px;animation:slideUp .4s ease;max-width:90%;text-align:center}
+@keyframes slideUp{from{opacity:0;transform:translate(-50%,20px)}to{opacity:1;transform:translate(-50%,0)}}
+
+/* Suggestion grid (better on welcome screen) */
+.suggestions-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:680px;width:100%;margin-top:18px}
+@media(max-width:600px){.suggestions-grid{grid-template-columns:1fr}}
+</style>
+
+<!-- 🎯 Google Analytics 4 - DinarGPT -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-SEKZRXTDSC"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-SEKZRXTDSC', {
+    'send_page_view': true,
+    'anonymize_ip': false
+  });
+
+  // ════════════════════════════════════════════════════════════
+  // 🎯 EVENTS PERSONNALISÉS DINARGPT
+  // ════════════════════════════════════════════════════════════
+  window.trackDinarGPT = function(eventName, params) {
+    if (typeof gtag === 'function') {
+      gtag('event', eventName, params || {});
+      console.log('[GA4]', eventName, params);
+    }
+  };
+
+  // Track outbound clicks
+  document.addEventListener('click', function(e){
+    var link = e.target.closest('a');
+    if (link && link.href && link.hostname !== window.location.hostname) {
+      window.trackDinarGPT('outbound_click', {
+        'link_url': link.href,
+        'link_domain': link.hostname
+      });
+    }
+  });
+
+  // Track scroll depth
+  var scrollDepths = {25:false, 50:false, 75:false, 90:false};
+  window.addEventListener('scroll', function(){
+    var sh = document.documentElement.scrollHeight - window.innerHeight;
+    var sp = (window.scrollY / sh) * 100;
+    Object.keys(scrollDepths).forEach(function(d){
+      if (sp >= parseInt(d) && !scrollDepths[d]) {
+        scrollDepths[d] = true;
+        window.trackDinarGPT('scroll_depth', {'percent': parseInt(d)});
+      }
+    });
+  });
+</script>
+<!-- 🎯 Fin Google Analytics 4 -->
+
+</head>
+<body>
+
+<!-- Bouton menu mobile -->
+<button class="menu-mobile" onclick="toggleSidebar()">☰</button>
+
+<div class="app-fullscreen theme-gpt" id="app">
+
+  <!-- ═══ SIDEBAR ═══ -->
+  <aside class="sb" id="sb">
+    <div class="sb-top">
+      <a href="/" class="sb-logo">Dinar<span>GPT</span></a>
+      <a href="/" class="sb-back" title="Retour à l'accueil">←</a>
+    </div>
+
+    <button class="sb-new-btn" type="button" onclick="newConversation()">＋ Nouvelle discussion</button>
+
+    <div class="sb-label">Modèles IA</div>
+    <div class="sb-list">
+      <div class="sb-item active" data-ai="gpt"><div class="sb-icon gpt" id="sb-gpt"></div><div class="sb-name">ChatGPT</div></div>
+      <div class="sb-item" data-ai="claude"><div class="sb-icon claude" id="sb-claude"></div><div class="sb-name">Claude</div></div>
+      <div class="sb-item" data-ai="gemini"><div class="sb-icon gemini" id="sb-gemini"></div><div class="sb-name">Gemini</div></div>
+      <div class="sb-item" data-ai="ds"><div class="sb-icon ds" id="sb-ds"></div><div class="sb-name">DeepSeek</div></div>
+      <div class="sb-item" data-ai="multi"><div class="sb-icon multi" id="sb-multi"></div><div class="sb-name">Multi-AI</div><div class="sb-badge">PRO</div></div>
+    </div>
+
+    <div class="sb-label">Historique</div>
+    <div class="sb-history">
+      <div class="sb-hist" onclick="openWaitlist()"><span class="sb-hist-icon">💬</span><span class="sb-hist-text">Création SARL Algérie</span></div>
+      <div class="sb-hist" onclick="openWaitlist()"><span class="sb-hist-icon">📝</span><span class="sb-hist-text">Rédaction CV Marketing</span></div>
+      <div class="sb-hist" onclick="openWaitlist()"><span class="sb-hist-icon">🌐</span><span class="sb-hist-text">Traduction contrat AR/FR</span></div>
+      <div class="sb-hist" onclick="openWaitlist()"><span class="sb-hist-icon">💼</span><span class="sb-hist-text">Business plan e-commerce</span></div>
+      <div class="sb-hist" onclick="openWaitlist()"><span class="sb-hist-icon">⚖️</span><span class="sb-hist-text">Question droit du travail</span></div>
+    </div>
+
+    <div class="sb-footer">
+      <a href="/" class="sb-footer-link">← Retour au site</a>
+      <a href="#" onclick="openWaitlist();return false" class="sb-footer-link">🔥 Réserver ma place</a>
+      <a href="#" onclick="openModal('modal-pricing');return false" class="sb-footer-link">💎 Voir les tarifs</a>
+    </div>
+  </aside>
+
+  <!-- ═══ ZONE CHAT ═══ -->
+  <main class="chat">
+    <div class="chat-header">
+      <div class="chat-header-icon gpt" id="chat-icon"></div>
+      <div class="chat-header-info">
+        <div class="chat-name" id="chat-name">ChatGPT</div>
+        <div class="chat-status">En ligne · Prêt à répondre</div>
+      </div>
+      <div class="chat-pill-demo">Démo Live</div>
+    </div>
+
+    <div class="chat-body" id="chat-body">
+      <!-- Welcome state injected by JS -->
+    </div>
+
+    <div class="input-bar">
+      <div class="input-wrap">
+        <input type="text" class="input-field" id="input-field" placeholder="Tapez votre question (essayez en arabe aussi !)..." maxlength="500" autofocus/>
+        <button class="input-send" id="input-send" type="button" aria-label="Envoyer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+        </button>
+      </div>
+      <p class="input-disclaimer">⚡ Mode démo · Aucune carte bancaire requise · Inscription gratuite en 30 secondes</p>
+    </div>
+  </main>
+</div>
+
+<!-- ═══ MODAL PRICING ═══ -->
+<div class="modal-overlay" id="modal-pricing" onclick="if(event.target===this)closeModal('modal-pricing')">
+  <div class="modal-pricing" id="modal-pricing-content"></div>
+</div>
+
+<!-- ═══ MODAL MULTI-AI ═══ -->
+<div class="modal-overlay" id="modal-multiai" onclick="if(event.target===this)closeModal('modal-multiai')">
+  <div class="modal-multiai">
+    <button class="modal-close" onclick="closeModal('modal-multiai')">✕</button>
+    <div class="modal-header">
+      <div class="modal-pill">⭐ Plan Premium</div>
+      <h2 class="modal-title">Mode <em>Multi-AI</em></h2>
+      <p class="modal-sub">Le mode le plus puissant. <strong>Pose une question, 4 IA te répondent simultanément.</strong></p>
+    </div>
+    <div class="multiai-hero">
+      <div class="multiai-hero-ai gpt" id="hero-gpt"></div>
+      <div class="multiai-hero-plus">+</div>
+      <div class="multiai-hero-ai claude" id="hero-claude"></div>
+      <div class="multiai-hero-plus">+</div>
+      <div class="multiai-hero-ai gemini" id="hero-gemini"></div>
+      <div class="multiai-hero-plus">+</div>
+      <div class="multiai-hero-ai ds" id="hero-ds"></div>
+    </div>
+    <div class="multiai-features">
+      <div class="multiai-feat"><span><strong>Mode 4 IA simultanées</strong> · Une question → 4 réponses comparables</span></div>
+      <div class="multiai-feat"><span><strong>5 000 messages</strong> par mois (vs 500 en Starter)</span></div>
+      <div class="multiai-feat"><span><strong>GPT-5 + Claude Opus 4.6 + Gemini 3.1 + DeepSeek R1</strong></span></div>
+      <div class="multiai-feat"><span><strong>200 images + 10 vidéos IA</strong> par mois</span></div>
+      <div class="multiai-feat"><span>Accès aux <strong>15 assistants spécialisés</strong> Algérie</span></div>
+      <div class="multiai-feat"><span><strong>5 utilisateurs inclus</strong></span></div>
+      <div class="multiai-feat"><span>Support WhatsApp <strong>24/7</strong></span></div>
+    </div>
+    <div class="multiai-price-block">
+      <div class="multiai-price">6 990<span class="dzd">DZD</span></div>
+      <div class="multiai-price-period">/ mois · offre de lancement (100 premiers)</div>
+      <button class="multiai-cta" onclick="closeModal('modal-multiai');openWaitlist()">🔥 Réserver Multi-AI Premium</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ WAITLIST MODAL (simple) ═══ -->
+<div class="wl-overlay" id="wl-overlay" onclick="if(event.target===this)closeWaitlist()">
+  <div class="wl-modal">
+    <button class="wl-close" onclick="closeWaitlist()">✕</button>
+    <h3 class="wl-title">🔥 Réservez votre place</h3>
+    <p class="wl-sub">Inscription gratuite · Aucune carte bancaire · -20% à vie pour les 100 premiers</p>
+    <div id="wl-selected-plan" style="display:none;background:rgba(0,200,150,.08);border:1px solid var(--border-accent);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:var(--accent);text-align:center"></div>
+    <p style="text-align:center;color:var(--muted2);font-size:13px;margin:20px 0">
+      ✨ Pour vous inscrire avec le formulaire complet, cliquez ci-dessous pour retourner à la page d'accueil :
+    </p>
+    <button class="wl-submit" onclick="window.location.href='/#waitlist'">Aller au formulaire d'inscription →</button>
+    <a href="/" class="wl-back-link">← Retour à l'accueil DinarGPT</a>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════════
+// 🎨 VRAIS LOGOS SVG
+// ════════════════════════════════════════════════════════════════
+const LOGOS = {
+  gpt: `<svg viewBox="0 0 24 24" fill="currentColor" style="width:62%;height:62%"><path d="M22.282 9.821a5.985 5.985 0 0 0-.516-4.91 6.046 6.046 0 0 0-6.51-2.9A6.065 6.065 0 0 0 4.981 4.18a5.985 5.985 0 0 0-3.998 2.9 6.046 6.046 0 0 0 .743 7.097 5.98 5.98 0 0 0 .51 4.911 6.051 6.051 0 0 0 6.515 2.9A5.985 5.985 0 0 0 13.26 24a6.056 6.056 0 0 0 5.772-4.206 5.99 5.99 0 0 0 3.997-2.9 6.056 6.056 0 0 0-.747-7.073zM13.26 22.43a4.476 4.476 0 0 1-2.876-1.04l.141-.081 4.779-2.758a.795.795 0 0 0 .392-.681v-6.737l2.02 1.168a.071.071 0 0 1 .038.052v5.583a4.504 4.504 0 0 1-4.494 4.494zM3.6 18.304a4.47 4.47 0 0 1-.535-3.014l.142.085 4.783 2.759a.771.771 0 0 0 .78 0l5.843-3.369v2.332a.08.08 0 0 1-.033.062L9.74 19.95a4.5 4.5 0 0 1-6.14-1.646zM2.34 7.896a4.485 4.485 0 0 1 2.366-1.973V11.6a.766.766 0 0 0 .388.676l5.815 3.355-2.02 1.168a.076.076 0 0 1-.071 0l-4.83-2.786A4.504 4.504 0 0 1 2.34 7.872zm16.597 3.855l-5.833-3.387L15.119 7.2a.076.076 0 0 1 .071 0l4.83 2.791a4.494 4.494 0 0 1-.676 8.105v-5.678a.79.79 0 0 0-.407-.667zm2.01-3.023l-.141-.085-4.774-2.782a.776.776 0 0 0-.785 0L9.409 9.23V6.897a.066.066 0 0 1 .028-.061l4.83-2.787a4.5 4.5 0 0 1 6.68 4.66zm-12.64 4.135l-2.02-1.164a.08.08 0 0 1-.038-.057V6.075a4.5 4.5 0 0 1 7.375-3.453l-.142.08L8.704 5.46a.795.795 0 0 0-.393.682zm1.097-2.365l2.602-1.5 2.607 1.5v2.999l-2.597 1.5-2.607-1.5z"/></svg>`,
+  claude: `<svg viewBox="0 0 32 32" fill="currentColor" style="width:62%;height:62%"><path d="M9.108 21.483l5.18-2.905.087-.252-.087-.14h-.252l-.866-.053-2.957-.08-2.564-.106-2.485-.133-.626-.133L4 16.83l.06-.386.526-.353.752.066 1.665.113 2.498.173 1.812.106 2.685.28h.426l.06-.173-.146-.106-.113-.106-2.578-1.745-2.791-1.846L7.71 11.93l-.79-.526-.4-.506-.172-1.105.72-.793.965.066.246.066.978.752 2.092 1.619 2.731 2.011.4.333.16-.113.02-.08-.18-.3-1.486-2.685-1.586-2.731-.706-1.135-.186-.68a3.249 3.249 0 0 1-.113-.806l.82-1.112.453-.146 1.092.146.46.4 2.751 5.196 1.972 3.79.305.6-.173.166-.04.106v.226h.18l5.443 7.072.273.793.04.286-1.692 2.91-.652.413-1.799-1.105-3.395-2.598-2.272-2.158-.04.04-.293.026-.04.106v.226"/></svg>`,
+  gemini: `<svg viewBox="0 0 28 28" fill="none" style="width:68%;height:68%"><path d="M14 28C14 26.0633 13.6267 24.2433 12.88 22.54C12.1567 20.8367 11.165 19.355 9.905 18.095C8.645 16.835 7.16333 15.8433 5.46 15.12C3.75667 14.3733 1.93667 14 0 14C1.93667 14 3.75667 13.6383 5.46 12.915C7.16333 12.1683 8.645 11.165 9.905 9.905C11.165 8.645 12.1567 7.16333 12.88 5.46C13.6267 3.75667 14 1.93667 14 0C14 1.93667 14.3617 3.75667 15.085 5.46C15.8317 7.16333 16.835 8.645 18.095 9.905C19.355 11.165 20.8367 12.1683 22.54 12.915C24.2433 13.6383 26.0633 14 28 14C26.0633 14 24.2433 14.3733 22.54 15.12C20.8367 15.8433 19.355 16.835 18.095 18.095C16.835 19.355 15.8317 20.8367 15.085 22.54C14.3617 24.2433 14 26.0633 14 28Z" fill="url(#gemini-grad)"/><defs><linearGradient id="gemini-grad" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse"><stop stop-color="#4285F4"/><stop offset="0.4" stop-color="#9168C0"/><stop offset="0.7" stop-color="#D96570"/><stop offset="1" stop-color="#F2B33D"/></linearGradient></defs></svg>`,
+  ds: `<svg viewBox="0 0 32 32" fill="currentColor" style="width:68%;height:68%"><path d="M28.978 5.474c-.245-.12-.354-.011-.51.066-.054.024-.1.064-.149.097-.42.282-.911.43-1.418.504-.752.108-1.481-.011-2.21-.227-.831-.247-1.643-.51-2.5-.622-1.029-.135-2.044-.022-3.04.275-.55.16-1.08.385-1.575.683-1.143-1.054-2.566-1.638-4.13-1.864-1.04-.151-2.072-.043-3.094.286-1.165.378-2.171 1.054-3.018 1.962-.66.706-1.18 1.512-1.555 2.404-.214.51-.398 1.026-.524 1.567-.06.265-.103.532-.143.799-.027.183-.027.367-.046.55-.005.05-.022.097-.033.146v.798l.044.286c.046.298.106.59.182.882.397 1.532 1.207 2.83 2.35 3.92.798.755 1.703 1.36 2.706 1.795.18.075.272.05.378-.108.054-.075.116-.146.183-.21.156-.156.156-.342-.022-.474-.116-.086-.227-.18-.336-.272-.523-.452-.961-.984-1.302-1.586-.456-.808-.65-1.677-.628-2.6.005-.215.038-.43.06-.642.038-.394.123-.776.248-1.146.328-.97.879-1.78 1.616-2.448.755-.683 1.658-1.107 2.66-1.265.683-.108 1.378-.097 2.061.029.948.18 1.815.55 2.578 1.157.184.146.367.297.555.435.05.038.119.06.18.06h.006c.06-.005.119-.027.174-.06.49-.36 1.026-.65 1.6-.872.755-.292 1.546-.452 2.355-.452.788 0 1.566.16 2.31.435.683.252 1.302.61 1.853 1.075.42.357.798.756 1.121 1.21.05.075.116.123.204.135.108.011.21-.027.293-.108.054-.054.108-.108.146-.176.087-.16.054-.33-.103-.43-.05-.033-.103-.06-.156-.092-1.064-.62-2.215-1.013-3.41-1.232-1.03-.19-2.072-.218-3.115-.108-.798.087-1.575.27-2.32.55-.16.06-.31.13-.466.197-1.06.502-2.044 1.146-2.94 1.93-.39.34-.766.7-1.123 1.075-.103.108-.21.21-.328.302-.087.066-.183.075-.286.022-.098-.054-.16-.135-.18-.243-.027-.146.022-.286.119-.394.378-.435.766-.86 1.18-1.27.992-.97 2.078-1.815 3.262-2.518C16.75 7.6 17.717 7.166 18.745 6.857c.838-.252 1.69-.42 2.554-.49.985-.087 1.97-.027 2.95.13.96.16 1.864.452 2.731.882.81.396 1.546.872 2.21 1.466.124.108.25.227.346.357.06.087.097.18.097.297-.027.108-.108.156-.21.18-.066.011-.135.022-.21.022-1.04 0-2.072-.124-3.082-.378-.7-.18-1.346-.482-1.93-.927-.18-.135-.378-.22-.605-.243-.05-.005-.103-.005-.146-.05.068-.276.243-.452.485-.59z"/></svg>`,
+  multi: `<svg viewBox="0 0 24 24" fill="currentColor" style="width:65%;height:65%"><path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z"/></svg>`
+};
+
+// ════════════════════════════════════════════════════════════════
+// AI DATA
+// ════════════════════════════════════════════════════════════════
+const AI_DATA = {
+  gpt:{key:'gpt',name:'ChatGPT',iconLetter:'G',color:'#10A37F'},
+  claude:{key:'claude',name:'Claude',iconLetter:'C',color:'#C8783C'},
+  gemini:{key:'gemini',name:'Gemini',iconLetter:'G',color:'#4285F4'},
+  ds:{key:'ds',name:'DeepSeek',iconLetter:'D',color:'#4D82E6'},
+  multi:{key:'multi',name:'Multi-AI Premium',iconLetter:'★',color:'#00C896'}
+};
+
+const WELCOMES = {
+  fr:{
+    gpt:{title:'Bonjour ! Je suis ChatGPT', sub:'Posez-moi n\'importe quelle question. Je suis là pour vous aider à créer, rédiger, analyser et bien plus encore. 🚀'},
+    claude:{title:'Bonjour, je suis Claude', sub:'Votre assistant IA réfléchi et précis. Je prends le temps de comprendre vos besoins pour vous donner les meilleures réponses.'},
+    gemini:{title:'Salut ! Je suis Gemini', sub:'Votre assistant IA Google créatif. Posez-moi vos questions, je vais vous surprendre par mes idées brillantes ! ✨'},
+    ds:{title:'Bonjour, je suis DeepSeek', sub:'Spécialiste du raisonnement avancé, du code et des analyses techniques. Posez-moi vos défis les plus complexes. 🔷'},
+    multi:{title:'Mode Multi-AI activé', sub:'Posez votre question UNE FOIS. Recevez 4 réponses simultanément de ChatGPT, Claude, Gemini et DeepSeek. Comparez. Choisissez la meilleure. 🚀'}
+  },
+  ar:{
+    gpt:{title:'مرحباً! أنا ChatGPT', sub:'اطرح عليّ أي سؤال. أنا هنا لمساعدتك في الكتابة والإبداع والتحليل وأكثر بكثير. 🚀'},
+    claude:{title:'مرحباً، أنا Claude', sub:'مساعدك الذكي المتأني والدقيق. أتمهل لفهم احتياجاتك لأقدم لك أفضل الإجابات.'},
+    gemini:{title:'مرحباً! أنا Gemini', sub:'مساعدك الذكي الإبداعي من Google. اطرح أسئلتك، سأفاجئك بأفكاري الرائعة! ✨'},
+    ds:{title:'مرحباً، أنا DeepSeek', sub:'متخصص في التفكير المتقدم والبرمجة والتحليلات التقنية. اطرح عليّ تحدياتك الأكثر تعقيداً. 🔷'},
+    multi:{title:'وضع Multi-AI مفعّل', sub:'اطرح سؤالك مرة واحدة. احصل على 4 إجابات في وقت واحد من ChatGPT و Claude و Gemini و DeepSeek. قارن. اختر الأفضل. 🚀'}
+  }
+};
+
+// Réponses pré-écrites (mêmes que dans la home)
+const RESPONSES = {
+  fr:{
+    gpt:`<p><strong>Wallah excellente question !</strong> 🚀 Je vais te donner une réponse complète et structurée.</p>
+<p>Mais attends... 🎭 <strong>Je suis en mode démo ici</strong>. Pour qu'on puisse vraiment travailler ensemble, faut qu'on se rencontre dans la vraie app !</p>
+<p>👉 <strong>Voici ce qu'on pourra faire ensemble une fois inscrit :</strong></p>
+__MOCKUPS__
+<p><strong>Inchallah on va construire des trucs énormes ensemble !</strong> 💪</p>
+<p>📞 Inscris-toi gratuitement maintenant — pas de carte bancaire, juste 30 secondes :</p>
+__BUTTONS__`,
+    claude:`<p><strong>Bonjour, et merci pour cette question intéressante.</strong> ✨</p>
+<p>Permettez-moi d'être transparent : je suis ici en démonstration, ce qui limite ma capacité à vous accompagner pleinement. Mais ce que je peux montrer, c'est <em>ce que nous accomplirons ensemble</em>.</p>
+<p>📚 <strong>Une fois inscrit, voici ce que nous créerons :</strong></p>
+__MOCKUPS__
+<p>Hamdoulilah, c'est exactement le genre de collaboration qui me passionne. Je prends le temps de comprendre, j'analyse en profondeur, et je vous accompagne avec soin.</p>
+<p>Rejoignez-moi — c'est gratuit et ça prend moins d'une minute :</p>
+__BUTTONS__`,
+    gemini:`<p>✨ <strong>Wow, j'adore cette question !</strong> 🎨 Mon cerveau créatif s'emballe avec plein d'idées brillantes !</p>
+<p>🎭 Mais petit problème : <strong>je suis en démo</strong>. Et faire de la magie en démo c'est comme cuisiner sans épices... 🌶️</p>
+<p>🚀 <strong>Voici un avant-goût de ce qu'on pourra créer ensemble :</strong></p>
+__MOCKUPS__
+<p>🎉 <strong>Wallah, l'imagination ne connaît pas de limites avec moi !</strong> Logos, vidéos, présentations qui claquent... On va dérouler !</p>
+<p>Inchallah on commence aujourd'hui ? Inscription gratuite, instantanée, magique ✨</p>
+__BUTTONS__`,
+    ds:`<p>▸ <strong>Question reçue.</strong> Analyse en cours...</p>
+<p>▸ <strong>Statut :</strong> Mode démo détecté. Capacités limitées.</p>
+<p>▸ <strong>Recommandation :</strong> Activation du compte requis pour réponse complète.</p>
+<p>📊 <strong>Capacités déblocables après inscription :</strong></p>
+__MOCKUPS__
+<p>▸ <strong>Mon expertise :</strong> Code, mathématiques, raisonnement logique, analyses techniques poussées.</p>
+<p>▸ <strong>Action requise :</strong> Création de compte gratuit. Délai : 30 secondes. Aucune information bancaire.</p>
+<p>Inchallah, on va résoudre ensemble des problèmes complexes. 🔷</p>
+__BUTTONS__`,
+    multi:`<p>🚀 <strong>Wallah ! Les 4 cerveaux IA viennent de réfléchir simultanément à ta question !</strong></p>
+<p>📊 <strong>Voici ce qui se passe en mode Multi-AI :</strong></p>
+<ul>
+<li>🟢 <strong>ChatGPT</strong> a généré sa réponse structurée</li>
+<li>🟠 <strong>Claude</strong> a analysé en profondeur</li>
+<li>🔵 <strong>Gemini</strong> a apporté sa créativité</li>
+<li>🔷 <strong>DeepSeek</strong> a traité l'aspect technique</li>
+</ul>
+<p>🎭 Mais... <strong>tu es en démo</strong>. Pour voir les 4 réponses comparées, faut s'inscrire !</p>
+<p>⭐ <strong>Avec Multi-AI Premium tu auras :</strong></p>
+__MOCKUPS__
+<p><strong>Hamdoulilah, c'est l'expérience IA la plus avancée d'Algérie.</strong></p>
+<p>Inchallah, prêt à découvrir le vrai pouvoir de 4 IA en une ? 💎</p>
+__BUTTONS__`
+  },
+  ar:{
+    gpt:`<p><strong>والله سؤال ممتاز!</strong> 🚀 سأعطيك إجابة كاملة ومنظمة.</p>
+<p>لكن انتظر... 🎭 <strong>أنا في وضع التجربة هنا</strong>. لكي نعمل معاً حقاً، يجب أن نلتقي في التطبيق الحقيقي!</p>
+<p>👉 <strong>إليك ما يمكننا فعله معاً بعد التسجيل:</strong></p>
+__MOCKUPS__
+<p><strong>إن شاء الله سنبني أشياء عظيمة معاً!</strong> 💪</p>
+<p>📞 سجّل مجاناً الآن — بدون بطاقة بنكية، فقط 30 ثانية:</p>
+__BUTTONS__`,
+    claude:`<p><strong>مرحباً، وشكراً على هذا السؤال المثير للاهتمام.</strong> ✨</p>
+<p>دعني أكون صريحاً: أنا هنا في عرض تجريبي. لكن ما يمكنني إظهاره هو <em>ما سنحققه معاً</em>.</p>
+<p>📚 <strong>بمجرد التسجيل، إليك ما سنبدعه:</strong></p>
+__MOCKUPS__
+<p>الحمد لله، هذا بالضبط نوع التعاون الذي يحمسني.</p>
+<p>انضم إليّ — مجاناً ويستغرق أقل من دقيقة:</p>
+__BUTTONS__`,
+    gemini:`<p>✨ <strong>واو، أحب هذا السؤال!</strong> 🎨 دماغي الإبداعي ينطلق مع العديد من الأفكار الرائعة!</p>
+<p>🎭 لكن مشكلة صغيرة: <strong>أنا في تجربة</strong>. 🌶️</p>
+<p>🚀 <strong>إليك لمحة عما يمكننا إبداعه معاً:</strong></p>
+__MOCKUPS__
+<p>🎉 <strong>والله، الخيال لا حدود له معي!</strong> سنبدع!</p>
+<p>إن شاء الله نبدأ اليوم؟ تسجيل مجاني، فوري، سحري ✨</p>
+__BUTTONS__`,
+    ds:`<p>▸ <strong>تم استلام السؤال.</strong> جاري التحليل...</p>
+<p>▸ <strong>الحالة:</strong> تم اكتشاف وضع التجربة. القدرات محدودة.</p>
+<p>▸ <strong>التوصية:</strong> تفعيل الحساب مطلوب لإجابة كاملة.</p>
+<p>📊 <strong>القدرات القابلة للفتح بعد التسجيل:</strong></p>
+__MOCKUPS__
+<p>▸ <strong>خبرتي:</strong> البرمجة، الرياضيات، التفكير المنطقي، التحليلات التقنية.</p>
+<p>▸ <strong>الإجراء المطلوب:</strong> إنشاء حساب مجاني. المدة: 30 ثانية.</p>
+<p>إن شاء الله، سنحل معاً مشاكل معقدة. 🔷</p>
+__BUTTONS__`,
+    multi:`<p>🚀 <strong>والله! الـ 4 أدمغة الذكية فكروا في سؤالك في وقت واحد!</strong></p>
+<p>📊 <strong>إليك ما يحدث في وضع Multi-AI:</strong></p>
+<ul>
+<li>🟢 <strong>ChatGPT</strong> ولّد إجابته المنظمة</li>
+<li>🟠 <strong>Claude</strong> حلّل بعمق</li>
+<li>🔵 <strong>Gemini</strong> أضاف إبداعه</li>
+<li>🔷 <strong>DeepSeek</strong> عالج الجانب التقني</li>
+</ul>
+<p>🎭 لكن... <strong>أنت في تجربة</strong>. لرؤية الإجابات الأربع، يجب التسجيل!</p>
+<p>⭐ <strong>مع Multi-AI Premium ستحصل على:</strong></p>
+__MOCKUPS__
+<p><strong>الحمد لله، إنها التجربة الأكثر تقدماً في الجزائر.</strong></p>
+<p>إن شاء الله، مستعد لاكتشاف القوة الحقيقية لـ 4 ذكاءات في واحد؟ 💎</p>
+__BUTTONS__`
+  }
+};
+
+// ════════════════════════════════════════════════════════════════
+// PRICING DATA
+// ════════════════════════════════════════════════════════════════
+const PRICING = {
+  gpt:{aiName:'ChatGPT',aiColor:'#10A37F',iconClass:'gpt',plans:[
+    {name:'Starter',price:1790,popular:false,features:['<strong>500 messages</strong> / mois','<strong>30 images</strong> générées','GPT-5 standard','Support email','Paiement en DZD']},
+    {name:'Pro',price:1990,popular:true,features:['<strong>2 000 messages</strong> / mois','<strong>100 images</strong> générées','<strong>GPT-5 Turbo</strong>','Génération Excel/PDF/Word','Support WhatsApp prioritaire','Accès aux assistants spécialisés']},
+    {name:'Business',price:3140,popular:false,features:['<strong>10 000 messages</strong> / mois','<strong>500 images</strong> générées','<strong>GPT-5 Pro</strong>','<strong>3 utilisateurs</strong> inclus','Génération vidéo IA (5/mois)','Support 24/7 + Facture entreprise']}
+  ]},
+  claude:{aiName:'Claude',aiColor:'#C8783C',iconClass:'claude',plans:[
+    {name:'Starter',price:2240,popular:false,features:['<strong>500 messages</strong> / mois','<strong>20 images</strong> générées','Claude Sonnet 4.6','Support email','Paiement en DZD']},
+    {name:'Pro',price:3990,popular:true,features:['<strong>2 000 messages</strong> / mois','<strong>100 images</strong> générées','<strong>Claude Opus 4.6</strong>','Analyse de documents PDF','Génération Excel/PDF/Word','Support WhatsApp prioritaire']},
+    {name:'Business',price:4990,popular:false,features:['<strong>8 000 messages</strong> / mois','<strong>400 images</strong> générées','<strong>Claude Opus 4.6 illimité</strong>','<strong>3 utilisateurs</strong> inclus','Mode contexte étendu (200K tokens)','Support 24/7 + Facture entreprise']}
+  ]},
+  gemini:{aiName:'Gemini',aiColor:'#4285F4',iconClass:'gemini',plans:[
+    {name:'Starter',price:890,popular:false,features:['<strong>500 messages</strong> / mois','<strong>40 images</strong> Imagen 3','Gemini 2.5 Flash','Support email','Paiement en DZD']},
+    {name:'Pro',price:1590,popular:true,features:['<strong>2 500 messages</strong> / mois','<strong>150 images</strong> Imagen 3','<strong>Gemini 3.1 Pro</strong>','Génération Excel/PDF/Word','Recherche Google intégrée','Support WhatsApp prioritaire']},
+    {name:'Business',price:3140,popular:false,features:['<strong>15 000 messages</strong> / mois','<strong>600 images</strong> Imagen 3','<strong>Gemini 3.1 Ultra</strong>','<strong>3 utilisateurs</strong> inclus','Génération vidéo Veo 3.1','Support 24/7 + Facture entreprise']}
+  ]},
+  ds:{aiName:'DeepSeek',aiColor:'#4D82E6',iconClass:'ds',plans:[
+    {name:'Starter',price:710,popular:false,features:['<strong>1 000 messages</strong> / mois','<strong>20 images</strong> générées','DeepSeek V3','Support email','Paiement en DZD']},
+    {name:'Pro',price:1190,popular:true,features:['<strong>5 000 messages</strong> / mois','<strong>80 images</strong> générées','<strong>DeepSeek R1</strong>','Génération de code optimisée','Génération Excel/PDF/Word','Support WhatsApp prioritaire']},
+    {name:'Business',price:2240,popular:false,features:['<strong>20 000 messages</strong> / mois','<strong>300 images</strong> générées','<strong>DeepSeek R1 illimité</strong>','<strong>3 utilisateurs</strong> inclus','Mode développeur (API access)','Support 24/7 + Facture entreprise']}
+  ]},
+  multi:{aiName:'Multi-AI Premium',aiColor:'#00C896',iconClass:'multi',isUnique:true,plans:[
+    {name:'Multi-AI',price:6990,popular:true,isUnique:true,features:['<strong>Mode 4 IA simultanées</strong>','<strong>5 000 messages</strong> / mois','<strong>GPT-5 + Claude Opus + Gemini Ultra + DeepSeek R1</strong>','<strong>200 images + 10 vidéos</strong>','Accès aux <strong>15 assistants spécialisés</strong>','<strong>5 utilisateurs</strong> inclus','Support WhatsApp <strong>24/7</strong>','Facture entreprise DZD']}
+  ]}
+};
+
+// ════════════════════════════════════════════════════════════════
+// CATÉGORISATION INTELLIGENTE DES MOCKUPS
+// ════════════════════════════════════════════════════════════════
+function detectCategory(text){
+  const t = text.toLowerCase();
+  if(/\b(cv|curriculum|resume|سيرة|سيره)\b/i.test(t)) return 'cv';
+  if(/\b(sarl|entreprise|société|societe|business|company|شركة|تجارة)\b/i.test(t)) return 'business';
+  if(/\b(image|photo|logo|dessin|illustration|design|صورة|تصميم|شعار)\b/i.test(t)) return 'image';
+  if(/\b(excel|tableau|budget|facture|comptabilité|comptabilite|financ|جدول|فاتورة|ميزانية)\b/i.test(t)) return 'excel';
+  if(/\b(traduit|traduction|translate|ترجم|ترجمة)\b/i.test(t)) return 'translate';
+  if(/\b(code|python|javascript|programme|script|html|css|برمجة|كود)\b/i.test(t)) return 'code';
+  if(/\b(email|mail|courrier|message|بريد|إيميل|رسالة)\b/i.test(t)) return 'email';
+  if(/\b(présentation|presentation|slide|powerpoint|pitch|عرض|بريزنتيشن)\b/i.test(t)) return 'slides';
+  if(/\b(recette|cuisine|plat|cuisiner|food|وصفة|طبخ|أكل)\b/i.test(t)) return 'food';
+  return 'generic';
+}
+
+function getMockupsHTML(text){
+  const cat = detectCategory(text);
+  const m = {
+    generic:`<div class="mock-preview"><div class="mock-card"><div class="mock-card-label">🎨 Génération d'images IA</div><div class="mock-card-content"><div class="mock-image style-creative"><div class="mock-image-icon">🎨</div><div class="mock-image-tag">DALL-E 3</div></div></div></div><div class="mock-card"><div class="mock-card-label">📊 Création de tableaux Excel</div><div class="mock-card-content mock-excel"><div class="mock-excel-row cols-3"><div class="mock-excel-cell idx"></div><div class="mock-excel-cell header">Tâche</div><div class="mock-excel-cell header">Statut</div></div><div class="mock-excel-row cols-3"><div class="mock-excel-cell idx">1</div><div class="mock-excel-cell">Exemple ligne 1</div><div class="mock-excel-cell">✓</div></div><div class="mock-excel-row cols-3"><div class="mock-excel-cell idx">2</div><div class="mock-excel-cell">Exemple ligne 2</div><div class="mock-excel-cell">✓</div></div><div class="mock-excel-row cols-3"><div class="mock-excel-cell idx">3</div><div class="mock-excel-cell">Exemple ligne 3</div><div class="mock-excel-cell">○</div></div></div></div><div class="mock-card"><div class="mock-card-label">📄 Documents PDF</div><div class="mock-card-content"><div class="mock-pdf"><div class="mock-pdf-line title"></div><div class="mock-pdf-line"></div><div class="mock-pdf-line medium"></div><div class="mock-pdf-line short"></div></div></div></div></div>`,
+    cv:`<div class="mock-preview"><div class="mock-card"><div class="mock-card-label">📝 CV professionnel</div><div class="mock-card-content"><div class="mock-cv"><div class="mock-cv-photo">A</div><div class="mock-cv-content"><div class="mock-cv-name"></div><div class="mock-cv-job"></div><div class="mock-cv-line"></div><div class="mock-cv-line short"></div><div class="mock-cv-line"></div></div></div></div></div><div class="mock-card"><div class="mock-card-label">✉️ Lettre de motivation</div><div class="mock-card-content"><div class="mock-pdf"><div class="mock-pdf-line title"></div><div class="mock-pdf-line"></div><div class="mock-pdf-line medium"></div><div class="mock-pdf-line"></div></div></div></div><div class="mock-card"><div class="mock-card-label">📸 Photo professionnelle</div><div class="mock-card-content"><div class="mock-image style-cv"><div class="mock-image-icon">👔</div><div class="mock-image-tag">CV Photo</div></div></div></div></div>`,
+    business:`<div class="mock-preview"><div class="mock-card"><div class="mock-card-label">🎨 Logo d'entreprise</div><div class="mock-card-content"><div class="mock-image style-business"><div class="mock-image-icon">🏢</div><div class="mock-image-tag">Logo IA</div></div></div></div><div class="mock-card"><div class="mock-card-label">📊 Tableau financier</div><div class="mock-card-content mock-excel"><div class="mock-excel-row cols-4"><div class="mock-excel-cell idx"></div><div class="mock-excel-cell header">Description</div><div class="mock-excel-cell header">Montant</div><div class="mock-excel-cell header">Statut</div></div><div class="mock-excel-row cols-4"><div class="mock-excel-cell idx">1</div><div class="mock-excel-cell">Capital social</div><div class="mock-excel-cell num">100 000 DA</div><div class="mock-excel-cell">✓</div></div><div class="mock-excel-row cols-4"><div class="mock-excel-cell idx">2</div><div class="mock-excel-cell">Frais notaire</div><div class="mock-excel-cell num">45 000 DA</div><div class="mock-excel-cell">✓</div></div></div></div><div class="mock-card"><div class="mock-card-label">📄 Statuts SARL (PDF)</div><div class="mock-card-content"><div class="mock-pdf"><div class="mock-pdf-line title"></div><div class="mock-pdf-line"></div><div class="mock-pdf-line medium"></div><div class="mock-pdf-line short"></div></div></div></div></div>`,
+    image:`<div class="mock-preview"><div class="mock-card"><div class="mock-card-label">🎨 Style créatif</div><div class="mock-card-content"><div class="mock-image style-creative"><div class="mock-image-icon">🌈</div><div class="mock-image-tag">DALL-E 3</div></div></div></div><div class="mock-card"><div class="mock-card-label">🎨 Style business</div><div class="mock-card-content"><div class="mock-image style-business"><div class="mock-image-icon">💼</div><div class="mock-image-tag">Midjourney</div></div></div></div><div class="mock-card"><div class="mock-card-label">🎨 Style tech</div><div class="mock-card-content"><div class="mock-image style-tech"><div class="mock-image-icon">🚀</div><div class="mock-image-tag">Flux Pro</div></div></div></div></div>`,
+    excel:`<div class="mock-preview"><div class="mock-card"><div class="mock-card-label">📊 Budget mensuel</div><div class="mock-card-content mock-excel"><div class="mock-excel-row cols-3"><div class="mock-excel-cell idx"></div><div class="mock-excel-cell header">Catégorie</div><div class="mock-excel-cell header">Montant</div></div><div class="mock-excel-row cols-3"><div class="mock-excel-cell idx">1</div><div class="mock-excel-cell">Loyer</div><div class="mock-excel-cell num">35 000 DA</div></div><div class="mock-excel-row cols-3"><div class="mock-excel-cell idx">2</div><div class="mock-excel-cell">Courses</div><div class="mock-excel-cell num">25 000 DA</div></div></div></div><div class="mock-card"><div class="mock-card-label">🧾 Facture client</div><div class="mock-card-content mock-excel"><div class="mock-excel-row cols-4"><div class="mock-excel-cell idx"></div><div class="mock-excel-cell header">Service</div><div class="mock-excel-cell header">Qté</div><div class="mock-excel-cell header">Total</div></div><div class="mock-excel-row cols-4"><div class="mock-excel-cell idx">1</div><div class="mock-excel-cell">Consultation</div><div class="mock-excel-cell num">2</div><div class="mock-excel-cell num">8 000 DA</div></div></div></div><div class="mock-card"><div class="mock-card-label">📈 Suivi commercial</div><div class="mock-card-content mock-excel"><div class="mock-excel-row cols-3"><div class="mock-excel-cell idx"></div><div class="mock-excel-cell header">Mois</div><div class="mock-excel-cell header">CA</div></div><div class="mock-excel-row cols-3"><div class="mock-excel-cell idx">1</div><div class="mock-excel-cell">Janvier</div><div class="mock-excel-cell num">450 000 DA</div></div></div></div></div>`,
+    translate:`<div class="mock-preview"><div class="mock-card"><div class="mock-card-label">🇫🇷 Texte en français</div><div class="mock-card-content"><div class="mock-pdf"><div class="mock-pdf-line title"></div><div class="mock-pdf-line"></div><div class="mock-pdf-line medium"></div><div class="mock-pdf-line short"></div></div></div></div><div class="mock-card"><div class="mock-card-label">🇩🇿 Texte en arabe</div><div class="mock-card-content"><div class="mock-pdf" style="direction:rtl"><div class="mock-pdf-line title" style="margin-left:auto"></div><div class="mock-pdf-line"></div><div class="mock-pdf-line medium" style="margin-left:auto"></div></div></div></div><div class="mock-card"><div class="mock-card-label">🇬🇧 Texte en anglais</div><div class="mock-card-content"><div class="mock-pdf"><div class="mock-pdf-line title"></div><div class="mock-pdf-line"></div><div class="mock-pdf-line medium"></div></div></div></div></div>`,
+    code:`<div class="mock-preview"><div class="mock-card"><div class="mock-card-label">💻 Code Python</div><div class="mock-card-content"><div class="mock-code"><div class="mock-code-line"><span class="mock-code-num">1</span><span><span class="kw">def</span> <span class="fn">calculer_total</span>(prix, tva):</span></div><div class="mock-code-line"><span class="mock-code-num">2</span><span>&nbsp;&nbsp;<span class="com"># Calcul TVA Algérie 19%</span></span></div><div class="mock-code-line"><span class="mock-code-num">3</span><span>&nbsp;&nbsp;<span class="var">total</span> = prix * (<span class="str">1</span> + tva)</span></div><div class="mock-code-line"><span class="mock-code-num">4</span><span>&nbsp;&nbsp;<span class="kw">return</span> <span class="fn">round</span>(<span class="var">total</span>, <span class="str">2</span>)</span></div></div></div></div><div class="mock-card"><div class="mock-card-label">📄 Documentation</div><div class="mock-card-content"><div class="mock-pdf"><div class="mock-pdf-line title"></div><div class="mock-pdf-line"></div><div class="mock-pdf-line medium"></div></div></div></div><div class="mock-card"><div class="mock-card-label">🎨 Diagramme</div><div class="mock-card-content"><div class="mock-image style-tech"><div class="mock-image-icon">🔧</div><div class="mock-image-tag">Diagram</div></div></div></div></div>`,
+    email:`<div class="mock-preview"><div class="mock-card"><div class="mock-card-label">📧 Email pro</div><div class="mock-card-content"><div class="mock-email"><div class="mock-email-from"><div class="mock-email-avatar">A</div><div class="mock-email-info"><div class="mock-email-name">Adil M.</div><div class="mock-email-addr">contact@dinargpt.com</div></div></div><div class="mock-email-subj">Proposition de partenariat</div><div class="mock-email-line"></div><div class="mock-email-line medium"></div><div class="mock-email-line short"></div></div></div></div><div class="mock-card"><div class="mock-card-label">✍️ Signature email</div><div class="mock-card-content"><div class="mock-pdf"><div class="mock-pdf-line title"></div><div class="mock-pdf-line short"></div><div class="mock-pdf-line medium"></div></div></div></div><div class="mock-card"><div class="mock-card-label">📋 Templates</div><div class="mock-card-content"><div class="mock-pdf"><div class="mock-pdf-line title"></div><div class="mock-pdf-line"></div><div class="mock-pdf-line medium"></div></div></div></div></div>`,
+    slides:`<div class="mock-preview"><div class="mock-card"><div class="mock-card-label">🎯 Slide intro</div><div class="mock-card-content"><div class="mock-slide"><div class="mock-slide-num">1/12</div><div class="mock-slide-title">Présentation Business</div><div class="mock-slide-line"></div></div></div></div><div class="mock-card"><div class="mock-card-label">📊 Slide stats</div><div class="mock-card-content"><div class="mock-slide" style="background:linear-gradient(135deg,#10A37F,#059669)"><div class="mock-slide-num">5/12</div><div class="mock-slide-title">Croissance 2026</div><div class="mock-slide-line"></div></div></div></div><div class="mock-card"><div class="mock-card-label">🚀 Slide finale</div><div class="mock-card-content"><div class="mock-slide" style="background:linear-gradient(135deg,#DC2626,#F59E0B)"><div class="mock-slide-num">12/12</div><div class="mock-slide-title">Merci & Questions</div><div class="mock-slide-line"></div></div></div></div></div>`,
+    food:`<div class="mock-preview"><div class="mock-card"><div class="mock-card-label">🍽️ Recette</div><div class="mock-card-content"><div class="mock-pdf"><div class="mock-pdf-line title"></div><div class="mock-pdf-line"></div><div class="mock-pdf-line medium"></div><div class="mock-pdf-line short"></div></div></div></div><div class="mock-card"><div class="mock-card-label">🛒 Liste de courses</div><div class="mock-card-content mock-excel"><div class="mock-excel-row cols-3"><div class="mock-excel-cell idx"></div><div class="mock-excel-cell header">Ingrédient</div><div class="mock-excel-cell header">Qté</div></div><div class="mock-excel-row cols-3"><div class="mock-excel-cell idx">1</div><div class="mock-excel-cell">Semoule</div><div class="mock-excel-cell">500g</div></div><div class="mock-excel-row cols-3"><div class="mock-excel-cell idx">2</div><div class="mock-excel-cell">Agneau</div><div class="mock-excel-cell">1kg</div></div></div></div><div class="mock-card"><div class="mock-card-label">📸 Photo du plat</div><div class="mock-card-content"><div class="mock-image style-food"><div class="mock-image-icon">🍲</div><div class="mock-image-tag">Food IA</div></div></div></div></div>`
+  };
+  return m[cat] || m.generic;
+}
+
+function getButtonsHTML(isAr){
+  if(isAr) return `<div class="mock-ctas"><button class="mock-cta-btn primary" onclick="openWaitlist()">🔥 احجز مكاني المجاني الآن</button><button class="mock-cta-btn secondary" onclick="openModal('modal-pricing')">💎 شاهد الخطط والأسعار</button><button class="mock-cta-btn tertiary" onclick="openModal('modal-multiai')">⭐ اكتشف Multi-AI Premium</button></div>`;
+  return `<div class="mock-ctas"><button class="mock-cta-btn primary" onclick="openWaitlist()">🔥 Réserver ma place gratuite</button><button class="mock-cta-btn secondary" onclick="openModal('modal-pricing')">💎 Voir les plans tarifaires</button><button class="mock-cta-btn tertiary" onclick="openModal('modal-multiai')">⭐ Découvrir Multi-AI Premium</button></div>`;
+}
+
+function detectLanguage(text){return /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(text) ? 'ar' : 'fr';}
+function hexToRgb(hex){const r=parseInt(hex.slice(1,3),16);const g=parseInt(hex.slice(3,5),16);const b=parseInt(hex.slice(5,7),16);return `${r},${g},${b}`;}
+
+let currentAI = AI_DATA.gpt;
+let currentLang = 'fr';
+
+// ════════════════════════════════════════════════════════════════
+// RENDER WELCOME (centered hero)
+// ════════════════════════════════════════════════════════════════
+function renderWelcome(){
+  const body = document.getElementById('chat-body');
+  const w = WELCOMES[currentLang][currentAI.key];
+  const isAr = currentLang === 'ar';
+  
+  const sFR = [
+    {e:'💡',t:'Comment créer une SARL en Algérie ?'},
+    {e:'📝',t:'Rédige-moi un CV marketing professionnel'},
+    {e:'🌐',t:'Traduis : Bonjour comment ça va'},
+    {e:'🎨',t:'Génère un logo pour mon entreprise'}
+  ];
+  const sAR = [
+    {e:'💡',t:'كيف أنشئ شركة في الجزائر؟'},
+    {e:'📝',t:'اكتب لي سيرة ذاتية احترافية'},
+    {e:'🌐',t:'ترجم: مرحبا كيف حالك'},
+    {e:'🎨',t:'أنشئ شعاراً لشركتي'}
+  ];
+  const suggestions = isAr ? sAR : sFR;
+  
+  let chips = suggestions.map(s => `<div class="suggest-chip" data-text="${s.t}"><div class="suggest-emoji">${s.e}</div><div class="suggest-text">${s.t}</div></div>`).join('');
+  
+  body.innerHTML = `
+    <div class="welcome">
+      <div class="welcome-icon ${currentAI.key}" id="welcome-icon">${LOGOS[currentAI.key]}</div>
+      <div class="welcome-title">${w.title}</div>
+      <div class="welcome-sub">${w.sub}</div>
+      <div class="suggestions-grid">${chips}</div>
+    </div>
+  `;
+  
+  body.querySelectorAll('.suggest-chip').forEach(chip => {
+    chip.addEventListener('click', function(){
+      const inp = document.getElementById('input-field');
+      inp.value = this.getAttribute('data-text');
+      inp.focus();
+    });
+  });
+}
+
+// ════════════════════════════════════════════════════════════════
+// SWITCH AI
+// ════════════════════════════════════════════════════════════════
+function switchAI(key){
+  const newAI = AI_DATA[key];
+  if(!newAI || newAI.key === currentAI.key) return;
+  document.querySelectorAll('.sb-item').forEach(item => {
+    item.classList.remove('active');
+    if(item.getAttribute('data-ai') === key) item.classList.add('active');
+  });
+  const app = document.getElementById('app');
+  app.classList.add('switching');
+  app.classList.remove('theme-gpt','theme-claude','theme-gemini','theme-ds','theme-multi');
+  setTimeout(() => app.classList.add('theme-' + key), 50);
+  
+  const iconEl = document.getElementById('chat-icon');
+  iconEl.className = 'chat-header-icon ' + key;
+  iconEl.innerHTML = LOGOS[key];
+  document.getElementById('chat-name').textContent = newAI.name;
+  
+  currentAI = newAI;
+  if (window.trackDinarGPT) window.trackDinarGPT('ai_switched', {'ai_name': newAI.name, 'location': 'demo_page'});
+  renderWelcome();
+  setTimeout(() => app.classList.remove('switching'), 500);
+}
+
+// ════════════════════════════════════════════════════════════════
+// SEND MESSAGE
+// ════════════════════════════════════════════════════════════════
+function sendMessage(){
+  const input = document.getElementById('input-field');
+  const text = input.value.trim();
+  if(!text){input.focus();return;}
+  
+  currentLang = detectLanguage(text);
+  if (window.trackDinarGPT) {
+    window.trackDinarGPT('chat_demo_message_sent', {
+      'ai_used': currentAI.name,
+      'language_detected': currentLang,
+      'message_length': text.length,
+      'location': 'demo_page'
+    });
+    if (currentLang === 'ar') window.trackDinarGPT('language_detected_arabic', {'ai_used': currentAI.name, 'location': 'demo_page'});
+  }
+  const isAr = currentLang === 'ar';
+  const body = document.getElementById('chat-body');
+  
+  // Wrap inner content
+  body.innerHTML = '<div class="chat-body-inner" id="chat-body-inner"></div>';
+  const inner = document.getElementById('chat-body-inner');
+  
+  const userMsg = document.createElement('div');
+  userMsg.className = 'msg user' + (isAr ? ' rtl' : '');
+  userMsg.textContent = text;
+  inner.appendChild(userMsg);
+  
+  const typing = document.createElement('div');
+  typing.className = 'typing';
+  typing.innerHTML = `<div class="typing-dots"><span></span><span></span><span></span></div><div class="typing-text">${currentAI.name} ${isAr ? 'يفكر' : 'réfléchit'}...</div>`;
+  inner.appendChild(typing);
+  body.scrollTop = body.scrollHeight;
+  input.value = '';
+  
+  setTimeout(() => {
+    typing.remove();
+    const tpl = RESPONSES[currentLang][currentAI.key];
+    const fullR = tpl.replace('__MOCKUPS__', getMockupsHTML(text)).replace('__BUTTONS__', getButtonsHTML(isAr));
+    const aiMsg = document.createElement('div');
+    aiMsg.className = 'msg ai' + (isAr ? ' rtl' : '');
+    aiMsg.innerHTML = fullR;
+    inner.appendChild(aiMsg);
+    body.scrollTop = body.scrollHeight;
+  }, 1500);
+}
+
+function newConversation(){
+  currentLang = 'fr';
+  renderWelcome();
+  document.getElementById('input-field').value = '';
+  document.getElementById('input-field').focus();
+}
+
+// ════════════════════════════════════════════════════════════════
+// MODAL PRICING DYNAMIQUE
+// ════════════════════════════════════════════════════════════════
+function buildPricingModal(){
+  const data = PRICING[currentAI.key];
+  if(!data) return;
+  const formatPrice = n => n.toLocaleString('fr-FR').replace(/,/g, ' ');
+  const isGemini = data.iconClass === 'gemini';
+  const iconBg = isGemini ? 'linear-gradient(135deg,#4285F4,#9B72CB,#D96570)' : data.aiColor;
+  
+  let html = `
+    <button class="modal-close" onclick="closeModal('modal-pricing')">✕</button>
+    <div class="modal-header" style="text-align:center">
+      <div style="display:inline-flex;align-items:center;gap:12px;background:rgba(${hexToRgb(data.aiColor)},.08);border:2px solid ${data.aiColor};border-radius:100px;padding:8px 22px 8px 8px;margin-bottom:20px;box-shadow:0 8px 24px rgba(${hexToRgb(data.aiColor)},.15)">
+        <div style="width:42px;height:42px;border-radius:11px;background:#FFFFFF;border:1.5px solid ${isGemini?'#E0E0E0':data.aiColor};display:flex;align-items:center;justify-content:center;color:${isGemini?'#4285F4':data.aiColor};flex-shrink:0;overflow:hidden">${LOGOS[data.iconClass]||''}</div>
+        <div style="font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:18px;color:${isGemini?'#4285F4':data.aiColor};letter-spacing:-.3px">${data.aiName}</div>
+      </div>
+      <div class="modal-pill" style="display:block;margin:0 auto 14px;width:fit-content">💎 Plans tarifaires</div>
+      <h2 class="modal-title" style="font-size:30px;line-height:1.15">Choisissez votre plan</h2>
+      <p class="modal-sub" style="margin-top:10px">Paiement en dinars 🇩🇿 · Annulable à tout moment · -20% à vie</p>
+    </div>`;
+  
+  if(data.isUnique){
+    const plan = data.plans[0];
+    html += `<div style="max-width:480px;margin:24px auto 0">
+      <div class="modal-plan featured" style="border:2px solid ${data.aiColor};box-shadow:0 20px 60px rgba(0,200,150,.15)">
+        <div class="modal-plan-badge" style="background:${data.aiColor};color:#000">⭐ Le plus puissant</div>
+        <div class="modal-plan-name" style="color:${data.aiColor}">${plan.name}</div>
+        <div class="modal-plan-price">${formatPrice(plan.price)}<span class="dzd">DZD</span></div>
+        <div class="modal-plan-period">/ mois · offre lancement</div>
+        <ul class="modal-plan-features">${plan.features.map(f => `<li>${f}</li>`).join('')}</ul>
+        <button class="modal-plan-btn primary" onclick="reservePlan('${data.aiName}','${plan.name}',${plan.price})">🔥 Réserver ${plan.name}</button>
+      </div>
+    </div>`;
+  } else {
+    html += `<div class="modal-plans">`;
+    data.plans.forEach(plan => {
+      html += `
+        <div class="modal-plan ${plan.popular ? 'featured' : ''}" ${plan.popular ? `style="border:2px solid ${data.aiColor}"` : ''}>
+          ${plan.popular ? `<div class="modal-plan-badge" style="background:${isGemini?'#4285F4':data.aiColor};color:white">⭐ Populaire</div>` : ''}
+          <div class="modal-plan-name" ${plan.popular ? `style="color:${data.aiColor}"` : ''}>${plan.name}</div>
+          <div class="modal-plan-price">${formatPrice(plan.price)}<span class="dzd" ${plan.popular ? `style="color:${data.aiColor}"` : ''}>DZD</span></div>
+          <div class="modal-plan-period">/ mois · offre lancement</div>
+          <ul class="modal-plan-features">${plan.features.map(f => `<li>${f}</li>`).join('')}</ul>
+          <button class="modal-plan-btn ${plan.popular ? 'primary' : 'outline'}" 
+            ${plan.popular ? `style="background:${isGemini?'#4285F4':data.aiColor};color:white"` : ''}
+            onclick="reservePlan('${data.aiName}','${plan.name}',${plan.price})">Réserver ${plan.name}</button>
+        </div>`;
+    });
+    html += `</div>`;
+    html += `<div style="text-align:center;margin-top:24px;padding:16px;background:rgba(0,200,150,.06);border:1px dashed rgba(0,200,150,.3);border-radius:14px">
+      <div style="font-size:13px;color:var(--white);margin-bottom:8px">💎 <strong>Tu veux profiter des 4 IA en même temps ?</strong></div>
+      <button onclick="closeModal('modal-pricing');setTimeout(()=>openModal('modal-multiai'),200)" style="background:linear-gradient(135deg,#00C896,#00FF9D);color:#000;border:none;padding:10px 20px;border-radius:10px;font-family:var(--fd);font-weight:700;font-size:12px;cursor:pointer">⭐ Découvrir Multi-AI Premium →</button>
+    </div>`;
+  }
+  document.getElementById('modal-pricing-content').innerHTML = html;
+}
+
+function reservePlan(aiName, planName, price){
+  closeModal('modal-pricing');
+  if (window.trackDinarGPT) window.trackDinarGPT('plan_reserved', {'ai_name': aiName, 'plan_name': planName, 'price_dzd': price, 'currency': 'DZD', 'location': 'demo_page'});
+  window._dinargptSelectedPlan = `${aiName} ${planName} (${price.toLocaleString('fr-FR').replace(/,/g,' ')} DZD)`;
+  setTimeout(() => openWaitlist(), 200);
+}
+
+// ════════════════════════════════════════════════════════════════
+// MODALS
+// ════════════════════════════════════════════════════════════════
+function openModal(id){
+  if(id === 'modal-pricing') buildPricingModal();
+  document.getElementById(id).classList.add('open');
+  if (window.trackDinarGPT) {
+    if (id === 'modal-pricing') window.trackDinarGPT('pricing_modal_opened', {'ai_selected': (typeof currentAI !== 'undefined' && currentAI) ? currentAI.name : 'unknown', 'location': 'demo_page'});
+    else if (id === 'modal-multiai') window.trackDinarGPT('multiai_modal_opened', {'location': 'demo_page'});
+  }
+  document.body.style.overflow = 'hidden';
+}
+function closeModal(id){
+  document.getElementById(id).classList.remove('open');
+  document.body.style.overflow = '';
+}
+function openWaitlist(){
+  // Show selected plan if any
+  const selectedPlan = window._dinargptSelectedPlan;
+  const planEl = document.getElementById('wl-selected-plan');
+  if(selectedPlan && planEl){
+    planEl.textContent = '💎 Plan sélectionné : ' + selectedPlan;
+    planEl.style.display = 'block';
+  } else if(planEl){
+    planEl.style.display = 'none';
+  }
+  if (window.trackDinarGPT) window.trackDinarGPT('waitlist_modal_opened', {'location': 'demo_page', 'has_selected_plan': !!window._dinargptSelectedPlan});
+  document.getElementById('wl-overlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeWaitlist(){
+  document.getElementById('wl-overlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function toggleSidebar(){
+  document.getElementById('sb').classList.toggle('mobile-open');
+}
+
+// ════════════════════════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', function(){
+  // Inject SVG logos in sidebar
+  document.getElementById('sb-gpt').innerHTML = LOGOS.gpt;
+  document.getElementById('sb-claude').innerHTML = LOGOS.claude;
+  document.getElementById('sb-gemini').innerHTML = LOGOS.gemini;
+  document.getElementById('sb-ds').innerHTML = LOGOS.ds;
+  document.getElementById('sb-multi').innerHTML = LOGOS.multi;
+  document.getElementById('chat-icon').innerHTML = LOGOS.gpt;
+  
+  // Multi-AI hero
+  document.getElementById('hero-gpt').innerHTML = LOGOS.gpt;
+  document.getElementById('hero-claude').innerHTML = LOGOS.claude;
+  document.getElementById('hero-gemini').innerHTML = LOGOS.gemini;
+  document.getElementById('hero-ds').innerHTML = LOGOS.ds;
+  
+  // Initial render
+  renderWelcome();
+  
+  // Click handlers
+  document.querySelectorAll('.sb-item').forEach(item => {
+    item.addEventListener('click', function(){
+      switchAI(this.getAttribute('data-ai'));
+      // On mobile, close sidebar
+      if(window.innerWidth <= 780){
+        document.getElementById('sb').classList.remove('mobile-open');
+      }
+    });
+  });
+  
+  // Send button
+  document.getElementById('input-send').addEventListener('click', sendMessage);
+  document.getElementById('input-field').addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){e.preventDefault(); sendMessage();}
+  });
+  
+  // ESC closes modals
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape'){
+      closeModal('modal-pricing');
+      closeModal('modal-multiai');
+      closeWaitlist();
+    }
+  });
+});
+</script>
+</body>
+</html>

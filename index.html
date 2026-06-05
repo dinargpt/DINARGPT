@@ -2033,236 +2033,61 @@ footer p{font-size:13px;color:var(--muted2)}
       <h2 class="reveal" id="pricing-h2-el">Choisissez votre plan,<br><em>payez en Dinars.</em></h2>
       <p style="color:var(--muted2);font-size:14px;margin-bottom:12px" class="reveal">Sans surprise. Facturation mensuelle. Annulable à tout moment.</p>
       <div style="display:inline-flex;align-items:center;gap:8px;background:rgba(231,76,60,.08);border:1px solid rgba(231,76,60,.2);border-radius:100px;padding:7px 16px;font-size:12px;color:#E74C3C;font-weight:600;margin-bottom:36px">
-        🔥 Offre de lancement · -20% plans populaires · -10% autres · Aucun paiement requis pour réserver
+        🔥 Offre de lancement · 100 premières places · Aucun paiement requis pour réserver
       </div>
     </div>
-    <div class="pricing-tabs reveal">
-      <button class="pricing-tab active" onclick="switchTab(this,'pc-gpt')">ChatGPT</button>
-      <button class="pricing-tab" onclick="switchTab(this,'pc-claude')">Claude</button>
-      <button class="pricing-tab" onclick="switchTab(this,'pc-gemini')">Gemini</button>
-      <button class="pricing-tab" onclick="switchTab(this,'pc-ds')">DeepSeek</button>
-    </div>
-
-    <!-- NOTE TRANSPARENCE -->
+    <!-- 3 PALIERS — toutes les IA visibles ; le palier décide qualité, quota et fonctions -->
     <div style="text-align:center;margin-bottom:28px;padding:12px 20px;background:rgba(0,200,150,0.06);border:1px solid rgba(0,200,150,0.2);border-radius:12px;max-width:680px;margin-left:auto;margin-right:auto" class="reveal">
-      <p style="font-size:12px;color:var(--muted2);line-height:1.7">Vous accédez au <strong style="color:var(--white)">modèle IA uniquement</strong> via API officielle — pas aux intégrations tierces (Gmail, Drive, Workspace) des abonnements directs. Prix honnêtes basés sur les vrais plans officiels convertis en DZD.</p>
+      <p style="font-size:12px;color:var(--muted2);line-height:1.7">Un seul abonnement, <strong style="color:var(--white)">toutes les IA</strong> (ChatGPT, Claude, Gemini, DeepSeek). Le palier décide la qualité des modèles, le quota et les fonctions. DinarGPT choisit automatiquement le meilleur modèle pour chaque demande.</p>
     </div>
 
-    <div id="pc-gpt" class="plans-grid reveal">
+    <div class="plans-grid reveal">
+      <!-- STANDARD -->
       <div class="plan-card">
-        <div class="plan-name">Go</div>
-        <div style="font-size:10px;color:var(--muted);margin-bottom:6px">Basé sur ChatGPT Go — $8/mois</div>
-        <div class="price-original">1 990 DZD <span class="price-discount-badge">-10%</span></div>
-        <div class="plan-price"><span class="dzd">1 790</span></div>
-        <div class="plan-period">DZD / mois · offre de lancement</div>
+        <div class="plan-name">Standard</div>
+        <div class="plan-price"><span class="dzd">990</span></div>
+        <div class="plan-period">DZD / mois</div>
         <hr class="plan-divider">
         <ul class="plan-features">
-          <li>GPT-5 accès standard</li>
-          <li>300 messages / mois</li>
-          <li>Edahabia ou CIB</li>
+          <li>Toutes les IA visibles</li>
+          <li>Modèles rapides illimités (DeepSeek, Gemini Flash)</li>
+          <li>Essai limité des modèles premium</li>
+          <li>Edahabia · CIB · BaridiMob</li>
           <li>Facture officielle DZD</li>
-          <li class="muted">GPT-5 avancé</li>
-          <li class="muted">Génération images</li>
+          <li class="muted">Génération de fichiers</li>
         </ul>
         <a href="#" class="plan-btn outline" onclick="openWaitlist(event)">Réserver ma place →</a>
       </div>
+      <!-- PRO -->
       <div class="plan-card featured">
         <div class="plan-badge">Populaire</div>
-        <div class="plan-name">Plus</div>
-        <div style="font-size:10px;color:rgba(0,200,150,0.6);margin-bottom:6px">Basé sur ChatGPT Plus — $20/mois</div>
-        <div class="price-original">2 490 DZD <span class="price-discount-badge">-20%</span></div>
-        <div class="plan-price"><span class="dzd">1 990</span></div>
-        <div class="plan-period">DZD / mois · offre de lancement</div>
+        <div class="plan-name">Pro</div>
+        <div class="plan-price"><span class="dzd">3 100</span></div>
+        <div class="plan-period">DZD / mois</div>
         <hr class="plan-divider">
         <ul class="plan-features">
-          <li>GPT-5 complet</li>
-          <li>1 000 messages / mois</li>
-          <li>Génération images DALL·E</li>
-          <li>Edahabia ou CIB</li>
-          <li>Facture officielle DZD</li>
+          <li>Modèles premium : GPT-5, Claude, Gemini Pro</li>
+          <li>~20 messages premium / jour</li>
+          <li>Messages rapides illimités</li>
+          <li>50 images / mois</li>
+          <li>Génération de fichiers (Excel, Word, PPT, PDF)</li>
           <li>Support WhatsApp prioritaire</li>
         </ul>
         <a href="#" class="plan-btn solid" onclick="openWaitlist(event)">Réserver ma place →</a>
       </div>
+      <!-- EXPERT -->
       <div class="plan-card">
-        <div class="plan-name">Business</div>
-        <div style="font-size:10px;color:var(--muted);margin-bottom:6px">Basé sur ChatGPT Business — $30/user</div>
-        <div class="price-original">3 490 DZD <span class="price-discount-badge">-10%</span></div>
-        <div class="plan-price"><span class="dzd">3 140</span></div>
-        <div class="plan-period">DZD / mois · offre de lancement</div>
+        <div class="plan-name">Expert</div>
+        <div class="plan-price"><span class="dzd">6 000</span></div>
+        <div class="plan-period">DZD / mois</div>
         <hr class="plan-divider">
         <ul class="plan-features">
-          <li>GPT-5 complet</li>
-          <li>3 000 messages / mois</li>
-          <li>3 utilisateurs inclus</li>
-          <li>Tableau de bord équipe</li>
-          <li>Facture entreprise DZD</li>
-          <li>Support dédié</li>
-        </ul>
-        <a href="#" class="plan-btn outline" onclick="openWaitlist(event)">Réserver ma place →</a>
-      </div>
-    </div>
-
-    <div id="pc-claude" class="plans-grid reveal" style="display:none">
-      <div class="plan-card">
-        <div class="plan-name">Pro</div>
-        <div style="font-size:10px;color:var(--muted);margin-bottom:6px">Basé sur Claude Pro — $20/mois</div>
-        <div class="price-original">2 490 DZD <span class="price-discount-badge">-10%</span></div>
-        <div class="plan-price"><span class="dzd">2 240</span></div>
-        <div class="plan-period">DZD / mois · offre de lancement</div>
-        <hr class="plan-divider">
-        <ul class="plan-features">
-          <li>Claude Sonnet 4.6</li>
-          <li>400 messages / mois</li>
-          <li>Contexte 200K tokens</li>
-          <li>Edahabia ou CIB</li>
-          <li>Facture officielle DZD</li>
-          <li class="muted">Claude Opus 4.6</li>
-        </ul>
-        <a href="#" class="plan-btn outline" onclick="openWaitlist(event)">Réserver ma place →</a>
-      </div>
-      <div class="plan-card featured">
-        <div class="plan-badge">Populaire</div>
-        <div class="plan-name">Max</div>
-        <div style="font-size:10px;color:rgba(0,200,150,0.6);margin-bottom:6px">Basé sur Claude Max — $100/mois</div>
-        <div class="price-original">4 990 DZD <span class="price-discount-badge">-20%</span></div>
-        <div class="plan-price"><span class="dzd">3 990</span></div>
-        <div class="plan-period">DZD / mois · offre de lancement</div>
-        <hr class="plan-divider">
-        <ul class="plan-features">
-          <li>Claude Sonnet 4.6 + Opus 4.6</li>
-          <li>1 500 messages / mois</li>
-          <li>Contexte 200K tokens</li>
-          <li>Edahabia ou CIB</li>
-          <li>Facture officielle DZD</li>
-          <li>Support WhatsApp prioritaire</li>
-        </ul>
-        <a href="#" class="plan-btn solid" onclick="openWaitlist(event)">Réserver ma place →</a>
-      </div>
-      <div class="plan-card">
-        <div class="plan-name">Team</div>
-        <div style="font-size:10px;color:var(--muted);margin-bottom:6px">Basé sur Claude Team — $30/seat</div>
-        <div class="price-original">3 490 DZD <span class="price-discount-badge">-10%</span></div>
-        <div class="plan-price"><span class="dzd">3 140</span></div>
-        <div class="plan-period">DZD / mois · offre de lancement</div>
-        <hr class="plan-divider">
-        <ul class="plan-features">
-          <li>Claude Sonnet 4.6</li>
-          <li>3 000 messages / mois</li>
-          <li>3 utilisateurs inclus</li>
-          <li>Tableau de bord équipe</li>
-          <li>Facture entreprise DZD</li>
-          <li>Support dédié</li>
-        </ul>
-        <a href="#" class="plan-btn outline" onclick="openWaitlist(event)">Réserver ma place →</a>
-      </div>
-    </div>
-
-    <div id="pc-gemini" class="plans-grid reveal" style="display:none">
-      <div class="plan-card">
-        <div class="plan-name">Flash</div>
-        <div style="font-size:10px;color:var(--muted);margin-bottom:6px">Basé sur Google AI Plus — $9.99/mois</div>
-        <div class="price-original">990 DZD <span class="price-discount-badge">-10%</span></div>
-        <div class="plan-price"><span class="dzd">890</span></div>
-        <div class="plan-period">DZD / mois · offre de lancement</div>
-        <hr class="plan-divider">
-        <ul class="plan-features">
-          <li>Gemini 2.5 Flash</li>
-          <li>300 messages / mois</li>
-          <li>Réponses rapides</li>
-          <li>Edahabia ou CIB</li>
-          <li>Facture officielle DZD</li>
-          <li class="muted">Gemini 3.1 Pro</li>
-        </ul>
-        <a href="#" class="plan-btn outline" onclick="openWaitlist(event)">Réserver ma place →</a>
-      </div>
-      <div class="plan-card featured">
-        <div class="plan-badge">Populaire</div>
-        <div class="plan-name">Pro</div>
-        <div style="font-size:10px;color:rgba(0,200,150,0.6);margin-bottom:6px">Basé sur Google AI Pro — $19.99/mois</div>
-        <div class="price-original">1 990 DZD <span class="price-discount-badge">-20%</span></div>
-        <div class="plan-price"><span class="dzd">1 590</span></div>
-        <div class="plan-period">DZD / mois · offre de lancement</div>
-        <hr class="plan-divider">
-        <ul class="plan-features">
-          <li>Gemini 3.1 Pro</li>
-          <li>1 000 messages / mois</li>
-          <li>Deep Research inclus</li>
-          <li>Contexte 1M tokens</li>
-          <li>Edahabia ou CIB</li>
-          <li>Facture officielle DZD</li>
-        </ul>
-        <a href="#" class="plan-btn solid" onclick="openWaitlist(event)">Réserver ma place →</a>
-      </div>
-      <div class="plan-card">
-        <div class="plan-name">Ultra</div>
-        <div style="font-size:10px;color:var(--muted);margin-bottom:6px">Basé sur Google AI Ultra — $83/mois</div>
-        <div class="price-original">3 490 DZD <span class="price-discount-badge">-10%</span></div>
-        <div class="plan-price"><span class="dzd">3 140</span></div>
-        <div class="plan-period">DZD / mois · offre de lancement</div>
-        <hr class="plan-divider">
-        <ul class="plan-features">
-          <li>Gemini 3.1 Pro maximum</li>
-          <li>3 000 messages / mois</li>
-          <li>Génération vidéo Veo</li>
-          <li>3 utilisateurs inclus</li>
-          <li>Facture entreprise DZD</li>
-          <li>Support dédié</li>
-        </ul>
-        <a href="#" class="plan-btn outline" onclick="openWaitlist(event)">Réserver ma place →</a>
-      </div>
-    </div>
-
-    <div id="pc-ds" class="plans-grid reveal" style="display:none">
-      <div class="plan-card">
-        <div class="plan-name">Starter</div>
-        <div style="font-size:10px;color:var(--muted);margin-bottom:6px">Pas d'équivalent officiel · Prix libre</div>
-        <div class="price-original">790 DZD <span class="price-discount-badge">-10%</span></div>
-        <div class="plan-price"><span class="dzd">710</span></div>
-        <div class="plan-period">DZD / mois · offre de lancement</div>
-        <hr class="plan-divider">
-        <ul class="plan-features">
-          <li>DeepSeek R1</li>
-          <li>300 messages / mois</li>
-          <li>Raisonnement avancé</li>
-          <li>Edahabia ou CIB</li>
-          <li>Facture officielle DZD</li>
-          <li class="muted">Messages supplémentaires</li>
-        </ul>
-        <a href="#" class="plan-btn outline" onclick="openWaitlist(event)">Réserver ma place →</a>
-      </div>
-      <div class="plan-card featured">
-        <div class="plan-badge">Populaire</div>
-        <div class="plan-name">Pro</div>
-        <div style="font-size:10px;color:rgba(0,200,150,0.6);margin-bottom:6px">Pas d'équivalent officiel · Vous êtes seul en DZD</div>
-        <div class="price-original">1 490 DZD <span class="price-discount-badge">-20%</span></div>
-        <div class="plan-price"><span class="dzd">1 190</span></div>
-        <div class="plan-period">DZD / mois · offre de lancement</div>
-        <hr class="plan-divider">
-        <ul class="plan-features">
-          <li>DeepSeek R1 complet</li>
-          <li>1 000 messages / mois</li>
-          <li>Mode raisonnement avancé</li>
-          <li>Maths, code, analyse</li>
-          <li>Edahabia ou CIB</li>
-          <li>Facture officielle DZD</li>
-        </ul>
-        <a href="#" class="plan-btn solid" onclick="openWaitlist(event)">Réserver ma place →</a>
-      </div>
-      <div class="plan-card">
-        <div class="plan-name">Équipe</div>
-        <div style="font-size:10px;color:var(--muted);margin-bottom:6px">Pas d'équivalent officiel · Multi-utilisateurs</div>
-        <div class="price-original">2 490 DZD <span class="price-discount-badge">-10%</span></div>
-        <div class="plan-price"><span class="dzd">2 240</span></div>
-        <div class="plan-period">DZD / mois · offre de lancement</div>
-        <hr class="plan-divider">
-        <ul class="plan-features">
-          <li>DeepSeek R1 + V3</li>
-          <li>3 000 messages / mois</li>
-          <li>3 utilisateurs inclus</li>
-          <li>Tableau de bord équipe</li>
-          <li>Facture entreprise DZD</li>
-          <li>Support dédié</li>
+          <li>Toutes les IA + Multi-AI</li>
+          <li>~100 messages premium / jour</li>
+          <li>Messages rapides illimités</li>
+          <li>200 images / mois + vidéo (10/mois)</li>
+          <li>Génération de fichiers (Excel, Word, PPT, PDF)</li>
+          <li>Support dédié 24/7</li>
         </ul>
         <a href="#" class="plan-btn outline" onclick="openWaitlist(event)">Réserver ma place →</a>
       </div>

@@ -1,0 +1,108 @@
+// ════════════════════════════════════════════════════════════════
+// api/chat.js — Proxy de chat (streaming) vers AI/ML API
+//
+// • La clé AI/ML API ne quitte JAMAIS le serveur.
+// • Vérifie l'utilisateur Supabase (token Bearer).
+// • Route intelligemment le modèle (défaut DeepSeek ; premium si besoin).
+// • Applique le quota premium / jour (Upstash). Si dépassé → bascule
+//   DeepSeek en mode dégradé (en-tête X-DinarGPT-Degraded: 1).
+// • Relaie le flux SSE tel quel au navigateur.
+// ════════════════════════════════════════════════════════════════
+
+import { AIMLAPI_BASE, classifyTier, pickModel, isPremiumModel, hasVision, isAllowedModel, limitsForPlan } from '../lib/models.mjs';
+import { getBearer, getUser } from '../lib/auth.mjs';
+import { checkPremium, incrPremium } from '../lib/quota.mjs';
+import { apiKey, GLOBAL_SYSTEM_PROMPT } from '../lib/aimlapi.mjs';
+
+export const config = { runtime: 'edge' };
+
+function json(status, obj, extraHeaders = {}) {
+  return new Response(JSON.stringify(obj), {
+    status,
+    headers: { 'Content-Type': 'application/json', ...extraHeaders },
+  });
+}
+
+export default async function handler(req) {
+  if (req.method !== 'POST') return json(405, { error: 'Méthode non autorisée' });
+
+  // — Auth —
+  const token = getBearer(req);
+  const user = await getUser(token);
+  if (!user) return json(401, { error: 'Non authentifié' });
+  if (!user.actif) return json(403, { error: 'Compte inactif' });
+
+  // — Corps —
+  let body;
+  try { body = await req.json(); } catch { return json(400, { error: 'JSON invalide' }); }
+  const { messages = [], aiChoice = 'deepseek', agentPrompt = '', forceModel = null } = body;
+  if (!Array.isArray(messages) || messages.length === 0) {
+    return json(400, { error: 'messages requis' });
+  }
+
+  // — Routage —
+  const vision = hasVision(messages);
+  const lastUser = [...messages].reverse().find(m => m.role === 'user');
+  const lastText = typeof lastUser?.content === 'string'
+    ? lastUser.content
+    : (Array.isArray(lastUser?.content)
+        ? (lastUser.content.find(c => c.type === 'text')?.text || '')
+        : '');
+  const historyChars = messages.reduce(
+    (n, m) => n + (typeof m.content === 'string' ? m.content.length : 0), 0
+  );
+  const tier = classifyTier({ text: lastText, vision, historyChars });
+
+  let model = (forceModel && isAllowedModel(forceModel))
+    ? forceModel
+    : pickModel({ tier, aiChoice, vision });
+
+  // — Quota premium / jour —
+  let degraded = false;
+  if (isPremiumModel(model)) {
+    const limit = limitsForPlan(user.plan).premiumPerDay;
+    const q = await checkPremium(user.id, limit);
+    if (q.enforced && !q.allowed) {
+      // Dépassé → bascule DeepSeek (mode dégradé) plutôt que bloquer net
+      degraded = true;
+      model = pickModel({ tier: 'fast', aiChoice, vision: false });
+    } else {
+      await incrPremium(user.id);
+    }
+  }
+
+  // — System prompt (composé côté serveur) —
+  const systemContent = (agentPrompt ? String(agentPrompt).slice(0, 4000) + ' ' : '') + GLOBAL_SYSTEM_PROMPT;
+  const upstreamMessages = [{ role: 'system', content: systemContent }, ...messages];
+
+  // — Appel AI/ML API (streaming) —
+  let upstream;
+  try {
+    upstream = await fetch(`${AIMLAPI_BASE}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey()}`,
+      },
+      body: JSON.stringify({ model, messages: upstreamMessages, stream: true }),
+    });
+  } catch (e) {
+    return json(502, { error: 'AI/ML API injoignable', detail: String(e).slice(0, 300) });
+  }
+
+  if (!upstream.ok || !upstream.body) {
+    const t = await upstream.text().catch(() => '');
+    return json(upstream.status || 502, { error: 'Erreur AI/ML API', detail: t.slice(0, 500) });
+  }
+
+  return new Response(upstream.body, {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive',
+      'X-DinarGPT-Model': model,
+      'X-DinarGPT-Degraded': degraded ? '1' : '0',
+    },
+  });
+}

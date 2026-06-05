@@ -11,59 +11,81 @@ const DINARGPT_CONFIG = {
     anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9yeGJnZHFnZXd5cmdtYXpvcGxsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4MDUxMDMsImV4cCI6MjA5NDM4MTEwM30.eBKDCKgpff9XMnFsUFVSoAULbKiQCQ-eAW4XhIF1RNg',
   },
 
-  // ── OPENROUTER ────────────────────────────────────────────────
-  openrouter: {
-    key: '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',
-    baseUrl: 'https://openrouter.ai/api/v1/chat/completions',
+  // ── BACKEND IA (AI/ML API) ────────────────────────────────────
+  // ⚠️ AUCUNE clé API ici. Tous les appels IA passent par nos
+  //    fonctions serveur (/api/*), qui détiennent la clé via les
+  //    variables d'environnement Vercel (AIMLAPI_KEY). Le navigateur
+  //    n'appelle JAMAIS api.aimlapi.com directement.
+  endpoints: {
+    chat:         '/api/chat',
+    generateFile: '/api/generate-file',
   },
 
-  // ── MODÈLES ───────────────────────────────────────────────────
-  apis: {
-    claude:   { model: 'anthropic/claude-sonnet-4-5'    },
-    chatgpt:  { model: 'openai/gpt-4o'                  },
-    gemini:   { model: 'google/gemini-2.0-flash-001'    },
-    deepseek: { model: 'deepseek/deepseek-chat'         },
-    fallback: { model: 'deepseek/deepseek-chat'         }, // Mode éco
+  // Libellés d'affichage uniquement — le choix RÉEL du modèle est
+  // décidé côté serveur (cf. lib/models.mjs). Sert au sélecteur
+  // discret de l'interface (§6).
+  models: {
+    auto:     { label: 'Auto (recommandé)', hint: 'DinarGPT choisit le meilleur modèle selon ta demande' },
+    claude:   { label: 'Claude',   brand: 'claude'   },
+    chatgpt:  { label: 'GPT',      brand: 'chatgpt'  },
+    gemini:   { label: 'Gemini',   brand: 'gemini'   },
+    deepseek: { label: 'DeepSeek', brand: 'deepseek' },
   },
 
-  // ── PLANS & TARIFS ────────────────────────────────────────────
-  // ⚠️ Modifie ici pour changer les prix sur tout le site
+  // ── PLANS & TARIFS — 3 PALIERS (§4) ───────────────────────────
+  // ⚠️ Modifie ici pour changer les prix sur tout le site.
+  //    Les quotas (premiumPerDay / imagesPerMonth) doivent rester
+  //    alignés avec lib/models.mjs (PLAN_LIMITS) côté serveur.
+  //    `messages` = ancien compteur mensuel (barre legacy de l'UI).
   plans: {
-    starter: {
-      messages: 150,
-      label: 'Starter',
-      price: 990,        // DZD / mois
+    standard: {
+      label: 'Standard',
+      price: 990,            // DZD / mois (à confirmer)
+      premiumPerDay: 2,      // essai limité de premium
+      imagesPerMonth: 0,
+      files: false,
+      messages: 60,          // barre legacy
       features: [
-        '150 messages / mois',
-        'Accès à ton IA choisie',
+        'Toutes les IA visibles',
+        'Modèles rapides illimités (DeepSeek, Gemini Flash)',
+        'Essai limité des modèles premium',
         'Historique des conversations',
         'Support par email',
       ]
     },
     pro: {
-      messages: 500,
       label: 'Pro',
-      price: 2490,       // DZD / mois
+      price: 3100,           // DZD / mois
       popular: true,
+      premiumPerDay: 20,
+      imagesPerMonth: 50,
+      files: true,
+      messages: 600,
       features: [
-        '500 messages / mois',
-        'Accès à ton IA choisie',
-        'Historique illimité',
-        'Mode économique si quota épuisé',
+        'Modèles premium (GPT-5, Claude, Gemini Pro) + rapides',
+        '~20 messages premium / jour',
+        'Messages rapides illimités',
+        '50 images / mois',
+        'Génération de fichiers (Excel, Word, PPT, PDF)',
         'Support prioritaire WhatsApp',
       ]
     },
-    business: {
-      messages: 1500,
-      label: 'Business',
-      price: 5990,       // DZD / mois
+    expert: {
+      label: 'Expert',
+      price: 6000,           // DZD / mois
+      premiumPerDay: 100,
+      imagesPerMonth: 200,
+      video: 10,
+      files: true,
+      messages: 3000,
       features: [
-        '1500 messages / mois',
-        'Accès à toutes les IAs',
-        'Historique illimité',
-        'Assistants IA spécialisés',
+        'Toutes les IA + Multi-AI',
+        '~100 messages premium / jour',
+        'Messages rapides illimités',
+        '200 images / mois',
+        'Vidéo (10 / mois)',
+        'Génération de fichiers (Excel, Word, PPT, PDF)',
         'Support dédié 24/7',
-        'Facturation entreprise',
       ]
     },
   },
@@ -284,6 +306,11 @@ const DINARGPT_CONFIG = {
     }
   },
 };
+
+// ── COMPAT ASCENDANTE : anciens noms de paliers en base ──────────
+// (membres déjà enregistrés en 'starter' / 'business')
+DINARGPT_CONFIG.plans.starter  = DINARGPT_CONFIG.plans.standard;
+DINARGPT_CONFIG.plans.business = DINARGPT_CONFIG.plans.expert;
 
 // ── HELPER : obtenir la langue courante ──
 function getLang() {

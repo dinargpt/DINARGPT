@@ -1,0 +1,15 @@
+# Dépendances (réinstallées par Vercel)
+node_modules/
+
+# Vercel
+.vercel/
+
+# Variables d'environnement (secrets) — ne jamais committer
+.env
+.env*.local
+
+# Fichiers locaux / outils
+.claude/
+Slickpay prompt.txt
+npm-debug.log*
+.DS_Store

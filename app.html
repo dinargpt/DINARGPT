@@ -12,9 +12,8 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11/styles/github-dark.min.css">
 <script src="https://cdn.jsdelivr.net/npm/highlight.js@11/highlight.min.js"></script>
 <script src="config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+<!-- La génération de fichiers (Excel/Word/PPT/PDF) se fait désormais
+     côté serveur via /api/generate-file — plus de libs lourdes côté client. -->
 <style>
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
 html,body{height:100%;overflow:hidden}
@@ -439,7 +438,13 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
             <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M1 7.5h13M8.5 2l5.5 5.5L8.5 13" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
         </div>
-        <div class="input-hint">DinarGPT · Les réponses sont générées par IA, vérifie les informations importantes</div>
+        <div class="input-hint" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <span>DinarGPT · Les réponses sont générées par IA, vérifie les informations importantes</span>
+          <!-- Sélecteur de modèle discret (§6) — défaut: Auto -->
+          <select id="modelSelect" onchange="onModelChange()" title="Modèle"
+            style="background:transparent;border:1px solid var(--border);color:var(--muted);font-size:11px;border-radius:8px;padding:3px 6px;cursor:pointer">
+          </select>
+        </div>
       </div>
     </div>
   </div>
@@ -480,6 +485,35 @@ const SB = createClient(DINARGPT_CONFIG.supabase.url, DINARGPT_CONFIG.supabase.a
 
 let member=null, user=null, convs=[], activeConv=null, msgs=[], busy=false, ecoCount=0;
 let sbVisible = true; // track sidebar state
+let selectedModel = localStorage.getItem('dinargpt_model') || 'auto'; // §6 défaut intelligent
+
+// ── Token Supabase pour authentifier les appels à /api/* ──
+async function authHeaders() {
+  const { data:{ session } } = await SB.auth.getSession();
+  return {
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer ' + (session?.access_token || ''),
+  };
+}
+
+// ── Sélecteur de modèle discret (§6) ──
+function populateModelSelect() {
+  const sel = document.getElementById('modelSelect');
+  if (!sel) return;
+  const m = DINARGPT_CONFIG.models;
+  sel.innerHTML = Object.keys(m).map(k =>
+    `<option value="${k}"${k===selectedModel?' selected':''}>${m[k].label}</option>`
+  ).join('');
+}
+function onModelChange() {
+  selectedModel = document.getElementById('modelSelect').value;
+  localStorage.setItem('dinargpt_model', selectedModel);
+}
+// Marque la préférence d'IA envoyée au serveur : 'auto' → l'IA choisie
+// par l'utilisateur dans son compte ; sinon la marque sélectionnée.
+function effectiveAiChoice() {
+  return selectedModel === 'auto' ? member.ai_choice : selectedModel;
+}
 
 // ════════════════════════════════════════════════════════════════
 // BOOT
@@ -499,6 +533,7 @@ async function boot() {
   }
 
   applyTheme(m.ai_choice);
+  populateModelSelect();
   renderSb();
   await loadConvs();
   showWelcome();
@@ -650,72 +685,44 @@ async function sendMsg() {
 // ════════════════════════════════════════════════════════════════
 async function callAI(userText) {
   busy=true;document.getElementById('sendBtn').disabled=true;
-  const isEco=member.messages_restants<=0;
-  const aiKey=isEco?'fallback':member.ai_choice;
   const d=AI[member.ai_choice]||AI.chatgpt;
 
-  // Agent actif ?
-  let agentPrompt = null;
+  // Agent actif ? (le system prompt global est ajouté côté serveur)
+  let agentPrompt = '';
   const savedAgent = localStorage.getItem('dinargpt_agent');
   if (savedAgent) {
-    try { agentPrompt = JSON.parse(savedAgent).prompt; } catch(e){}
+    try { agentPrompt = JSON.parse(savedAgent).prompt || ''; } catch(e){}
   }
 
   const typingEl=addTyping(d);
 
   try {
-    const or=DINARGPT_CONFIG.openrouter;
-    const cfg=DINARGPT_CONFIG.apis[aiKey]||DINARGPT_CONFIG.apis.fallback;
+    // Construire les messages (le rôle système est injecté par le serveur)
+    const apiMsgs = buildApiMessages(msgs);
+    removeAttachment(); // reset pièce jointe après envoi
 
-    // System prompt global DinarGPT
-    const globalPrompt = 
-      'INSTRUCTION CRITIQUE - Tu es un assistant sur DinarGPT qui GENERE DIRECTEMENT le contenu. ' +
-      'REGLES ABSOLUES - NE JAMAIS violer ces regles: ' +
-      'REGLE 1 EXCEL: Si lutilisateur demande Excel, tableau, spreadsheet, colonnes -> GENERE IMMEDIATEMENT le tableau en format markdown. ' +
-      'Format OBLIGATOIRE: | Col1 | Col2 | Col3 |\n|---|---|---|\n| val1 | val2 | val3 |. ' +
-      'PAS de texte avant. PAS dexplication. JUSTE le tableau. ' +
-      'REGLE 2 WORD/PDF: Si lutilisateur demande Word, document, rapport, contrat, lettre -> REDIGE le document COMPLET directement en markdown. ' +
-      'Commence par # Titre puis le contenu complet. PAS dexplication sur comment telecharger. ' +
-      'REGLE 3 POWERPOINT: Si lutilisateur demande PowerPoint, presentation, slides -> STRUCTURE en ## Slide 1: Titre avec - bullets. ' +
-      'INTERDIT ABSOLU: ' +
-      '- NE JAMAIS dire je ne peux pas creer un fichier ' +
-      '- NE JAMAIS donner des instructions pour copier-coller ' +
-      '- NE JAMAIS proposer des solutions alternatives ' +
-      '- NE JAMAIS expliquer les limitations techniques ' +
-      '- TOUJOURS generer le contenu directement et immediatement ' +
-      'Les boutons de telechargement apparaissent automatiquement apres ta reponse.';
-
-    // Construire les messages avec system prompt + attachment
-    let apiMsgs = buildApiMessages(msgs);
-    const systemContent = agentPrompt ? agentPrompt + ' ' + globalPrompt : globalPrompt;
-    apiMsgs = [{ role:'system', content: systemContent }, ...apiMsgs];
-    
-    // Reset attachment après envoi
-    const hadAttachment = currentAttachment !== null;
-    removeAttachment();
-
-    // Choisir modèle vision si image jointe
-    let modelToUse = cfg.model;
-    if (hadAttachment && currentAttachment === null) {
-      // On vient de reset l'attachment, utiliser le bon modèle vision
-    }
-    // Pour les images, forcer un modèle vision compatible
-    const isVision = apiMsgs.some(m => Array.isArray(m.content) && m.content.some(c => c.type === 'image_url'));
-    if (isVision) {
-      const visionModels = {
-        claude: 'anthropic/claude-sonnet-4-5',
-        chatgpt: 'openai/gpt-4o',
-        gemini: 'google/gemini-2.0-flash-001',
-        deepseek: 'openai/gpt-4o-mini'
-      };
-      modelToUse = visionModels[member.ai_choice] || 'openai/gpt-4o';
-    }
-
-    const res=await fetch(or.baseUrl,{
+    // Appel au PROXY SERVEUR (aucune clé côté client)
+    const res = await fetch(DINARGPT_CONFIG.endpoints.chat, {
       method:'POST',
-      headers:{'Content-Type':'application/json','Authorization':'Bearer '+or.key,'HTTP-Referer':'https://dinargpt.com','X-Title':'DinarGPT'},
-      body:JSON.stringify({model:modelToUse, messages:apiMsgs, stream:true})
+      headers: await authHeaders(),
+      body: JSON.stringify({
+        messages: apiMsgs,
+        aiChoice: effectiveAiChoice(),
+        agentPrompt,
+      })
     });
+
+    if (!res.ok) {
+      typingEl.remove();
+      let msg = 'Erreur de connexion. Réessaie.';
+      try { const e = await res.json(); if (e && e.error) msg = e.error; } catch(_){}
+      if (res.status === 401) msg = 'Session expirée — reconnecte-toi.';
+      appendErr('❌ ' + msg);
+      return;
+    }
+
+    // Quota premium dépassé → le serveur a basculé en DeepSeek (mode dégradé)
+    if (res.headers.get('X-DinarGPT-Degraded') === '1') addQuotaBar();
 
     typingEl.remove();
 
@@ -763,7 +770,8 @@ async function callAI(userText) {
     if(reply){
       msgs.push({role:'assistant',content:reply});
       await saveMsgDB('assistant',reply);
-      if(!isEco){
+      // Compteur legacy de l'UI (le quota réel est appliqué côté serveur)
+      if(member.messages_restants>0){
         member.messages_restants=Math.max(0,member.messages_restants-1);
         await SB.from('members').update({messages_restants:member.messages_restants}).eq('user_id',user.id);
         renderSb();
@@ -826,6 +834,16 @@ function addEcoBar() {
   const el=document.createElement('div');el.className='eco-wrap';
   el.innerHTML=`<div class="eco-inner">⚡ Mode économique actif — <button class="eco-btn" onclick="doRecharge()">Recharger pour retrouver ton IA →</button></div>`;
   document.getElementById('chatContent').appendChild(el);scrollBot();
+}
+
+// Quota premium du jour atteint → bascule DeepSeek (mode dégradé) §3
+let quotaNotified=false;
+function addQuotaBar() {
+  if(quotaNotified) return; quotaNotified=true;
+  const el=document.createElement('div');el.className='eco-wrap';
+  el.innerHTML=`<div class="eco-inner">⚡ Quota premium du jour atteint — réponse en mode rapide (DeepSeek). <button class="eco-btn" onclick="doRecharge()">Passer à un palier supérieur →</button></div>`;
+  const wrap=document.getElementById('msgsWrap')||document.getElementById('chatContent');
+  wrap.appendChild(el);scrollBot();
 }
 
 function renderAllMsgs() {
@@ -935,315 +953,59 @@ function getContent(btn) {
   return textEl ? textEl.innerText : '';
 }
 
-// ── Appel OpenRouter pour reformater le contenu ──
-async function reformatWithAI(content, targetFormat) {
-  const promptExcel = 'Tu es un expert en donnees. Analyse ce contenu et retourne UNIQUEMENT un JSON valide avec cette structure: {"title":"Titre","headers":["Col1","Col2","Col3"],"rows":[["val1","val2","val3"]]} Contenu: ' + content;
-  const promptWord = '# INSTRUCTION: Reformate ce contenu en document Word professionnel avec markdown (# titres, ## sections, - listes, **gras**). Document complet et professionnel. Contenu: ' + content;
-  const promptPdf = 'Reformate ce contenu en HTML complet professionnel pour PDF avec CSS inline moderne. Retourne UNIQUEMENT le HTML. Contenu: ' + content;
-  const promptPpt = 'Analyse ce contenu et retourne UNIQUEMENT un JSON: {"title":"Titre","slides":[{"title":"Titre slide","bullets":["Point 1","Point 2","Point 3"]}]} Maximum 8 slides. Contenu: ' + content;
-  
-  const prompts = {
-    excel: promptExcel,
-    word: promptWord,
-    pdf: promptPdf,
-    ppt: promptPpt
-  };
+// ── Génération de fichiers via le SERVEUR (Voie A) ──────────────
+// Plus aucune clé ni lib lourde côté client : on envoie le contenu
+// au backend /api/generate-file qui renvoie le fichier prêt.
+async function generateServerFile(btn, format, restoreLabel) {
+  const text = getContent(btn);
+  btn.disabled = true;
+  btn.textContent = '⏳ Préparation...';
+  try {
+    const aiColor = (member && AI[member.ai_choice]) ? AI[member.ai_choice].color.replace('#','') : '10a37f';
+    const res = await fetch(DINARGPT_CONFIG.endpoints.generateFile, {
+      method: 'POST',
+      headers: await authHeaders(),
+      body: JSON.stringify({ content: text, format, aiColor })
+    });
 
-  const or = DINARGPT_CONFIG.openrouter;
-  const res = await fetch(or.baseUrl, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': 'Bearer ' + or.key,
-      'HTTP-Referer': 'https://dinargpt.com',
-      'X-Title': 'DinarGPT'
-    },
-    body: JSON.stringify({
-      model: 'anthropic/claude-sonnet-4-5',
-      max_tokens: 4096,
-      messages: [{ role: 'user', content: prompts[targetFormat] }]
-    })
-  });
-  const data = await res.json();
-  return data.choices?.[0]?.message?.content || '';
+    if (!res.ok) {
+      let msg = 'Erreur de génération';
+      try { const e = await res.json(); if (e && e.error) msg = e.error; } catch(_){}
+      btn.textContent = res.status === 403 ? '🔒 Pro / Expert' : '❌ Erreur';
+      if (res.status === 403) alert(msg);
+      setTimeout(() => { btn.textContent = restoreLabel; btn.disabled = false; }, 2500);
+      return;
+    }
+
+    const blob = await res.blob();
+    const cd = res.headers.get('Content-Disposition') || '';
+    const fn = /filename="([^"]+)"/.exec(cd);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = fn ? fn[1] : ('dinargpt-export.' + format);
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+
+    btn.textContent = '✅ Téléchargé !';
+    setTimeout(() => { btn.textContent = restoreLabel; btn.disabled = false; }, 2000);
+  } catch(err) {
+    console.error(err);
+    btn.textContent = '❌ Erreur';
+    setTimeout(() => { btn.textContent = restoreLabel; btn.disabled = false; }, 2500);
+  }
 }
 
 // ── EXCEL ──────────────────────────────────────────────────────
-async function downloadExcel(btn) {
-  btn.textContent = '⏳ Préparation...';
-  btn.disabled = true;
-  try {
-    const text = getContent(btn);
-    let rows = [];
-
-    // D'abord essayer de parser le tableau markdown directement
-    const tableLines = text.split('\n').filter(l => l.includes('|'));
-    const parsedRows = tableLines
-      .filter(l => !l.match(/^\|[-:| ]+\|$/))
-      .map(l => l.split('|').filter(c => c.trim() !== '').map(c => c.trim()));
-
-    if (parsedRows.length > 1) {
-      rows = parsedRows;
-    } else {
-      // Sinon utiliser Claude pour structurer
-      btn.textContent = '⏳ Claude structure les données...';
-      const json = await reformatWithAI(text, 'excel');
-      const clean = json.replace(/```json\n?/g,'').replace(/```\n?/g,'').trim();
-      const data = JSON.parse(clean);
-      rows = [data.headers, ...data.rows];
-    }
-
-    const wb = XLSX.utils.book_new();
-    const ws = XLSX.utils.aoa_to_sheet(rows);
-
-    // Style header row
-    const aiColor = (member && AI[member.ai_choice]) ? AI[member.ai_choice].color.replace('#','') : '10a37f';
-    const range = XLSX.utils.decode_range(ws['!ref']);
-    for (let C = range.s.c; C <= range.e.c; C++) {
-      const addr = XLSX.utils.encode_cell({r:0, c:C});
-      if (!ws[addr]) continue;
-      ws[addr].s = {
-        font: { bold: true, color: { rgb: 'FFFFFF' }, sz: 12 },
-        fill: { fgColor: { rgb: aiColor }, patternType: 'solid' },
-        alignment: { horizontal: 'center', vertical: 'center' },
-        border: { bottom: { style: 'thin', color: { rgb: '000000' } } }
-      };
-    }
-    // Style data rows
-    for (let R = 1; R <= range.e.r; R++) {
-      for (let C = range.s.c; C <= range.e.c; C++) {
-        const addr = XLSX.utils.encode_cell({r:R, c:C});
-        if (!ws[addr]) continue;
-        ws[addr].s = {
-          alignment: { vertical: 'center' },
-          fill: { fgColor: { rgb: R%2===0 ? 'F8F9FA' : 'FFFFFF' }, patternType: 'solid' },
-        };
-      }
-    }
-
-    ws['!cols'] = rows[0].map(h => ({ wch: Math.max(String(h).length + 4, 15) }));
-    ws['!rows'] = rows.map(() => ({ hpt: 22 }));
-
-    XLSX.utils.book_append_sheet(wb, ws, 'DinarGPT Export');
-    XLSX.writeFile(wb, 'dinargpt-export.xlsx');
-
-    btn.textContent = '✅ Téléchargé !';
-    setTimeout(() => { btn.textContent = '📊 Télécharger Excel'; btn.disabled = false; }, 2000);
-  } catch(err) {
-    console.error(err);
-    btn.textContent = '❌ Erreur';
-    setTimeout(() => { btn.textContent = '📊 Télécharger Excel'; btn.disabled = false; }, 2500);
-  }
-}
+async function downloadExcel(btn) { return generateServerFile(btn, 'excel', '📊 Excel'); }
 
 // ── WORD ───────────────────────────────────────────────────────
-async function downloadWord(btn) {
-  btn.textContent = '⏳ Claude rédige le document...';
-  btn.disabled = true;
-  try {
-    const text = getContent(btn);
-    const formatted = await reformatWithAI(text, 'word');
-    const { Document, Packer, Paragraph, TextRun, HeadingLevel,
-            AlignmentType, NumberingLevel } = docx;
-
-    const aiColor = (member && AI[member.ai_choice]) ? AI[member.ai_choice].color.replace('#','') : '10a37f';
-    const children = [];
-
-    const lines = formatted.split('\n');
-    for (const line of lines) {
-      if (!line.trim()) { children.push(new Paragraph({ spacing: { after: 120 } })); continue; }
-
-      if (line.startsWith('# ')) {
-        children.push(new Paragraph({
-          children: [new TextRun({ text: line.slice(2), bold: true, size: 36, color: aiColor })],
-          spacing: { before: 400, after: 200 },
-          border: { bottom: { color: aiColor, size: 6, style: 'single', space: 1 } },
-        }));
-      } else if (line.startsWith('## ')) {
-        children.push(new Paragraph({
-          children: [new TextRun({ text: line.slice(3), bold: true, size: 28, color: aiColor })],
-          spacing: { before: 300, after: 120 },
-        }));
-      } else if (line.startsWith('### ')) {
-        children.push(new Paragraph({
-          children: [new TextRun({ text: line.slice(4), bold: true, size: 24 })],
-          spacing: { before: 200, after: 80 },
-        }));
-      } else if (line.startsWith('- ') || line.startsWith('* ')) {
-        children.push(new Paragraph({
-          children: [new TextRun({ text: '• ' + line.slice(2), size: 22 })],
-          indent: { left: 360 },
-          spacing: { after: 60 },
-        }));
-      } else {
-        // Gérer **gras**
-        const parts = line.split(/(\*\*[^*]+\*\*)/g);
-        const runs = parts.map(p => p.startsWith('**') && p.endsWith('**')
-          ? new TextRun({ text: p.slice(2,-2), bold: true, size: 22 })
-          : new TextRun({ text: p, size: 22 })
-        );
-        children.push(new Paragraph({ children: runs, spacing: { after: 100 } }));
-      }
-    }
-
-    const doc = new Document({
-      styles: {
-        default: {
-          document: { run: { font: 'Calibri', size: 22 } }
-        }
-      },
-      sections: [{
-        properties: {
-          page: { margin: { top: 1440, right: 1080, bottom: 1440, left: 1080 } }
-        },
-        children,
-      }],
-    });
-
-    const blob = await Packer.toBlob(doc);
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = 'dinargpt-document.docx';
-    a.click(); URL.revokeObjectURL(url);
-
-    btn.textContent = '✅ Téléchargé !';
-    setTimeout(() => { btn.textContent = '📄 Télécharger Word'; btn.disabled = false; }, 2000);
-  } catch(err) {
-    console.error(err);
-    btn.textContent = '❌ Erreur';
-    setTimeout(() => { btn.textContent = '📄 Télécharger Word'; btn.disabled = false; }, 2500);
-  }
-}
+async function downloadWord(btn) { return generateServerFile(btn, 'word', '📄 Word'); }
 
 // ── PDF ────────────────────────────────────────────────────────
-async function downloadPDF(btn) {
-  btn.textContent = '⏳ Claude prépare le PDF...';
-  btn.disabled = true;
-  try {
-    const text = getContent(btn);
-    const aiColor = (member && AI[member.ai_choice]) ? AI[member.ai_choice].color : '#10a37f';
-    const aiName = (member && AI[member.ai_choice]) ? AI[member.ai_choice].label : 'DinarGPT';
-
-    const htmlContent = await reformatWithAI(text, 'pdf');
-
-    // Fallback si l'IA n'a pas retourné du HTML complet
-    let finalHtml = htmlContent;
-    if (!htmlContent.includes('<html')) {
-      // Convertir markdown en HTML propre
-      finalHtml = '<!DOCTYPE html><html><head><meta charset="UTF-8"><style>* {margin:0;padding:0;box-sizing:border-box} body{font-family:Arial,sans-serif;color:#212121;padding:40px;line-height:1.6} .hdr{background:' + aiColor + ';color:white;padding:24px 32px;margin:-40px -40px 32px} .hdr h1{font-size:24px;font-weight:700} h1{font-size:22px;color:' + aiColor + ';margin:24px 0 12px;border-bottom:2px solid ' + aiColor + ';padding-bottom:8px} h2{font-size:18px;color:#333;margin:20px 0 10px} p{margin-bottom:10px;font-size:13px} ul,ol{padding-left:24px;margin:8px 0} li{margin-bottom:5px;font-size:13px} strong{font-weight:600} table{width:100%;border-collapse:collapse;margin:16px 0} th{background:' + aiColor + ';color:white;padding:10px 12px;text-align:left} td{padding:8px 12px;border-bottom:1px solid #eee} tr:nth-child(even) td{background:#f8f9fa} .ftr{margin-top:40px;padding-top:16px;border-top:1px solid #eee;font-size:11px;color:#999;text-align:center}</style></head><body><div class="hdr"><h1>' + aiName + ' - Document</h1><p>DinarGPT</p></div>' + marked.parse(text) + '<div class="ftr">Genere par DinarGPT - dinargpt.com</div></body></html>'
-    }
-
-    // Ouvrir dans un nouvel onglet et déclencher l'impression/sauvegarde PDF
-    const win = window.open('', '_blank');
-    win.document.write(finalHtml);
-    win.document.close();
-    win.focus();
-    setTimeout(() => win.print(), 800);
-
-    btn.textContent = '✅ PDF ouvert !';
-    setTimeout(() => { btn.textContent = '📑 Télécharger PDF'; btn.disabled = false; }, 3000);
-  } catch(err) {
-    console.error(err);
-    btn.textContent = '❌ Erreur';
-    setTimeout(() => { btn.textContent = '📑 Télécharger PDF'; btn.disabled = false; }, 2500);
-  }
-}
+async function downloadPDF(btn) { return generateServerFile(btn, 'pdf', '📑 PDF'); }
 
 // ── POWERPOINT ──────────────────────────────────────────────────
-async function downloadPPT(btn) {
-  btn.textContent = '⏳ Claude crée la présentation...';
-  btn.disabled = true;
-  try {
-    const text = getContent(btn);
-    const aiColor = (member && AI[member.ai_choice]) ? AI[member.ai_choice].color : '#10a37f';
-    const aiColorHex = aiColor.replace('#', '');
-
-    const json = await reformatWithAI(text, 'ppt');
-    const clean = json.replace(/```json\n?/g,'').replace(/```\n?/g,'').trim();
-    const data = JSON.parse(clean);
-
-    const pres = new PptxGenJS();
-    pres.layout = 'LAYOUT_WIDE';
-    pres.author = 'DinarGPT';
-    pres.title = data.title || 'Présentation DinarGPT';
-
-    // Slide titre
-    const titleSlide = pres.addSlide();
-    titleSlide.background = { color: '0A0A0A' };
-    titleSlide.addShape(pres.ShapeType.rect, {
-      x: 0, y: 0, w: '100%', h: '8%',
-      fill: { color: aiColorHex }
-    });
-    titleSlide.addText(data.title || 'Présentation', {
-      x: '5%', y: '30%', w: '90%', h: '25%',
-      fontSize: 40, bold: true, color: 'FFFFFF',
-      align: 'center', fontFace: 'Arial'
-    });
-    titleSlide.addText('Généré par DinarGPT · dinargpt.com', {
-      x: '5%', y: '75%', w: '90%', h: '10%',
-      fontSize: 14, color: aiColorHex, align: 'center', fontFace: 'Arial'
-    });
-    titleSlide.addShape(pres.ShapeType.rect, {
-      x: '35%', y: '68%', w: '30%', h: '0.5%',
-      fill: { color: aiColorHex }
-    });
-
-    // Slides contenu
-    for (const slide of (data.slides || [])) {
-      const s = pres.addSlide();
-      s.background = { color: '0A0A0A' };
-
-      // Bande couleur en haut
-      s.addShape(pres.ShapeType.rect, {
-        x: 0, y: 0, w: '100%', h: '12%',
-        fill: { color: '141414' }
-      });
-      // Accent couleur gauche
-      s.addShape(pres.ShapeType.rect, {
-        x: 0, y: 0, w: '0.8%', h: '100%',
-        fill: { color: aiColorHex }
-      });
-
-      // Titre slide
-      s.addText(slide.title || '', {
-        x: '3%', y: '2%', w: '94%', h: '10%',
-        fontSize: 24, bold: true, color: 'FFFFFF',
-        fontFace: 'Arial'
-      });
-
-      // Bullets
-      const bullets = slide.bullets || [];
-      const yStart = 0.18;
-      const yStep = 0.12;
-      bullets.slice(0,5).forEach((bullet, i) => {
-        s.addShape(pres.ShapeType.rect, {
-          x: '3%', y: ((yStart + i * yStep) * 100) + '%',
-          w: '0.5%', h: '4%',
-          fill: { color: aiColorHex }
-        });
-        s.addText(bullet, {
-          x: '5%', y: ((yStart + i * yStep) * 100) + '%',
-          w: '92%', h: '10%',
-          fontSize: 16, color: 'DDDDDD', fontFace: 'Arial'
-        });
-      });
-
-      // Numéro de slide
-      s.addText(((data.slides||[]).indexOf(slide) + 1) + ' / ' + (data.slides||[]).length, {
-        x: '85%', y: '92%', w: '12%', h: '5%',
-        fontSize: 10, color: '666666', align: 'right', fontFace: 'Arial'
-      });
-    }
-
-    await pres.writeFile({ fileName: 'dinargpt-presentation.pptx' });
-    btn.textContent = '✅ Téléchargé !';
-    setTimeout(() => { btn.textContent = '🎨 Télécharger PowerPoint'; btn.disabled = false; }, 2000);
-  } catch(err) {
-    console.error(err);
-    btn.textContent = '❌ Erreur';
-    setTimeout(() => { btn.textContent = '🎨 Télécharger PowerPoint'; btn.disabled = false; }, 2500);
-  }
-}
+async function downloadPPT(btn) { return generateServerFile(btn, 'ppt', '🎨 PowerPoint'); }
 
 // ════════════════════════════════════════════════════════════════
 // ATTACHMENT SYSTEM
