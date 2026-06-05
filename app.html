@@ -896,7 +896,11 @@ function closeSb(){
 function autoH(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,200)+'px'}
 function onKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();}}
 async function doLogout(){await SB.auth.signOut();location.href=DINARGPT_CONFIG.brand.loginUrl;}
-function doRecharge(){alert('📲 Contacte nous sur WhatsApp pour recharger !\nTon accès sera réactivé immédiatement après paiement.')}
+function doRecharge(){
+  // Recharge / changement de palier → tunnel d'abonnement SlickPay
+  const plan = (member && member.plan) ? member.plan : 'pro';
+  location.href = 'subscribe.html?plan=' + encodeURIComponent(plan);
+}
 function copyTxt(btn){const t=btn.closest('.ai-body').querySelector('.ai-text').innerText;navigator.clipboard.writeText(t).then(()=>{btn.textContent='✓ Copié';setTimeout(()=>btn.textContent='📋 Copier',2000)})}
 function copyCode(btn){const c=btn.closest('pre').querySelector('code').innerText;navigator.clipboard.writeText(c).then(()=>{btn.textContent='✓';setTimeout(()=>btn.textContent='Copier',2000)})}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}

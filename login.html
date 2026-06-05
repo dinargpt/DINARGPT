@@ -287,6 +287,19 @@ const sb = createClient(
   }
 })();
 
+// ── Message de retour de paiement (?payment=pending|error|success) ──
+(() => {
+  const status = new URLSearchParams(location.search).get('payment');
+  if (!status) return;
+  const map = {
+    pending: ['loginSuccess', '⏳ Paiement reçu, activation en cours. Connecte-toi dans quelques instants.'],
+    success: ['loginSuccess', '✅ Paiement confirmé ! Connecte-toi pour accéder à ton IA.'],
+    error:   ['loginError',   '❌ Le paiement a échoué ou a été annulé. Réessaie depuis la page d\'abonnement.'],
+  };
+  const m = map[status];
+  if (m) { const el = document.getElementById(m[0]); if (el) { el.textContent = m[1]; el.classList.add('show'); } }
+})();
+
 function showNewPasswordForm(token) {
   document.getElementById('loginForm').classList.add('hidden');
   document.getElementById('forgotForm').classList.remove('active');

@@ -97,12 +97,11 @@ const DINARGPT_CONFIG = {
     reminderEvery: 3,     // Rappel toutes les X msgs en mode éco
   },
 
-  // ── SLICKPAY ──────────────────────────────────────────────────
-  slickpay: {
-    publicKey: 'REMPLACE_PAR_TA_CLE_SLICKPAY',
-    sandbox: true,
-    baseUrl: 'https://devapi.slick-pay.com/api/v2',
-  },
+  // ── PAIEMENT (SlickPay) ───────────────────────────────────────
+  // ⚠️ AUCUNE clé ici. Le paiement passe par /api/payment/* (clés
+  //    slickpaypublic / slickpayprivate côté serveur uniquement).
+  //    Le tunnel d'abonnement est subscribe.html.
+  subscribeUrl: 'subscribe.html',
 
   // ── BRANDING ──────────────────────────────────────────────────
   brand: {
