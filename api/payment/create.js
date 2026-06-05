@@ -53,6 +53,7 @@ export default async function handler(req, res) {
       amount,
       returnUrl: `${SITE}/api/payment/success`,
       webhookUrl: `${SITE}/api/payment/webhook`,
+      name: user.email ? user.email.split('@')[0] : 'Client DinarGPT',
       email: user.email,
       itemName: `Abonnement DinarGPT ${plan.charAt(0).toUpperCase() + plan.slice(1)} - 1 mois`,
     });
