@@ -219,15 +219,22 @@ async function startPayment(){
 
 // Enregistre la demande dans Supabase via la route serveur (service_role).
 // Best effort : un échec d'enregistrement ne doit pas casser le parcours
-// utilisateur (l'équipe est déjà notifiée par email).
+// utilisateur (l'équipe est déjà notifiée par email). On logge le détail
+// (statut + corps) pour pouvoir diagnostiquer sans bloquer l'utilisateur.
 async function saveSubscriptionRequest(token, payload){
   try{
-    await fetch('/api/subscription/request', {
+    const res = await fetch('/api/subscription/request', {
       method:'POST',
       headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+token },
       body: JSON.stringify(payload)
     });
-  } catch(e){ console.warn('saveSubscriptionRequest:', e); }
+    const txt = await res.text();
+    if(!res.ok){
+      console.error('[subscription/request] HTTP', res.status, txt);
+    } else {
+      console.log('[subscription/request] OK', txt);
+    }
+  } catch(e){ console.error('[subscription/request] réseau:', e); }
 }
 
 /* ──────────────────────────────────────────────────────────────────
