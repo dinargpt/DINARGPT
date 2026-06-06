@@ -10,7 +10,7 @@
 
 import { getBearer, getUser } from '../../lib/auth.mjs';
 import { normalizePlan, priceForPlan } from '../../lib/models.mjs';
-import { insertSubscriptionRequest } from '../../lib/supabaseAdmin.mjs';
+import { insertSubscriptionRequest, getMember, upsertMember } from '../../lib/supabaseAdmin.mjs';
 
 async function readBody(req) {
   if (req.body && typeof req.body === 'object') return req.body;
@@ -48,6 +48,18 @@ export default async function handler(req, res) {
   const user_name = (typeof body.user_name === 'string' && body.user_name.trim())
     ? body.user_name.trim().slice(0, 120)
     : fallbackName;
+
+  // Crée la ligne membre INACTIVE si absente (visible dans la table members
+  // pour activation manuelle), SANS jamais toucher un abonné déjà actif.
+  // Best effort : ne doit pas bloquer l'enregistrement de la demande.
+  try {
+    const existing = await getMember(user.id);
+    if (!existing) {
+      await upsertMember({ user_id: user.id, plan, actif: false, messages_restants: 0 });
+    }
+  } catch (e) {
+    console.warn('upsertMember (request):', String(e.message || e));
+  }
 
   try {
     const row = await insertSubscriptionRequest({
