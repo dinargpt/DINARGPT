@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DinarGPT — Demande reçue</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='80' font-size='80'%3E💎%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Bricolage+Grotesque:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0A0A0A;--bg2:#111;--bg3:#161616;--accent:#00C896;--accent2:#00FF9D;
+  --white:#ECEAE5;--muted:#5A5A5A;--muted2:#888;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.12);
+  --red:#CC0000;--red2:#FF1A1A;
+  --fd:'Bricolage Grotesque',sans-serif;--fb:'Inter',sans-serif;
+}
+body{background:var(--bg);color:var(--white);font-family:var(--fb);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;-webkit-font-smoothing:antialiased}
+.bg-glow{position:fixed;inset:0;z-index:0;background:radial-gradient(ellipse 60% 50% at 50% 50%,rgba(0,200,150,0.06) 0%,transparent 70%)}
+.card{position:relative;z-index:1;width:100%;max-width:460px;background:var(--bg2);border:1px solid var(--border2);border-radius:24px;padding:40px 32px;box-shadow:0 32px 80px rgba(0,0,0,.5);text-align:center}
+.logo{display:inline-flex;align-items:center;gap:10px;margin-bottom:28px;text-decoration:none}
+.logo-icon{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--red),var(--red2));display:flex;align-items:center;justify-content:center;font-size:20px}
+.logo-text{font-family:var(--fd);font-size:22px;font-weight:800;color:var(--white);letter-spacing:-.5px}
+.logo-text span{color:var(--accent)}
+.check{width:72px;height:72px;border-radius:50%;background:rgba(0,200,150,.12);border:1px solid rgba(0,200,150,.3);display:flex;align-items:center;justify-content:center;font-size:36px;margin:0 auto 22px}
+h1{font-family:var(--fd);font-size:26px;font-weight:800;margin-bottom:14px;letter-spacing:-.5px}
+.lead{font-size:14.5px;color:var(--white);margin-bottom:22px;line-height:1.6}
+.steps{text-align:left;background:var(--bg3);border:1px solid var(--border2);border-radius:16px;padding:18px 20px;margin-bottom:26px;display:flex;flex-direction:column;gap:14px}
+.step{display:flex;gap:12px;align-items:flex-start;font-size:13.5px;color:var(--muted2);line-height:1.5}
+.step .ico{font-size:18px;flex-shrink:0;line-height:1.3}
+.step b{color:var(--white);font-weight:600}
+.btn{display:inline-block;width:100%;background:linear-gradient(135deg,var(--red),var(--red2));color:#fff;border:none;border-radius:12px;padding:14px;font-family:var(--fd);font-size:15px;font-weight:700;cursor:pointer;text-decoration:none;transition:transform .15s,box-shadow .2s;box-shadow:0 8px 24px rgba(204,0,0,.25)}
+.btn:hover{transform:translateY(-1px)}
+.foot{margin-top:16px;font-size:12.5px;color:var(--muted)}
+.foot a{color:var(--accent);text-decoration:none}
+</style>
+</head>
+<body>
+<div class="bg-glow"></div>
+<div class="card">
+  <a href="index.html" class="logo"><span class="logo-icon">💎</span><span class="logo-text">Dinar<span>GPT</span></span></a>
+
+  <div class="check">✅</div>
+  <h1>Demande reçue !</h1>
+  <p class="lead">Merci ! Nous avons bien reçu ta demande d'abonnement.</p>
+
+  <div class="steps">
+    <div class="step"><span class="ico">📧</span><span>Tu vas recevoir un <b>email de confirmation</b> dans quelques instants (pense à vérifier tes spams).</span></div>
+    <div class="step"><span class="ico">📞</span><span>Notre équipe te <b>contactera dans les 24h</b> pour finaliser ton paiement (Edahabia / CIB / BaridiMob).</span></div>
+    <div class="step"><span class="ico">🚀</span><span>Une fois le paiement reçu, on <b>active ton accès au chat</b> immédiatement.</span></div>
+  </div>
+
+  <a href="index.html" class="btn">Retour à l'accueil</a>
+  <div class="foot">Une question ? <a href="mailto:contact@dinargpt.com">contact@dinargpt.com</a></div>
+</div>
+</body>
+</html>

@@ -8,6 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Bricolage+Grotesque:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- EmailJS (mode manuel temporaire — SlickPay désactivé) : clé publique, OK côté client -->
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <script src="config.js"></script>
 <style>
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
@@ -80,7 +82,7 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);min-height:10
   <div id="loggedBlock" style="display:none">
     <div class="muted-row">Connecté en tant que <b id="userEmail"></b></div>
     <button class="btn" id="payBtn" onclick="startPayment()">S'abonner — <span id="payAmount"></span> DZD</button>
-    <div class="secure">🔒 Paiement sécurisé via SlickPay (Edahabia / CIB)</div>
+    <div class="secure">📞 Activation manuelle : notre équipe te contacte sous 24h (Edahabia / CIB / BaridiMob)</div>
     <div class="foot"><a href="#" onclick="doLogout();return false">Se déconnecter</a></div>
   </div>
 
@@ -96,14 +98,24 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);min-height:10
     <div class="field"><label class="label">Mot de passe</label><input class="input" type="password" id="password" placeholder="Minimum 8 caractères" autocomplete="current-password"></div>
     <div class="field" id="confirmField"><label class="label">Confirmer le mot de passe</label><input class="input" type="password" id="password2" placeholder="Répète ton mot de passe"></div>
 
-    <button class="btn" id="authBtn" onclick="submitAuth()">Continuer vers le paiement →</button>
-    <div class="secure">🔒 Paiement sécurisé via SlickPay · annulable à tout moment</div>
+    <button class="btn" id="authBtn" onclick="submitAuth()">Continuer →</button>
+    <div class="secure">📞 Activation manuelle sous 24h · annulable à tout moment</div>
   </div>
 </div>
 
 <script>
 const SB = supabase.createClient(DINARGPT_CONFIG.supabase.url, DINARGPT_CONFIG.supabase.anonKey);
 let mode = 'signup';
+
+// ── EmailJS (mode manuel temporaire) ──────────────────────────────
+// Public Key : publique par design → OK côté client.
+const EMAILJS = {
+  service:    'service_lpb7o6g',
+  publicKey:  'wUnHryR0PvdCfTI60',
+  tplNotify:  'template_y0zxc3t',   // → contact@dinargpt.com (Adil)
+  tplWelcome: 'template_bw9cbqz',   // → utilisateur
+};
+if (window.emailjs) emailjs.init({ publicKey: EMAILJS.publicKey });
 
 // ── Palier choisi (?plan=) ──
 const VALID = ['standard','pro','expert'];
@@ -130,7 +142,7 @@ function switchTab(m){
   document.getElementById('authSub').textContent = m==='signup'
     ? 'Crée ton compte pour activer ton abonnement DinarGPT.'
     : 'Connecte-toi pour t\'abonner ou recharger ton compte.';
-  document.getElementById('authBtn').textContent = m==='signup' ? 'Continuer vers le paiement →' : 'Se connecter et payer →';
+  document.getElementById('authBtn').textContent = m==='signup' ? 'Continuer →' : 'Se connecter et s\'abonner →';
   clearMsg();
 }
 
@@ -167,27 +179,83 @@ async function submitAuth(){
   }
 }
 
-// ── Création du paiement SlickPay ──
+// ── Mode manuel temporaire (EmailJS) ──────────────────────────────
+// Le paiement SlickPay automatique est désactivé en attendant
+// l'activation du TPV SATIM. À la place : on notifie l'équipe par
+// email + on enregistre la demande, puis activation manuelle.
 async function startPayment(){
   clearMsg();
   const btn = document.getElementById('payBtn') || document.getElementById('authBtn');
-  btn.disabled = true; const orig = btn.innerHTML; btn.innerHTML = '<span class="spinner"></span>Redirection vers le paiement...';
+  btn.disabled = true; const orig = btn.innerHTML; btn.innerHTML = '<span class="spinner"></span>Envoi de ta demande...';
   try{
     const { data:{ session } } = await SB.auth.getSession();
     if(!session){ showErr('Session expirée, reconnecte-toi.'); btn.disabled=false; btn.innerHTML=orig; return; }
-    const res = await fetch('/api/payment/create', {
-      method:'POST',
-      headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+session.access_token },
-      body: JSON.stringify({ plan })
-    });
-    const out = await res.json();
-    if(!res.ok || !out.checkout_url){ showErr('❌ '+(out.error || 'Création du paiement impossible.')); btn.disabled=false; btn.innerHTML=orig; return; }
-    location.href = out.checkout_url; // → passerelle SATIM
+
+    const user = session.user;
+    const p = DINARGPT_CONFIG.plans[plan] || {};
+    const params = {
+      user_name:   user.user_metadata?.full_name || (user.email ? user.email.split('@')[0] : 'Client'),
+      user_email:  user.email,
+      plan:        p.label || plan,
+      amount:      p.price || 0,
+      signup_date: new Date().toLocaleString('fr-FR'),
+    };
+
+    if(!window.emailjs){ showErr('❌ Service email indisponible. Réessaie.'); btn.disabled=false; btn.innerHTML=orig; return; }
+
+    // 1. Email de notification à l'équipe (contact@dinargpt.com)
+    await emailjs.send(EMAILJS.service, EMAILJS.tplNotify, params);
+    // 2. Email de bienvenue à l'utilisateur
+    await emailjs.send(EMAILJS.service, EMAILJS.tplWelcome, params);
+    // 3. Enregistrement de la demande côté serveur (service_role) — best effort
+    await saveSubscriptionRequest(session.access_token, { plan, user_name: params.user_name });
+    // 4. Redirection vers la page de confirmation
+    location.href = 'subscription-pending.html';
   } catch(e){
-    showErr('❌ Paiement indisponible pour le moment. Réessaie.');
+    showErr('❌ '+(e?.text || e?.message || 'Envoi impossible. Réessaie.'));
     btn.disabled=false; btn.innerHTML=orig;
   }
 }
+
+// Enregistre la demande dans Supabase via la route serveur (service_role).
+// Best effort : un échec d'enregistrement ne doit pas casser le parcours
+// utilisateur (l'équipe est déjà notifiée par email).
+async function saveSubscriptionRequest(token, payload){
+  try{
+    await fetch('/api/subscription/request', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+token },
+      body: JSON.stringify(payload)
+    });
+  } catch(e){ console.warn('saveSubscriptionRequest:', e); }
+}
+
+/* ──────────────────────────────────────────────────────────────────
+ * ANCIEN TUNNEL SLICKPAY — désactivé temporairement, conservé tel quel.
+ * Réactiver une fois le TPV SATIM en place : remplacer le corps de
+ * startPayment() ci-dessus par celui-ci.
+ *
+ * async function startPayment(){
+ *   clearMsg();
+ *   const btn = document.getElementById('payBtn') || document.getElementById('authBtn');
+ *   btn.disabled = true; const orig = btn.innerHTML; btn.innerHTML = '<span class="spinner"></span>Redirection vers le paiement...';
+ *   try{
+ *     const { data:{ session } } = await SB.auth.getSession();
+ *     if(!session){ showErr('Session expirée, reconnecte-toi.'); btn.disabled=false; btn.innerHTML=orig; return; }
+ *     const res = await fetch('/api/payment/create', {
+ *       method:'POST',
+ *       headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+session.access_token },
+ *       body: JSON.stringify({ plan })
+ *     });
+ *     const out = await res.json();
+ *     if(!res.ok || !out.checkout_url){ showErr('❌ '+(out.error || 'Création du paiement impossible.')); btn.disabled=false; btn.innerHTML=orig; return; }
+ *     location.href = out.checkout_url; // → passerelle SATIM
+ *   } catch(e){
+ *     showErr('❌ Paiement indisponible pour le moment. Réessaie.');
+ *     btn.disabled=false; btn.innerHTML=orig;
+ *   }
+ * }
+ * ────────────────────────────────────────────────────────────────── */
 
 async function doLogout(){ await SB.auth.signOut(); location.reload(); }
 

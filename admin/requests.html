@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DinarGPT — Admin · Demandes</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='80' font-size='80'%3E💎%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Bricolage+Grotesque:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0A0A0A;--bg2:#111;--bg3:#161616;--accent:#00C896;--accent2:#00FF9D;
+  --white:#ECEAE5;--muted:#5A5A5A;--muted2:#888;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.12);
+  --red:#CC0000;--red2:#FF1A1A;
+  --fd:'Bricolage Grotesque',sans-serif;--fb:'Inter',sans-serif;
+}
+body{background:var(--bg);color:var(--white);font-family:var(--fb);min-height:100vh;-webkit-font-smoothing:antialiased}
+.bg-glow{position:fixed;inset:0;z-index:0;background:radial-gradient(ellipse 80% 50% at 50% 0%,rgba(0,200,150,0.05) 0%,transparent 70%)}
+.wrap{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:28px 20px 60px}
+.logo{display:inline-flex;align-items:center;gap:10px;margin-bottom:24px;text-decoration:none}
+.logo-icon{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--red),var(--red2));display:flex;align-items:center;justify-content:center;font-size:18px}
+.logo-text{font-family:var(--fd);font-size:20px;font-weight:800;color:var(--white)}
+.logo-text span{color:var(--accent)}
+
+/* Login */
+.gate{max-width:380px;margin:8vh auto 0;background:var(--bg2);border:1px solid var(--border2);border-radius:20px;padding:32px 28px}
+.gate h1{font-family:var(--fd);font-size:22px;font-weight:700;margin-bottom:18px}
+.label{font-size:11px;font-weight:600;color:var(--muted2);letter-spacing:.06em;text-transform:uppercase;display:block;margin-bottom:6px}
+.input{background:var(--bg3);border:1px solid var(--border2);border-radius:10px;padding:12px 14px;color:var(--white);font-family:var(--fb);font-size:14px;outline:none;width:100%}
+.input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,200,150,.1)}
+.btn{background:linear-gradient(135deg,var(--red),var(--red2));color:#fff;border:none;border-radius:10px;padding:11px 16px;font-family:var(--fd);font-size:14px;font-weight:700;cursor:pointer;transition:transform .15s,opacity .2s}
+.btn:hover{transform:translateY(-1px)}
+.btn:disabled{opacity:.5;cursor:default;transform:none}
+.btn.full{width:100%;margin-top:16px;padding:13px}
+.btn.sm{padding:7px 12px;font-size:12.5px}
+.btn.ghost{background:none;border:1px solid var(--border2);color:var(--muted2);box-shadow:none}
+.err{color:#ff8080;font-size:13px;margin-top:12px;min-height:18px}
+
+/* Header */
+.head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.head h1{font-family:var(--fd);font-size:24px;font-weight:800}
+.head .actions{display:flex;gap:8px;align-items:center}
+.count{font-size:13px;color:var(--muted2)}
+
+/* Table */
+.tbl-wrap{overflow-x:auto;background:var(--bg2);border:1px solid var(--border2);border-radius:16px}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:820px}
+th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--border)}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted2);font-weight:600;white-space:nowrap}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover{background:var(--bg3)}
+.email{color:var(--white);font-weight:500}
+.sub{color:var(--muted2);font-size:12px}
+.plan{font-family:var(--fd);font-weight:700}
+.amount{white-space:nowrap;color:var(--accent2)}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;white-space:nowrap}
+.badge.pending{background:rgba(255,170,0,.12);color:#ffb84d;border:1px solid rgba(255,170,0,.3)}
+.badge.contacted{background:rgba(66,133,244,.12);color:#7aa7ff;border:1px solid rgba(66,133,244,.3)}
+.badge.paid{background:rgba(155,89,255,.12);color:#c0a0ff;border:1px solid rgba(155,89,255,.3)}
+.badge.activated{background:rgba(0,200,150,.12);color:var(--accent2);border:1px solid rgba(0,200,150,.3)}
+.row-actions{display:flex;gap:6px;flex-wrap:wrap}
+.empty{padding:40px;text-align:center;color:var(--muted2)}
+select.status{background:var(--bg3);border:1px solid var(--border2);border-radius:8px;color:var(--white);padding:6px 8px;font-family:var(--fb);font-size:12.5px;outline:none}
+</style>
+</head>
+<body>
+<div class="bg-glow"></div>
+<div class="wrap">
+
+  <!-- Écran mot de passe -->
+  <div id="gate" class="gate">
+    <a href="../index.html" class="logo"><span class="logo-icon">💎</span><span class="logo-text">Dinar<span>GPT</span></span></a>
+    <h1>Admin · Demandes</h1>
+    <label class="label">Mot de passe admin</label>
+    <input class="input" type="password" id="pw" placeholder="••••••••" onkeydown="if(event.key==='Enter')login()">
+    <button class="btn full" id="loginBtn" onclick="login()">Se connecter</button>
+    <div class="err" id="gateErr"></div>
+  </div>
+
+  <!-- Tableau -->
+  <div id="panel" style="display:none">
+    <a href="../index.html" class="logo"><span class="logo-icon">💎</span><span class="logo-text">Dinar<span>GPT</span></span></a>
+    <div class="head">
+      <h1>Demandes d'abonnement</h1>
+      <div class="actions">
+        <span class="count" id="count"></span>
+        <button class="btn ghost sm" onclick="load()">↻ Actualiser</button>
+        <button class="btn ghost sm" onclick="logout()">Quitter</button>
+      </div>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th><th>Client</th><th>Plan</th><th>Montant</th><th>Statut</th><th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="err" id="panelErr"></div>
+  </div>
+
+</div>
+
+<script>
+let PW = '';
+
+const STATUSES = ['pending','contacted','paid','activated'];
+const STATUS_LABEL = { pending:'En attente', contacted:'Contacté', paid:'Payé', activated:'Activé' };
+
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function fmtDate(s){ try{ return new Date(s).toLocaleString('fr-FR'); }catch{ return s||''; } }
+
+async function login(){
+  const pw = document.getElementById('pw').value;
+  const btn = document.getElementById('loginBtn');
+  const err = document.getElementById('gateErr');
+  err.textContent = '';
+  if(!pw){ err.textContent='Entre le mot de passe.'; return; }
+  btn.disabled = true;
+  PW = pw;
+  const ok = await load(true);
+  btn.disabled = false;
+  if(ok){
+    sessionStorage.setItem('dg_admin_pw', pw);
+    document.getElementById('gate').style.display='none';
+    document.getElementById('panel').style.display='block';
+  } else {
+    PW = '';
+    err.textContent = 'Mot de passe incorrect.';
+  }
+}
+
+function logout(){
+  PW=''; sessionStorage.removeItem('dg_admin_pw');
+  document.getElementById('panel').style.display='none';
+  document.getElementById('gate').style.display='block';
+  document.getElementById('pw').value='';
+}
+
+async function load(silent){
+  try{
+    const res = await fetch('/api/subscription/list', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ password: PW })
+    });
+    if(res.status===401) return false;
+    const out = await res.json();
+    if(!res.ok){ document.getElementById('panelErr').textContent = out.error||'Erreur'; return false; }
+    render(out.rows||[]);
+    return true;
+  }catch(e){
+    if(!silent) document.getElementById('panelErr').textContent = 'Connexion impossible.';
+    return false;
+  }
+}
+
+function render(rows){
+  document.getElementById('count').textContent = rows.length + ' demande' + (rows.length>1?'s':'');
+  const tb = document.getElementById('rows');
+  if(!rows.length){ tb.innerHTML = '<tr><td colspan="6" class="empty">Aucune demande pour l\'instant.</td></tr>'; return; }
+  tb.innerHTML = rows.map(r=>{
+    const st = STATUSES.includes(r.status)?r.status:'pending';
+    const opts = STATUSES.map(s=>`<option value="${s}" ${s===st?'selected':''}>${STATUS_LABEL[s]}</option>`).join('');
+    return `<tr>
+      <td class="sub">${esc(fmtDate(r.created_at))}</td>
+      <td><div class="email">${esc(r.user_name||'—')}</div><div class="sub">${esc(r.user_email)}</div></td>
+      <td class="plan">${esc(r.plan)}</td>
+      <td class="amount">${esc(r.amount)} DZD</td>
+      <td><span class="badge ${st}">${STATUS_LABEL[st]}</span></td>
+      <td>
+        <div class="row-actions">
+          <select class="status" id="sel_${r.id}">${opts}</select>
+          <button class="btn sm" onclick="save('${r.id}')">Enregistrer</button>
+          ${st!=='activated'?`<button class="btn ghost sm" onclick="quick('${r.id}','activated')">✓ Activé</button>`:''}
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+async function setStatus(id, status){
+  const res = await fetch('/api/subscription/update', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ password: PW, id, status })
+  });
+  const out = await res.json().catch(()=>({}));
+  if(!res.ok){ document.getElementById('panelErr').textContent = out.error||'Mise à jour impossible'; return false; }
+  return true;
+}
+
+async function save(id){
+  const sel = document.getElementById('sel_'+id);
+  if(await setStatus(id, sel.value)) load(true);
+}
+async function quick(id, status){
+  if(await setStatus(id, status)) load(true);
+}
+
+// Reprise de session
+(function(){
+  const saved = sessionStorage.getItem('dg_admin_pw');
+  if(saved){ PW = saved; load(true).then(ok=>{ if(ok){ document.getElementById('gate').style.display='none'; document.getElementById('panel').style.display='block'; } else { PW=''; sessionStorage.removeItem('dg_admin_pw'); } }); }
+})();
+</script>
+</body>
+</html>
