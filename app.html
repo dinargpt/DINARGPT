@@ -343,8 +343,7 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
         <svg width="18" height="14" viewBox="0 0 18 14" fill="none"><rect width="18" height="1.5" rx=".75" fill="currentColor"/><rect y="6.25" width="18" height="1.5" rx=".75" fill="currentColor"/><rect y="12.5" width="18" height="1.5" rx=".75" fill="currentColor"/></svg>
       </button>
       <button class="sb-brand" onclick="newChat()">
-        <div class="sb-logo-d">D</div>
-        <span class="sb-brand-name">inar<span id="brandSpan">GPT</span></span>
+        <span class="logo"><span class="logo-text">Dinar<span>GPT</span></span></span>
       </button>
       <button class="ico-btn" onclick="newChat()" title="Nouvelle conversation">
         <svg width="17" height="17" viewBox="0 0 17 17" fill="none"><path d="M8.5 1v15M1 8.5h15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -686,7 +685,6 @@ function renderSb() {
   const pctU=(plan.messages-m.messages_restants)/plan.messages;
   const pctL=m.messages_restants/plan.messages;
 
-  document.getElementById('brandSpan').style.color = d.color;
   document.getElementById('sbAiLogo').innerHTML = d.logo;
   document.getElementById('sbAiLogo').style.cssText = `width:30px;height:30px;border-radius:8px;background:#fff;border:1.5px solid ${d.color};display:flex;align-items:center;justify-content:center;flex-shrink:0`;
   document.getElementById('sbAiName').textContent = 'DinarGPT';
