@@ -354,7 +354,7 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
         </div>
       </div>
       <div class="q-row">
-        <span class="q-lbl">Messages restants</span>
+        <span class="q-lbl">Messages restants ce mois</span>
         <span class="q-val" id="qVal">—</span>
       </div>
       <div class="q-track"><div class="q-fill" id="qFill" style="width:100%"></div></div>
@@ -435,7 +435,7 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
         </div>
 
         <div class="input-box" style="flex-direction:column;align-items:stretch;gap:0">
-          <textarea class="input-ta" id="inputTA" placeholder="Envoie un message..." rows="1" onkeydown="onKey(event)" oninput="autoH(this)"></textarea>
+          <textarea class="input-ta" id="inputTA" placeholder="Écris ton message…" rows="1" onkeydown="onKey(event)" oninput="autoH(this)"></textarea>
 
           <div class="tools-row">
             <div class="tools-left">
@@ -782,15 +782,20 @@ function newChat(){
 // ════════════════════════════════════════════════════════════════
 // WELCOME
 // ════════════════════════════════════════════════════════════════
+const WELCOME_STARTERS = [
+  { e:'💡', t:'Comment créer une SARL en Algérie ?', h:'Business' },
+  { e:'📝', t:'Rédige-moi un CV marketing',          h:'Rédaction' },
+  { e:'🌍', t:'Traduis en arabe : Bonjour',          h:'Traduction' },
+  { e:'📄', t:'Résume-moi un document',              h:'Synthèse' },
+];
 function showWelcome() {
-  const d=AI[member.ai_choice]||AI.chatgpt;
   document.getElementById('chatContent').innerHTML=`
     <div class="welcome">
-      <div class="wlc-icon" style="border-color:${d.color}">${d.logo.replace('width="18" height="18"','width="36" height="36"')}</div>
-      <div class="wlc-h1">Bonjour, je suis ${d.label}</div>
-      <div class="wlc-sub">Ton accès DinarGPT est actif.<br>Comment puis-je t'aider aujourd'hui ?</div>
+      <div class="wlc-icon"><i class="ti ti-sparkles" style="font-size:34px;color:var(--ai-color)"></i></div>
+      <div class="wlc-h1">Salut ! Je suis DinarGPT</div>
+      <div class="wlc-sub">Ton assistant IA. Tu as accès à <b>GPT</b>, <b>Claude</b>, <b>Gemini</b> et <b>DeepSeek</b> — en dinars, sans carte internationale. On commence ?</div>
       <div class="sug-grid">
-        ${d.suggs.map(s=>`
+        ${WELCOME_STARTERS.map(s=>`
           <div class="sug-card" onclick="quickSend('${s.t.replace(/'/g,"\\'")}')">
             <span class="sug-emoji">${s.e}</span>
             <div class="sug-text">${s.t}</div>
