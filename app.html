@@ -753,26 +753,12 @@ function newChat(){
 // ════════════════════════════════════════════════════════════════
 // WELCOME
 // ════════════════════════════════════════════════════════════════
-const WELCOME_STARTERS = [
-  { e:'💡', t:'Comment créer une SARL en Algérie ?', h:'Business' },
-  { e:'📝', t:'Rédige-moi un CV marketing',          h:'Rédaction' },
-  { e:'🌍', t:'Traduis en arabe : Bonjour',          h:'Traduction' },
-  { e:'📄', t:'Résume-moi un document',              h:'Synthèse' },
-];
 function showWelcome() {
   document.getElementById('chatContent').innerHTML=`
     <div class="welcome">
       <div class="wlc-icon"><i class="ti ti-sparkles" style="font-size:34px;color:var(--ai-color)"></i></div>
-      <div class="wlc-h1">Salut ! Je suis DinarGPT</div>
-      <div class="wlc-sub">Ton assistant IA. Tu as accès à <b>GPT</b>, <b>Claude</b>, <b>Gemini</b> et <b>DeepSeek</b> — en dinars, sans carte internationale. On commence ?</div>
-      <div class="sug-grid">
-        ${WELCOME_STARTERS.map(s=>`
-          <div class="sug-card" onclick="quickSend('${s.t.replace(/'/g,"\\'")}')">
-            <span class="sug-emoji">${s.e}</span>
-            <div class="sug-text">${s.t}</div>
-            <div class="sug-hint">${s.h}</div>
-          </div>`).join('')}
-      </div>
+      <div class="wlc-h1">Bonjour, je suis DinarGPT</div>
+      <div class="wlc-sub">Ton assistant Multi-IA.</div>
     </div>`;
 }
 
