@@ -3522,8 +3522,10 @@ function sendMessage() {
   tryAutoGrow(input);
   setTimeout(() => {
     typing.remove();
-    const responseTpl = RESPONSES[currentLang][currentAI.key];
-    const fullResponse = responseTpl.replace('__MOCKUPS__', getMockupsHTML(text)).replace('__BUTTONS__', getButtonsHTML(isAr));
+    const intro = isAr
+      ? '<p><strong>سجّل الآن واختر اشتراكك</strong> للحصول على الإجابة الكاملة — وصول إلى GPT و Claude و Gemini و DeepSeek، بالدينار.</p>'
+      : '<p><strong>Inscrivez-vous et choisissez votre abonnement</strong> pour obtenir la réponse complète — accès à GPT, Claude, Gemini &amp; DeepSeek, en dinars.</p>';
+    const fullResponse = intro + getButtonsHTML(isAr);
     const aiMsg = document.createElement('div');
     aiMsg.className = 'try-msg ai' + (isAr ? ' rtl' : '');
     aiMsg.innerHTML = fullResponse;
