@@ -46,7 +46,7 @@ export default async function handler(req, res) {
     // Assure l'existence de la ligne membre SANS toucher un abonné déjà actif.
     const existing = await getMember(user.id);
     if (!existing) {
-      await upsertMember({ user_id: user.id, plan, actif: false, messages_restants: 0 });
+      await upsertMember({ user_id: user.id, email: user.email, plan, actif: false, messages_restants: 0 });
     }
 
     const invoice = await createInvoice({

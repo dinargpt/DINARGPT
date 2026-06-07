@@ -55,7 +55,7 @@ export default async function handler(req, res) {
   try {
     const existing = await getMember(user.id);
     if (!existing) {
-      await upsertMember({ user_id: user.id, plan, actif: false, messages_restants: 0 });
+      await upsertMember({ user_id: user.id, email: user.email, plan, actif: false, messages_restants: 0 });
     }
   } catch (e) {
     console.warn('upsertMember (request):', String(e.message || e));
