@@ -858,8 +858,10 @@ async function callAI(userText) {
     if (!res.ok) {
       typingEl.remove();
       let msg = 'Erreur de connexion. Réessaie.';
-      try { const e = await res.json(); if (e && e.error) msg = e.error; } catch(_){}
+      let upgrade = false;
+      try { const e = await res.json(); if (e && e.error) msg = e.error; if (e && e.upgrade) upgrade = true; } catch(_){}
       if (res.status === 401) msg = 'Session expirée — reconnecte-toi.';
+      if (res.status === 403 && upgrade) { appendUpgrade(msg); return; }   // §8 : modèle réservé → CTA upgrade
       appendErr('❌ ' + msg);
       return;
     }
@@ -986,6 +988,14 @@ function addQuotaBar() {
   const el=document.createElement('div');el.className='eco-wrap';
   el.innerHTML=`<div class="eco-inner">⚡ Quota premium du jour atteint — réponse en mode rapide (DeepSeek). <button class="eco-btn" onclick="doRecharge()">Passer à un palier supérieur →</button></div>`;
   const wrap=document.getElementById('msgsWrap')||document.getElementById('chatContent');
+  wrap.appendChild(el);scrollBot();
+}
+
+// Modèle réservé à un palier supérieur (§8) → message + CTA upgrade
+function appendUpgrade(msg) {
+  const wrap=document.getElementById('msgsWrap')||document.getElementById('chatContent');
+  const el=document.createElement('div');el.className='eco-wrap';
+  el.innerHTML=`<div class="eco-inner">🔒 ${esc(msg)} <button class="eco-btn" onclick="doRecharge()">Passer à un palier supérieur →</button></div>`;
   wrap.appendChild(el);scrollBot();
 }
 
