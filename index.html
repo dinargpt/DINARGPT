@@ -1073,6 +1073,65 @@ footer p{font-size:13px;color:var(--muted2)}
 .try-msg.ai.rtl{direction:rtl;text-align:right;font-family:'Cairo','Inter',sans-serif}
 .try-msg.user.rtl{direction:rtl;text-align:right;font-family:'Cairo','Inter',sans-serif}
 
+/* ═══ SKIN SOMBRE — widget démo = miroir exact d'app.html (thème unique) ═══ */
+.try-app{background:#181818;border-color:rgba(255,255,255,.08);box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.try-window-bar{background:#141414;border-color:rgba(255,255,255,.06)}
+.try-url{background:#1f1f1f;border-color:rgba(255,255,255,.08);color:#8e8ea0}
+.try-app-grid{min-height:560px}
+.try-sidebar{background:#171717;border-color:rgba(255,255,255,.06)}
+.try-sidebar-logo{font-family:'Bricolage Grotesque',sans-serif;color:#ececec}
+.try-sidebar-logo span{color:#00C896}
+.try-new-btn{background:#232323;border:1px solid rgba(255,255,255,.1);color:#ececec}
+.try-new-btn:hover{border-color:#00C896}
+.try-sidebar-label{color:#6e6e80}
+.try-hist-item{color:#b4b4c0}
+.try-hist-item:hover{background:#232323}
+.try-chat{background:#212121}
+/* Header miroir .chat-header */
+.try-chat-header{gap:10px;border-color:rgba(255,255,255,.07);min-height:54px;overflow-x:auto}
+.try-hd-logo{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:18px;color:#ececec;flex-shrink:0;letter-spacing:-.3px}
+.try-hd-logo span{color:#00C896}
+.try-pills{display:flex;align-items:center;gap:7px;overflow-x:auto;flex:1;min-width:0}
+.try-pills::-webkit-scrollbar{height:0}
+.try-pill-ai{display:flex;align-items:center;gap:7px;background:transparent;border:1.5px solid transparent;color:#8e8ea0;padding:6px 12px;border-radius:99px;font-family:inherit;font-size:12.5px;font-weight:500;cursor:pointer;transition:.14s;flex-shrink:0;white-space:nowrap}
+.try-pill-ai .tp-logo{width:16px;height:16px;display:flex;align-items:center;justify-content:center;color:var(--pc);flex-shrink:0}
+.try-pill-ai .tp-logo svg{width:100%;height:100%}
+.try-pill-ai:hover{color:#fff}
+.try-demo-pill{margin-left:auto;color:#6e6e80;border-color:rgba(255,255,255,.12);background:transparent;flex-shrink:0}
+/* Corps de chat aéré */
+.try-chat-body{background:#212121;padding:24px;min-height:360px;max-height:480px}
+.try-chat-body.empty{justify-content:center;align-items:center}
+.try-welcome{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px}
+.try-welcome .tw-mark{font-size:30px;color:#00C896;line-height:1}
+.try-welcome .tw-h{font-size:24px;font-weight:600;color:#ececec}
+.try-welcome .tw-s{font-size:15px;color:#8e8ea0}
+.try-chat-body .try-msg{max-width:88%}
+.try-msg.user{background:#2f2f2f;color:#ececec}
+.try-msg.ai{background:transparent;color:#ececec;padding-left:0;padding-right:0;max-width:95%}
+.try-msg.ai strong{color:#00C896}
+.mock-card{background:#1a1a1a;border-color:rgba(255,255,255,.1)}
+.mock-card-label{background:#161616;border-color:rgba(255,255,255,.1);color:#ececec}
+.mock-cta-btn.primary{background:#00C896;color:#04201a}
+.mock-cta-btn.secondary{background:#2f2f2f;color:#ececec;border:1px solid rgba(255,255,255,.12)}
+.mock-cta-btn.tertiary{background:rgba(0,200,150,.1);color:#00C896;border:1px solid rgba(0,200,150,.3)}
+.try-typing{background:transparent;padding-left:0}
+.try-typing-dots span{background:#8e8ea0}
+.try-typing-text{color:#8e8ea0}
+.try-suggest-chip{border-color:rgba(255,255,255,.12);color:#b4b4c0;background:transparent}
+.try-suggest-chip:hover{border-color:#00C896;color:#fff}
+/* Barre extensible miroir input-box */
+.try-input-bar{background:#212121;border-color:rgba(255,255,255,.07);align-items:flex-end}
+.try-input{flex:1;background:#2f2f2f;border:1px solid rgba(255,255,255,.1);color:#ececec;border-radius:14px;padding:12px 16px;font-size:14.5px;line-height:1.5;resize:none;max-height:160px;overflow-y:auto}
+.try-input::placeholder{color:#8e8ea0}
+.try-input:focus{border-color:#00C896;background:#2f2f2f}
+.try-send{background:#00C896;color:#04201a}
+.try-send:hover{background:#00C896;filter:brightness(1.08);transform:scale(1.05)}
+@media(max-width:760px){
+  .try-app-grid{grid-template-columns:1fr}
+  .try-sidebar{display:none}
+  .try-hd-logo{display:none}
+}
+
 /* ═══ THEMES (identical to v5) ═══ */
 .try-theme-gpt{background:#FFFFFF;border-color:#E5E5E5;box-shadow:0 30px 80px rgba(0,0,0,.5)}
 .try-theme-gpt .try-window-bar{background:#F7F7F8;border-color:#E5E5E5}
@@ -1766,24 +1825,16 @@ footer p{font-size:13px;color:var(--muted2)}
       <div style="margin-top:18px"><a href="/demo.html" onclick="if(window.trackDinarGPT)window.trackDinarGPT('fullscreen_demo_clicked',{});" style="display:inline-flex;align-items:center;gap:8px;background:rgba(0,200,150,.08);border:1px solid var(--border-accent);border-radius:100px;padding:10px 22px;font-size:13px;font-weight:600;color:var(--accent);text-decoration:none;transition:all .2s" onmouseover="this.style.background='rgba(0,200,150,.15)';this.style.transform='translateY(-2px)'" onmouseout="this.style.background='rgba(0,200,150,.08)';this.style.transform='translateY(0)'">🚀 Tester en plein écran (expérience complète) →</a></div>
     </div>
 
-    <div class="try-app try-theme-gpt" id="try-app">
+    <div class="try-app" id="try-app">
       <div class="try-window-bar">
         <div class="try-dots"><div class="try-dot r"></div><div class="try-dot y"></div><div class="try-dot g"></div></div>
-        <div class="try-url" id="try-url">app.dinargpt.com / chatgpt</div>
+        <div class="try-url" id="try-url">app.dinargpt.com</div>
       </div>
 
       <div class="try-app-grid">
         <div class="try-sidebar">
           <div class="try-sidebar-logo">Dinar<span>GPT</span></div>
           <button class="try-new-btn" type="button" onclick="newConversation()">＋ Nouvelle discussion</button>
-          <div class="try-sidebar-label">Modèles IA</div>
-          <div class="try-ai-list">
-            <div class="try-ai-item active" data-ai="gpt"><div class="try-ai-icon gpt" id="sb-icon-gpt"></div><div class="try-ai-name">ChatGPT</div></div>
-            <div class="try-ai-item" data-ai="claude"><div class="try-ai-icon claude" id="sb-icon-claude"></div><div class="try-ai-name">Claude</div></div>
-            <div class="try-ai-item" data-ai="gemini"><div class="try-ai-icon gemini" id="sb-icon-gemini"></div><div class="try-ai-name">Gemini</div></div>
-            <div class="try-ai-item" data-ai="ds"><div class="try-ai-icon ds" id="sb-icon-ds"></div><div class="try-ai-name">DeepSeek</div></div>
-            <div class="try-ai-item" data-ai="multi"><div class="try-ai-icon multi" id="sb-icon-multi"></div><div class="try-ai-name">Multi-AI</div><div class="try-ai-badge">PRO</div></div>
-          </div>
           <div class="try-sidebar-label">Historique</div>
           <div class="try-history">
             <div class="try-hist-item" onclick="showTrySoon('Connecte-toi pour voir l\\'historique')"><span class="try-hist-icon">💬</span><span class="try-hist-text">Création SARL Algérie</span></div>
@@ -1793,17 +1844,15 @@ footer p{font-size:13px;color:var(--muted2)}
         </div>
 
         <div class="try-chat">
+          <!-- Header miroir d'app.html : logo + pastilles IA (vrais logos) -->
           <div class="try-chat-header">
-            <div class="try-ai-icon gpt" id="try-current-icon"></div>
-            <div class="try-chat-ai-info">
-              <div class="try-chat-ai-name" id="try-current-name">ChatGPT</div>
-              <div class="try-chat-ai-status">En ligne · Prêt à répondre</div>
-            </div>
+            <div class="try-hd-logo">Dinar<span>GPT</span></div>
+            <div class="try-pills" id="try-pills"></div>
             <div class="try-demo-pill">Démo</div>
           </div>
           <div class="try-chat-body" id="try-chat-body"></div>
           <div class="try-input-bar">
-            <input type="text" class="try-input" id="try-input" placeholder="Tapez votre question (essayez 'CV', 'SARL', 'recette', 'image'...)" maxlength="500"/>
+            <textarea class="try-input" id="try-input" rows="1" placeholder="Écris ton message…" maxlength="500" oninput="tryAutoGrow(this)"></textarea>
             <button class="try-send" id="try-send-btn" type="button" aria-label="Envoyer">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
             </button>
@@ -3379,21 +3428,48 @@ let currentLang = 'fr';
 // ════════════════════════════════════════════════════════════════
 function renderWelcome() {
   const body = document.getElementById('try-chat-body');
-  const welcomeText = WELCOMES[currentLang][currentAI.key];
-  const isAr = currentLang === 'ar';
-  const suggestions = isAr 
-    ? [{e:'💡',t:'كيف أنشئ شركة في الجزائر؟'},{e:'📝',t:'اكتب لي سيرة ذاتية'},{e:'🌐',t:'ترجم: مرحبا'},{e:'🎨',t:'أنشئ صورة'}]
-    : [{e:'💡',t:'Comment créer une SARL en Algérie ?'},{e:'📝',t:'Rédige-moi un CV marketing'},{e:'🌐',t:'Traduis en arabe : Bonjour'},{e:'🎨',t:'Génère une image de logo'}];
-  
-  let chips = suggestions.map(s => `<div class="try-suggest-chip ${isAr?'rtl':''}" data-text="${s.t}">${s.e} ${s.t}</div>`).join('');
-  body.innerHTML = `<div class="try-msg ai ${isAr?'rtl':''}">${welcomeText}</div><div class="try-suggest">${chips}</div>`;
-  body.querySelectorAll('.try-suggest-chip').forEach(chip => {
-    chip.addEventListener('click', function() {
-      document.getElementById('try-input').value = this.getAttribute('data-text');
-      document.getElementById('try-input').focus();
-    });
+  // Accueil épuré centré — miroir d'app.html (identité DinarGPT)
+  body.classList.add('empty');
+  body.innerHTML = `
+    <div class="try-welcome">
+      <div class="tw-mark">✦</div>
+      <div class="tw-h">Bonjour, je suis DinarGPT</div>
+      <div class="tw-s">Ton assistant Multi-IA.</div>
+    </div>`;
+}
+
+// Pastilles IA du header (VRAIS logos depuis l'objet LOGOS)
+const TRY_PILLS = [
+  { key:'gpt',    name:'GPT',      c:'#10A37F' },
+  { key:'claude', name:'Claude',   c:'#C8783C' },
+  { key:'gemini', name:'Gemini',   c:'#4285F4' },
+  { key:'ds',     name:'DeepSeek', c:'#4D6BFE' },
+  { key:'multi',  name:'Multi-AI', c:'#00C896' },
+];
+function tpHexA(hex,a){ const n=parseInt(hex.slice(1),16); return 'rgba('+(n>>16&255)+','+(n>>8&255)+','+(n&255)+','+a+')'; }
+function buildTryPills(){
+  const wrap=document.getElementById('try-pills'); if(!wrap) return;
+  wrap.innerHTML='';
+  TRY_PILLS.forEach(p=>{
+    const el=document.createElement('button');
+    el.type='button'; el.className='try-pill-ai'; el.dataset.ai=p.key;
+    el.style.setProperty('--pc', p.c);
+    el.innerHTML='<span class="tp-logo">'+(LOGOS[p.key]||'')+'</span><span class="tp-name">'+p.name+'</span>';
+    el.addEventListener('click',()=>switchAI(p.key));
+    wrap.appendChild(el);
+  });
+  paintTryPills();
+}
+function paintTryPills(){
+  document.querySelectorAll('.try-pill-ai').forEach(el=>{
+    const on=el.dataset.ai===currentAI.key, c=(el.style.getPropertyValue('--pc')||'#00C896').trim();
+    el.style.borderColor=on?c:'transparent';
+    el.style.background=on?tpHexA(c,.13):'transparent';
+    el.style.color=on?'#fff':'#8e8ea0';
+    el.style.fontWeight=on?'600':'500';
   });
 }
+function tryAutoGrow(el){ el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,160)+'px'; }
 
 // ════════════════════════════════════════════════════════════════
 // SWITCH AI
@@ -3401,24 +3477,12 @@ function renderWelcome() {
 function switchAI(key) {
   const newAI = AI_DATA[key];
   if (!newAI || newAI.key === currentAI.key) return;
-  document.querySelectorAll('.try-ai-item').forEach(item => {
-    item.classList.remove('active');
-    if (item.getAttribute('data-ai') === key) item.classList.add('active');
-  });
-  const app = document.getElementById('try-app');
-  app.classList.add('switching');
-  app.classList.remove('try-theme-gpt','try-theme-claude','try-theme-gemini','try-theme-ds','try-theme-multi');
-  setTimeout(() => app.classList.add('try-theme-' + key), 50);
-  const iconEl = document.getElementById('try-current-icon');
-  iconEl.className = 'try-ai-icon ' + key;
-  iconEl.innerHTML = DINAR_SPARK;   // démo dé-brandé : pastille DinarGPT (§3)
-  document.getElementById('try-current-name').textContent = newAI.name;
-  document.getElementById('try-url').textContent = newAI.url;
   currentAI = newAI;
+  paintTryPills();                                  // pastille active (contour couleur marque)
+  const urlEl = document.getElementById('try-url'); if (urlEl) urlEl.textContent = newAI.url;
   // 🎯 GA4 event
   if (window.trackDinarGPT) window.trackDinarGPT('ai_switched', {'ai_name': newAI.name, 'location': 'home_page'});
   renderWelcome();
-  setTimeout(() => app.classList.remove('switching'), 500);
 }
 
 // ════════════════════════════════════════════════════════════════
@@ -3443,6 +3507,7 @@ function sendMessage() {
   }
   const isAr = currentLang === 'ar';
   const body = document.getElementById('try-chat-body');
+  body.classList.remove('empty');     // bascule en layout conversation (miroir app.html)
   body.innerHTML = '';
   const userMsg = document.createElement('div');
   userMsg.className = 'try-msg user' + (isAr ? ' rtl' : '');
@@ -3454,6 +3519,7 @@ function sendMessage() {
   body.appendChild(typing);
   body.scrollTop = body.scrollHeight;
   input.value = '';
+  tryAutoGrow(input);
   setTimeout(() => {
     typing.remove();
     const responseTpl = RESPONSES[currentLang][currentAI.key];
@@ -3470,8 +3536,8 @@ function sendMessage() {
 function newConversation() {
   currentLang = 'fr';
   renderWelcome();
-  document.getElementById('try-input').value = '';
-  document.getElementById('try-input').focus();
+  const inp = document.getElementById('try-input');
+  inp.value = ''; tryAutoGrow(inp); inp.focus();
 }
 
 // ════════════════════════════════════════════════════════════════
@@ -3721,27 +3787,19 @@ function showTrySoon(msg) {
 // INIT
 // ════════════════════════════════════════════════════════════════
 document.addEventListener('DOMContentLoaded', function() {
-  // ─── Widget démo : pastille DinarGPT neutre (pas de logo tiers, §3) ───
-  document.getElementById('sb-icon-gpt').innerHTML = DINAR_SPARK;
-  document.getElementById('sb-icon-claude').innerHTML = DINAR_SPARK;
-  document.getElementById('sb-icon-gemini').innerHTML = DINAR_SPARK;
-  document.getElementById('sb-icon-ds').innerHTML = DINAR_SPARK;
-  document.getElementById('sb-icon-multi').innerHTML = DINAR_SPARK;
-  document.getElementById('try-current-icon').innerHTML = DINAR_SPARK;
-  
-  // ─── Injecter les SVG dans le modal Multi-AI hero ───
+  // ─── Widget démo : pastilles IA du header avec VRAIS logos ───
+  buildTryPills();
+
+  // ─── Injecter les SVG dans le modal Multi-AI hero (marketing) ───
   document.getElementById('hero-gpt').innerHTML = LOGOS.gpt;
   document.getElementById('hero-claude').innerHTML = LOGOS.claude;
   document.getElementById('hero-gemini').innerHTML = LOGOS.gemini;
   document.getElementById('hero-ds').innerHTML = LOGOS.ds;
-  
+
   renderWelcome();
-  document.querySelectorAll('.try-ai-item').forEach(item => {
-    item.addEventListener('click', function() { switchAI(this.getAttribute('data-ai')); });
-  });
   document.getElementById('try-send-btn').addEventListener('click', sendMessage);
   document.getElementById('try-input').addEventListener('keydown', function(e) {
-    if (e.key === 'Enter') { e.preventDefault(); sendMessage(); }
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }  // Shift+Entrée = nouvelle ligne
   });
   document.addEventListener('keydown', function(e) {
     if (e.key === 'Escape') {
