@@ -2921,12 +2921,17 @@ const LOGOS = {
   multi: `<svg viewBox="0 0 24 24" fill="currentColor" style="width:65%;height:65%"><path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z"/></svg>`
 };
 
+// Pastille DinarGPT NEUTRE pour le WIDGET DÉMO (aucun logo tiers, §3).
+// Les LOGOS ci-dessus restent utilisés par le hero + le pricing (usage
+// marketing référentiel autorisé).
+const DINAR_SPARK = `<svg viewBox="0 0 24 24" fill="#00C896" style="width:60%;height:60%"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>`;
+
 
 // ════════════════════════════════════════════════════════════════
 // AI DATA
 // ════════════════════════════════════════════════════════════════
 const AI_DATA = {
-  gpt:{key:'gpt',name:'ChatGPT',iconLetter:'G',url:'app.dinargpt.com / chatgpt'},
+  gpt:{key:'gpt',name:'GPT',iconLetter:'G',url:'app.dinargpt.com / gpt'},
   claude:{key:'claude',name:'Claude',iconLetter:'C',url:'app.dinargpt.com / claude'},
   gemini:{key:'gemini',name:'Gemini',iconLetter:'G',url:'app.dinargpt.com / gemini'},
   ds:{key:'ds',name:'DeepSeek',iconLetter:'D',url:'app.dinargpt.com / deepseek'},
@@ -2935,17 +2940,17 @@ const AI_DATA = {
 
 const WELCOMES = {
   fr:{
-    gpt:'<strong>Salut ! Je suis ChatGPT.</strong> En quoi puis-je vous aider aujourd\'hui ? 🚀',
-    claude:'<strong>Bonjour ! Je suis Claude, votre assistant IA.</strong> Comment puis-je vous être utile ?',
-    gemini:'<strong>Bonjour ! Je suis Gemini, votre IA Google.</strong> Que puis-je créer pour vous ? ✨',
-    ds:'<strong>Bonjour ! Je suis DeepSeek.</strong> Posez-moi votre question, je suis là pour vous aider. 🔷',
+    gpt:'<strong>Salut ! Je suis DinarGPT, propulsé par GPT.</strong> En quoi puis-je vous aider aujourd\'hui ? 🚀',
+    claude:'<strong>Bonjour ! Je suis DinarGPT, propulsé par Claude.</strong> Comment puis-je vous être utile ?',
+    gemini:'<strong>Bonjour ! Je suis DinarGPT, propulsé par Gemini.</strong> Que puis-je créer pour vous ? ✨',
+    ds:'<strong>Bonjour ! Je suis DinarGPT, propulsé par DeepSeek.</strong> Posez-moi votre question, je suis là pour vous aider. 🔷',
     multi:'<strong>🚀 Mode Multi-AI activé.</strong> Votre question sera envoyée aux <strong>4 IA simultanément</strong> !'
   },
   ar:{
-    gpt:'<strong>مرحباً! أنا ChatGPT.</strong> كيف يمكنني مساعدتك اليوم؟ 🚀',
-    claude:'<strong>مرحباً! أنا Claude، مساعدك الذكي.</strong> كيف يمكنني أن أكون مفيداً لك؟',
-    gemini:'<strong>مرحباً! أنا Gemini، مساعدك من Google.</strong> ماذا يمكنني أن أبدع لك؟ ✨',
-    ds:'<strong>مرحباً! أنا DeepSeek.</strong> اطرح سؤالك، أنا هنا لمساعدتك. 🔷',
+    gpt:'<strong>مرحباً! أنا DinarGPT، مدعوم بـ GPT.</strong> كيف يمكنني مساعدتك اليوم؟ 🚀',
+    claude:'<strong>مرحباً! أنا DinarGPT، مدعوم بـ Claude.</strong> كيف يمكنني أن أكون مفيداً لك؟',
+    gemini:'<strong>مرحباً! أنا DinarGPT، مدعوم بـ Gemini.</strong> ماذا يمكنني أن أبدع لك؟ ✨',
+    ds:'<strong>مرحباً! أنا DinarGPT، مدعوم بـ DeepSeek.</strong> اطرح سؤالك، أنا هنا لمساعدتك. 🔷',
     multi:'<strong>🚀 وضع Multi-AI مفعّل.</strong> سيتم إرسال سؤالك إلى <strong>4 ذكاءات اصطناعية في وقت واحد</strong>!'
   }
 };
@@ -3406,7 +3411,7 @@ function switchAI(key) {
   setTimeout(() => app.classList.add('try-theme-' + key), 50);
   const iconEl = document.getElementById('try-current-icon');
   iconEl.className = 'try-ai-icon ' + key;
-  iconEl.innerHTML = LOGOS[key] || '';
+  iconEl.innerHTML = DINAR_SPARK;   // démo dé-brandé : pastille DinarGPT (§3)
   document.getElementById('try-current-name').textContent = newAI.name;
   document.getElementById('try-url').textContent = newAI.url;
   currentAI = newAI;
@@ -3716,13 +3721,13 @@ function showTrySoon(msg) {
 // INIT
 // ════════════════════════════════════════════════════════════════
 document.addEventListener('DOMContentLoaded', function() {
-  // ─── Injecter les vrais SVG dans la sidebar et le header ───
-  document.getElementById('sb-icon-gpt').innerHTML = LOGOS.gpt;
-  document.getElementById('sb-icon-claude').innerHTML = LOGOS.claude;
-  document.getElementById('sb-icon-gemini').innerHTML = LOGOS.gemini;
-  document.getElementById('sb-icon-ds').innerHTML = LOGOS.ds;
-  document.getElementById('sb-icon-multi').innerHTML = LOGOS.multi;
-  document.getElementById('try-current-icon').innerHTML = LOGOS.gpt;
+  // ─── Widget démo : pastille DinarGPT neutre (pas de logo tiers, §3) ───
+  document.getElementById('sb-icon-gpt').innerHTML = DINAR_SPARK;
+  document.getElementById('sb-icon-claude').innerHTML = DINAR_SPARK;
+  document.getElementById('sb-icon-gemini').innerHTML = DINAR_SPARK;
+  document.getElementById('sb-icon-ds').innerHTML = DINAR_SPARK;
+  document.getElementById('sb-icon-multi').innerHTML = DINAR_SPARK;
+  document.getElementById('try-current-icon').innerHTML = DINAR_SPARK;
   
   // ─── Injecter les SVG dans le modal Multi-AI hero ───
   document.getElementById('hero-gpt').innerHTML = LOGOS.gpt;
