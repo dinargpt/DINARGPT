@@ -1100,7 +1100,7 @@ footer p{font-size:13px;color:var(--muted2)}
 .try-demo-pill{margin-left:auto;color:#6e6e80;border-color:rgba(255,255,255,.12);background:transparent;flex-shrink:0}
 /* Corps de chat aéré */
 .try-chat-body{background:#212121;padding:24px;min-height:360px;max-height:480px}
-.try-chat-body.empty{justify-content:center;align-items:center}
+.try-chat-body.empty{justify-content:center;align-items:stretch}
 .try-welcome{display:flex;flex-direction:column;justify-content:center;text-align:center;gap:8px;max-width:560px;margin:0 auto;padding:0 16px}
 .try-welcome .tw-mark{font-size:30px;color:#00C896;line-height:1}
 .try-welcome .tw-h{font-size:24px;font-weight:600;color:#ececec}
@@ -1127,7 +1127,8 @@ footer p{font-size:13px;color:var(--muted2)}
 .try-send{background:#00C896;color:#04201a}
 .try-send:hover{background:#00C896;filter:brightness(1.08);transform:scale(1.05)}
 @media(max-width:760px){
-  .try-app-grid{grid-template-columns:1fr}
+  .try-app-grid{grid-template-columns:minmax(0,1fr)}
+  .try-chat{min-width:0}
   .try-sidebar{display:none}
   .try-hd-logo{display:none}
 }
