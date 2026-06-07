@@ -148,6 +148,10 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 .warnbar-cta:hover{opacity:.85}
 
 /* Chat */
+.chat-area{flex:1;display:flex;flex-direction:column;min-height:0}
+/* État vide (aucun message) : accueil + barre centrés verticalement (comme ChatGPT) */
+.main.empty .chat-area{justify-content:center}
+.main.empty .chat-scroll{flex:0 0 auto;overflow:hidden}
 .chat-scroll{flex:1;overflow-y:auto;display:flex;flex-direction:column}
 .chat-scroll::-webkit-scrollbar{width:6px}
 .chat-scroll::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
@@ -410,6 +414,7 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
       <button class="warnbar-cta" id="warnCta" onclick="doRecharge()">Recharger →</button>
     </div>
 
+    <div class="chat-area">
     <div class="chat-scroll" id="chatScroll">
       <div id="chatContent"></div>
     </div>
@@ -480,6 +485,7 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
         <div class="input-hint">Propulsé par GPT, Claude, Gemini &amp; DeepSeek · moteur actif : <b id="curModel">—</b> (<span id="curCr">—</span> cr/msg)</div>
         <div class="input-disclaimer">DinarGPT est un service indépendant, non affilié à OpenAI, Anthropic ou Google.</div>
       </div>
+    </div>
     </div>
   </div>
 </div>
@@ -753,6 +759,9 @@ function newChat(){
 // ════════════════════════════════════════════════════════════════
 // WELCOME
 // ════════════════════════════════════════════════════════════════
+// Bascule l'état "vide" (accueil + barre centrés) vs conversation (§1)
+function setEmpty(v){ const m=document.querySelector('.main'); if(m) m.classList.toggle('empty', !!v); }
+
 function showWelcome() {
   document.getElementById('chatContent').innerHTML=`
     <div class="welcome">
@@ -760,6 +769,7 @@ function showWelcome() {
       <div class="wlc-h1">Bonjour, je suis DinarGPT</div>
       <div class="wlc-sub">Ton assistant Multi-IA.</div>
     </div>`;
+  setEmpty(true);
 }
 
 // ════════════════════════════════════════════════════════════════
@@ -773,6 +783,7 @@ async function sendMsg() {
   const ta=document.getElementById('inputTA');
   const text=ta.value.trim();
   if(!text)return;
+  setEmpty(false);                     // §1 : bascule en layout conversation dès le 1er envoi
   ta.value='';autoH(ta);
 
   const isEco=member.messages_restants<=0;
@@ -967,6 +978,7 @@ function appendUpgrade(msg) {
 }
 
 function renderAllMsgs() {
+  setEmpty(false);
   const d=AI[member.ai_choice]||AI.chatgpt;
   document.getElementById('chatContent').innerHTML='<div class="msgs-wrap" id="msgsWrap"></div>';
   msgs.forEach(m=>appendMsg(m.role,m.content,d));
