@@ -9,7 +9,7 @@
 // • Relaie le flux SSE tel quel au navigateur.
 // ════════════════════════════════════════════════════════════════
 
-import { AIMLAPI_BASE, classifyTier, pickModel, isPremiumModel, hasVision, isAllowedModel, limitsForPlan } from '../lib/models.mjs';
+import { AIMLAPI_BASE, classifyTier, pickModel, isPremiumModel, hasVision, isAllowedModel, limitsForPlan, isModelAllowedForPlan, isVisionCapable } from '../lib/models.mjs';
 import { getBearer, getUser } from '../lib/auth.mjs';
 import { checkPremium, incrPremium } from '../lib/quota.mjs';
 import { apiKey, GLOBAL_SYSTEM_PROMPT } from '../lib/aimlapi.mjs';
@@ -53,9 +53,22 @@ export default async function handler(req) {
   );
   const tier = classifyTier({ text: lastText, vision, historyChars });
 
-  let model = (forceModel && isAllowedModel(forceModel))
-    ? forceModel
-    : pickModel({ tier, aiChoice, vision });
+  let model;
+  if (forceModel && isAllowedModel(forceModel)) {
+    // Gating par palier (§8) : modèle non autorisé → 403 propre + CTA upgrade
+    if (!isModelAllowedForPlan(user.plan, forceModel)) {
+      return json(403, { error: 'Ce modèle est réservé à un palier supérieur.', upgrade: true });
+    }
+    model = forceModel;
+  } else {
+    model = pickModel({ tier, aiChoice, vision });
+  }
+
+  // Filet vision : image jointe mais modèle sans vision → route vers le
+  // modèle vision adapté (même marque si possible).
+  if (vision && !isVisionCapable(model)) {
+    model = pickModel({ tier: 'premium', aiChoice, vision: true });
+  }
 
   // — Quota premium / jour —
   let degraded = false;

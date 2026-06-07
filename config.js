@@ -32,6 +32,38 @@ const DINARGPT_CONFIG = {
     deepseek: { label: 'DeepSeek', brand: 'deepseek' },
   },
 
+  // ── CATALOGUE DE MODÈLES — sélecteur 2 niveaux (§4) ───────────
+  // Étiquettes par CAPACITÉ (Avancé / Standard / Éco / Raisonnement),
+  // PAS de n° de version tant que les IDs de variantes ne sont pas
+  // confirmés sur aimlapi.com. Chaque tier pointe vers un ID RÉEL
+  // existant de lib/models.mjs → étiquette honnête (§3) : ce qui est
+  // affiché est exactement ce qui est appelé côté serveur.
+  // ⚠️ Les `id` DOIVENT rester alignés avec lib/models.mjs (MODELS).
+  //    `cr` = crédits INDICATIFS (affichage seul, aucun débit réel).
+  //    `key` = valeur envoyée comme aiChoice (compatible pickModel).
+  MODELS_CATALOG: [
+    { key:'chatgpt', name:'GPT', color:'#10b981', tiers:[
+      { id:'gpt-5-2025-08-07', capLabel:'Avancé', sp:'analyse & rédaction', cr:7, vision:true },
+    ]},
+    { key:'claude', name:'Claude', color:'#d98a5b', tiers:[
+      { id:'claude-opus-4-8', capLabel:'Avancé', sp:'le plus puissant', cr:8, vision:true },
+    ]},
+    { key:'gemini', name:'Gemini', color:'#5b9df0', tiers:[
+      { id:'gemini-2.5-flash', capLabel:'Standard', sp:'rapide & polyvalent', cr:3, vision:true },
+    ]},
+    { key:'deepseek', name:'DeepSeek', color:'#7c83ff', tiers:[
+      { id:'deepseek-chat', capLabel:'Éco', sp:'rapide & économique', cr:1, vision:false },
+      { id:'deepseek-reasoner', capLabel:'Raisonnement', sp:'réflexion approfondie', cr:2, vision:false },
+    ]},
+  ],
+
+  // ── MODÈLES IMAGE (§7) — données seules ; UI dédiée = itération 3 ──
+  IMAGE_MODELS: [
+    { id:'flux/schnell',      label:'Flux Schnell', cr:3 },
+    { id:'flux-pro',          label:'Flux Pro',     cr:8 },
+    { id:'openai/gpt-image-2',label:'GPT Image 2',  cr:10 },
+  ],
+
   // ── PLANS & TARIFS — 3 PALIERS (§4) ───────────────────────────
   // ⚠️ Modifie ici pour changer les prix sur tout le site.
   //    Les quotas (premiumPerDay / imagesPerMonth) doivent rester
