@@ -6,7 +6,7 @@
 <title>DinarGPT</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23cc0000'/%3E%3Ctext y='78' x='18' font-size='80' font-weight='900' fill='white' font-family='Arial'%3ED%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Cairo:wght@400;500;600;700&family=Bricolage+Grotesque:wght@600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11/styles/github-dark.min.css">
@@ -128,30 +128,16 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 .main{flex:1;display:flex;flex-direction:column;height:100vh;overflow:hidden;min-width:0}
 
 /* ── DESKTOP TOPBAR (toujours visible) ── */
-.desk-topbar{
-  display:flex;align-items:center;gap:10px;
-  padding:8px 16px;border-bottom:1px solid var(--border);
-  flex-shrink:0;background:var(--bg);height:50px;
-}
-.desk-toggle{
-  width:36px;height:36px;border-radius:8px;background:none;border:none;
-  color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;
-  transition:background .12s,color .12s;flex-shrink:0;
-}
-.desk-toggle:hover{background:var(--hover);color:var(--white)}
-.desk-ai-label{font-size:14px;font-weight:600;color:var(--white);flex:1;display:flex;align-items:center;gap:8px}
-.desk-new{
-  background:none;border:1px solid var(--border);border-radius:8px;
-  padding:6px 14px;font-size:12px;color:var(--muted);cursor:pointer;
-  font-family:var(--fb);transition:all .12s;
-}
-.desk-new:hover{color:var(--white);border-color:var(--ai-color)}
-
-/* Mobile bar */
-.mob-bar{display:none;padding:10px 14px;border-bottom:1px solid var(--border);align-items:center;gap:10px;flex-shrink:0;background:var(--bg)}
-.mob-btn{width:36px;height:36px;border-radius:8px;background:none;border:none;color:var(--muted);cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center;transition:background .12s,color .12s}
-.mob-btn:hover{background:var(--hover);color:var(--white)}
-.mob-title{font-size:15px;font-weight:600;color:var(--white);flex:1;text-align:center}
+/* ── HEADER UNIQUE (logo + IA + actions) ── */
+.chat-header{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--bg);min-height:52px}
+.hd-toggle{width:36px;height:36px;border-radius:8px;background:none;border:none;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .12s,color .12s;flex-shrink:0}
+.hd-toggle:hover{background:var(--hover);color:var(--white)}
+.logo{font-family:'Bricolage Grotesque',var(--fb);font-weight:700;font-size:20px;color:var(--white);text-decoration:none;letter-spacing:-.3px;flex-shrink:0;display:flex;align-items:center;cursor:pointer}
+.logo .logo-text span{color:#00C896}
+.logo-mark{display:none;color:#00C896;font-size:22px;line-height:1}
+.header-right{display:flex;align-items:center;gap:8px;flex-shrink:0;margin-left:auto}
+.hd-new{background:none;border:1px solid var(--border);border-radius:8px;padding:6px 12px;font-size:12px;color:var(--muted);cursor:pointer;font-family:var(--fb);transition:all .12s;display:flex;align-items:center;gap:5px}
+.hd-new:hover{color:var(--white);border-color:var(--ai-color)}
 
 /* Warning */
 .warnbar{display:none;padding:8px 20px;font-size:13px;align-items:center;gap:10px;flex-shrink:0}
@@ -245,14 +231,14 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 .input-disclaimer{text-align:center;font-size:10.5px;color:var(--muted2);margin-top:3px}
 
 /* ══ ENGINE BAR (sélecteur niveau 1) ══ */
-.engines{display:flex;align-items:center;gap:9px;padding:10px 16px;border-bottom:1px solid var(--border);overflow-x:auto;flex-shrink:0;background:var(--bg)}
+.engines{display:flex;align-items:center;gap:8px;overflow-x:auto;flex:1;min-width:0;background:transparent}
 .engines::-webkit-scrollbar{height:0}
 .eng-tag{font-size:11px;color:var(--muted2);font-weight:600;flex-shrink:0;letter-spacing:.4px}
 .eng{display:flex;align-items:center;gap:8px;background:transparent;color:var(--muted);padding:7px 14px;border-radius:99px;font-family:var(--fb);font-size:13px;font-weight:500;cursor:pointer;transition:.14s;flex-shrink:0;border:1.5px solid transparent}
 .eng .d{width:8px;height:8px;border-radius:50%;flex-shrink:0}
 .eng:hover{color:var(--white)}
 .eng.on{font-weight:600}
-.cmp-btn{display:flex;align-items:center;gap:6px;background:transparent;border:1px solid var(--border);color:var(--muted2);padding:6px 12px;border-radius:99px;font-family:var(--fb);font-size:12.5px;font-weight:500;cursor:not-allowed;opacity:.55;flex-shrink:0;margin-left:auto}
+.cmp-btn{display:flex;align-items:center;gap:6px;background:transparent;border:1px solid var(--border);color:var(--muted2);padding:6px 12px;border-radius:99px;font-family:var(--fb);font-size:12.5px;font-weight:500;cursor:not-allowed;opacity:.55;flex-shrink:0}
 .cmp-btn i{font-size:15px}
 
 /* ══ MODEL DROPDOWN (sélecteur niveau 2) ══ */
@@ -315,13 +301,13 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
   .sb.open{transform:none}
   .sb-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:99;backdrop-filter:blur(3px)}
   .sb-overlay.show{display:block}
-  .mob-bar{display:flex}
-  .desk-topbar{display:none}
+  .chat-header{padding:8px 10px;gap:8px}
+  .cmp-btn .lbl,.hd-new .lbl{display:none}   /* Comparer / Nouveau en icône seule */
   .sug-grid{grid-template-columns:1fr}
   .msgs-wrap{padding:16px 14px 4px}
   .input-wrap{padding:10px 14px 16px}
   /* Sélecteur — éviter le débordement de la tools-row sur petit écran */
-  .engines{padding:8px 12px;gap:7px}
+  .engines{gap:7px}
   .eng{padding:7px 12px}
   .cmp-btn span,.cmp-btn{font-size:12px}
   .tools-row{gap:6px}
@@ -330,6 +316,11 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
   .pickbtn{max-width:130px;padding:7px 9px}
   .pickbtn .pl{font-size:12px}
   .menu{width:220px}
+}
+@media(max-width:560px){
+  /* logo trop serré → icône seule, place aux pastilles scrollables */
+  .logo .logo-text{display:none}
+  .logo-mark{display:inline-block}
 }
 ::-webkit-scrollbar{width:5px;height:5px}
 ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
@@ -398,36 +389,26 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
   <!-- MAIN -->
   <div class="main">
 
-    <!-- Desktop topbar — TOUJOURS VISIBLE, contient le toggle -->
-    <div class="desk-topbar">
-      <button class="desk-toggle" onclick="toggleSb()" title="Sidebar">
+    <!-- Header unique : logo DinarGPT + barre IA (§4.1/§5) + actions -->
+    <header class="chat-header">
+      <button class="hd-toggle" onclick="toggleSb()" title="Menu" aria-label="Menu">
         <svg width="18" height="14" viewBox="0 0 18 14" fill="none"><rect width="18" height="1.5" rx=".75" fill="currentColor"/><rect y="6.25" width="18" height="1.5" rx=".75" fill="currentColor"/><rect y="12.5" width="18" height="1.5" rx=".75" fill="currentColor"/></svg>
       </button>
-      <div class="desk-ai-label">
-        <div id="deskAiLogo" style="width:22px;height:22px;display:flex;align-items:center;justify-content:center"></div>
-        <span id="deskAiName">DinarGPT</span>
+      <a class="logo" onclick="newChat()" title="DinarGPT">
+        <span class="logo-mark"><i class="ti ti-sparkles"></i></span>
+        <span class="logo-text">Dinar<span>GPT</span></span>
+      </a>
+      <div class="engines" id="enginesBar"></div>
+      <div class="header-right">
+        <button class="cmp-btn" disabled title="Comparaison multi-IA — bientôt (Pro / Expert)"><i class="ti ti-columns"></i><span class="lbl">Comparer</span></button>
+        <button class="hd-new" onclick="newChat()" title="Nouvelle conversation"><svg width="15" height="15" viewBox="0 0 17 17" fill="none"><path d="M8.5 1v15M1 8.5h15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="lbl">Nouveau</span></button>
       </div>
-      <button class="desk-new" onclick="newChat()">+ Nouveau</button>
-    </div>
-
-    <!-- Mobile bar -->
-    <div class="mob-bar">
-      <button class="mob-btn" onclick="openSb()">
-        <svg width="18" height="14" viewBox="0 0 18 14" fill="none"><rect width="18" height="1.5" rx=".75" fill="currentColor"/><rect y="6.25" width="18" height="1.5" rx=".75" fill="currentColor"/><rect y="12.5" width="18" height="1.5" rx=".75" fill="currentColor"/></svg>
-      </button>
-      <div class="mob-title" id="mobTitle">DinarGPT</div>
-      <button class="mob-btn" onclick="newChat()">
-        <svg width="17" height="17" viewBox="0 0 17 17" fill="none"><path d="M8.5 1v15M1 8.5h15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-      </button>
-    </div>
+    </header>
 
     <div class="warnbar" id="warnbar">
       <span id="warnTxt"></span>
       <button class="warnbar-cta" id="warnCta" onclick="doRecharge()">Recharger →</button>
     </div>
-
-    <!-- Sélecteur de modèle niveau 1 — barre IA (§4.1) -->
-    <div class="engines" id="enginesBar"><span class="eng-tag">IA</span></div>
 
     <div class="chat-scroll" id="chatScroll">
       <div id="chatContent"></div>
@@ -550,7 +531,7 @@ function hexA(hex,a){ const n=parseInt(hex.slice(1),16); return 'rgba('+(n>>16&2
 // Niveau 1 — barre IA (pilules colorées)
 function buildEngineBar(){
   const bar=document.getElementById('enginesBar');
-  bar.innerHTML='<span class="eng-tag">IA</span>';
+  bar.innerHTML='';
   CATALOG.forEach(b=>{
     const el=document.createElement('button');
     el.className='eng'; el.dataset.key=b.key;
@@ -558,13 +539,8 @@ function buildEngineBar(){
     el.onclick=()=>setBrand(b.key);
     bar.appendChild(el);
   });
-  // Bouton Comparer — visible mais INACTIF cette itération (§6 → itération 2)
-  const cmp=document.createElement('button');
-  cmp.className='cmp-btn'; cmp.disabled=true;
-  cmp.title='Comparaison multi-IA — bientôt (Pro / Expert)';
-  cmp.innerHTML='<i class="ti ti-columns"></i> Comparer';
-  bar.appendChild(cmp);
   paintEngineBar();
+  // Bouton « Comparer » désormais en HTML statique dans .header-right (inactif §6).
 }
 function paintEngineBar(){
   document.querySelectorAll('.eng').forEach(e=>{
@@ -720,11 +696,6 @@ function renderSb() {
   document.getElementById('sbAv').style.background = d.color;
   document.getElementById('sbEmail').textContent = user.email||'';
   document.getElementById('sbPlan').textContent = 'DinarGPT · '+plan.label;
-  document.getElementById('mobTitle').textContent = 'DinarGPT';
-
-  // Desktop topbar
-  document.getElementById('deskAiLogo').innerHTML = d.logo;
-  document.getElementById('deskAiName').textContent = 'DinarGPT';
 
   // Warning bar
   const wb=document.getElementById('warnbar'), wt=document.getElementById('warnTxt');
