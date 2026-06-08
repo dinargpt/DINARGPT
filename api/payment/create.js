@@ -27,6 +27,12 @@ const VALID_PLANS = new Set(['standard', 'pro', 'expert']);
 export default async function handler(req, res) {
   if (req.method !== 'POST') return json(res, 405, { error: 'Méthode non autorisée' });
 
+  // Feature flag : paiements en standby tant que PAYMENTS_ENABLED !== "true".
+  // 403 immédiat → aucune facture SlickPay n'est créée.
+  if (process.env.PAYMENTS_ENABLED !== 'true') {
+    return json(res, 403, { error: 'Paiements désactivés', disabled: true });
+  }
+
   const user = await getUser(getBearer(req));
   if (!user) return json(res, 401, { error: 'Non authentifié' });
 
