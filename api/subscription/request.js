@@ -10,7 +10,7 @@
 
 import { getBearer, getUser } from '../../lib/auth.mjs';
 import { normalizePlan, priceForPlan } from '../../lib/models.mjs';
-import { insertSubscriptionRequest, getMember, upsertMember } from '../../lib/supabaseAdmin.mjs';
+import { insertSubscriptionRequest, getMember, upsertMember, getAuthUser } from '../../lib/supabaseAdmin.mjs';
 
 async function readBody(req) {
   if (req.body && typeof req.body === 'object') return req.body;
@@ -30,11 +30,17 @@ const VALID_PLANS = new Set(['standard', 'pro', 'expert']);
 export default async function handler(req, res) {
   if (req.method !== 'POST') return json(res, 405, { error: 'Méthode non autorisée' });
 
-  const user = await getUser(getBearer(req));
-  if (!user) return json(res, 401, { error: 'Non authentifié' });
-
   let body;
   try { body = await readBody(req); } catch { return json(res, 400, { error: 'JSON invalide' }); }
+
+  // Identité : soit via token Supabase (session), soit via userId+email du
+  // corps VÉRIFIÉS auprès de l'API admin (cas signup confirmation-ON, sans session).
+  let user = await getUser(getBearer(req));
+  if (!user && body.userId && body.email) {
+    const a = await getAuthUser(body.userId);
+    if (a && a.email && a.email.toLowerCase() === String(body.email).toLowerCase()) user = a;
+  }
+  if (!user) return json(res, 401, { error: 'Non authentifié' });
 
   const plan = normalizePlan(body.plan);
   if (!VALID_PLANS.has(plan)) {
