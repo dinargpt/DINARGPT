@@ -182,7 +182,8 @@ async function submitAuth(){
         if(!window.emailjs){ showErr('❌ Service email indisponible. Réessaie.'); return; }
         try { await sendManualEmails({ email, plan }); }
         catch(e){ showErr('❌ Compte créé, mais l\'email n\'a pas pu partir : '+(e?.text||e?.message||'')); return; }
-        showOk('📧 Compte créé ! Vérifie ta boîte mail (confirmation + bienvenue). Notre équipe te contactera pour activer ton abonnement.');
+        showOk('✅ Merci ! Ton inscription est bien reçue. Nous allons te contacter le plus rapidement possible.');
+        setTimeout(()=>{ location.href = 'index.html'; }, 2500);
         return;
       }
     } else {
@@ -225,8 +226,9 @@ async function startPayment(){
     await sendManualEmails({ email: user.email, plan });
     // 3. Enregistrement de la demande côté serveur (service_role) — best effort
     await saveSubscriptionRequest(session.access_token, { plan, user_name: params.user_name });
-    // 4. Redirection vers la page de confirmation
-    location.href = 'subscription-pending.html';
+    // 4. Remerciement + retour accueil (SlickPay off — pas de page paiement)
+    showOk('✅ Merci ! Ta demande est bien reçue. Nous allons te contacter le plus rapidement possible.');
+    setTimeout(()=>{ location.href = 'index.html'; }, 2500);
   } catch(e){
     showErr('❌ '+(e?.text || e?.message || 'Envoi impossible. Réessaie.'));
     btn.disabled=false; btn.innerHTML=orig;
