@@ -2656,8 +2656,9 @@ function toggleFAQ(el){
 
 // ── WAITLIST ──
 function openWaitlist(e){
-  if(e) e.preventDefault();
-  document.getElementById('wl-overlay').classList.add('open');
+  if(e && e.preventDefault) e.preventDefault();
+  // Promo → tunnel d'inscription réel (création compte + EmailJS), comme les boutons Tarifs.
+  window.location.href = 'subscribe.html';
 }
 function closeWaitlist(){
   document.getElementById('wl-overlay').classList.remove('open');
