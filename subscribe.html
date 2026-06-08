@@ -117,6 +117,20 @@ const EMAILJS = {
 };
 if (window.emailjs) emailjs.init({ publicKey: EMAILJS.publicKey });
 
+// Envoie les 2 emails EmailJS (notif équipe + bienvenue) à partir de l'email + plan.
+async function sendManualEmails({ email, plan }){
+  const p = DINARGPT_CONFIG.plans[plan] || {};
+  const params = {
+    user_name:   email ? email.split('@')[0] : 'Client',
+    user_email:  email,
+    plan:        p.label || plan,
+    amount:      p.price || 0,
+    signup_date: new Date().toLocaleString('fr-FR'),
+  };
+  await emailjs.send(EMAILJS.service, EMAILJS.tplNotify, params);   // → contact@dinargpt.com
+  await emailjs.send(EMAILJS.service, EMAILJS.tplWelcome, params);  // → client
+}
+
 // ── Palier choisi (?plan=) ──
 const VALID = ['standard','pro','expert'];
 let plan = (new URLSearchParams(location.search).get('plan') || 'pro').toLowerCase();
@@ -163,8 +177,12 @@ async function submitAuth(){
       const { data, error } = await SB.auth.signUp({ email, password: pw });
       if(error){ showErr('❌ '+error.message); return; }
       if(!data.session){
-        // Confirmation email activée → pas de session immédiate
-        showOk('📧 Compte créé. Confirme ton email puis reviens sur cette page pour payer.');
+        // Confirmation email activée → pas de session immédiate, mais on déclenche
+        // quand même les emails EmailJS (sinon ils ne partiraient jamais).
+        if(!window.emailjs){ showErr('❌ Service email indisponible. Réessaie.'); return; }
+        try { await sendManualEmails({ email, plan }); }
+        catch(e){ showErr('❌ Compte créé, mais l\'email n\'a pas pu partir : '+(e?.text||e?.message||'')); return; }
+        showOk('📧 Compte créé ! Vérifie ta boîte mail (confirmation + bienvenue). Notre équipe te contactera pour activer ton abonnement.');
         return;
       }
     } else {
@@ -203,10 +221,8 @@ async function startPayment(){
 
     if(!window.emailjs){ showErr('❌ Service email indisponible. Réessaie.'); btn.disabled=false; btn.innerHTML=orig; return; }
 
-    // 1. Email de notification à l'équipe (contact@dinargpt.com)
-    await emailjs.send(EMAILJS.service, EMAILJS.tplNotify, params);
-    // 2. Email de bienvenue à l'utilisateur
-    await emailjs.send(EMAILJS.service, EMAILJS.tplWelcome, params);
+    // 1+2. Emails EmailJS (notif équipe + bienvenue)
+    await sendManualEmails({ email: user.email, plan });
     // 3. Enregistrement de la demande côté serveur (service_role) — best effort
     await saveSubscriptionRequest(session.access_token, { plan, user_name: params.user_name });
     // 4. Redirection vers la page de confirmation
