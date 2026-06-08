@@ -182,6 +182,16 @@ async function submitAuth(){
         if(!window.emailjs){ showErr('❌ Service email indisponible. Réessaie.'); return; }
         try { await sendManualEmails({ email, plan }); }
         catch(e){ showErr('❌ Compte créé, mais l\'email n\'a pas pu partir : '+(e?.text||e?.message||'')); return; }
+        // Enregistre la demande pour l'admin (sans session : userId+email vérifiés serveur). Best effort.
+        if (data.user) {
+          try {
+            await fetch('/api/subscription/request', {
+              method:'POST',
+              headers:{ 'Content-Type':'application/json' },
+              body: JSON.stringify({ userId: data.user.id, email: data.user.email, plan })
+            });
+          } catch(_){}
+        }
         showOk('✅ Merci ! Ton inscription est bien reçue. Nous allons te contacter le plus rapidement possible.');
         setTimeout(()=>{ location.href = 'index.html'; }, 2500);
         return;
