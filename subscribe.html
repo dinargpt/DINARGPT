@@ -230,6 +230,27 @@ async function startPayment(){
       signup_date: new Date().toLocaleString('fr-FR'),
     };
 
+    // ── Tunnel SlickPay si activé côté serveur (PAYMENTS_ENABLED) ──
+    // 403 (désactivé) ou erreur réseau → on retombe sur le flux EmailJS ci-dessous (inchangé).
+    try {
+      btn.innerHTML = '<span class="spinner"></span>Redirection vers le paiement...';
+      const res = await fetch('/api/payment/create', {
+        method:'POST',
+        headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+session.access_token },
+        body: JSON.stringify({ plan })
+      });
+      if (res.ok) {
+        const out = await res.json().catch(()=>({}));
+        if (out.checkout_url) { location.href = out.checkout_url; return; }   // → page de paiement SlickPay
+      } else if (res.status !== 403) {
+        let msg = 'Création du paiement impossible.';
+        try { const e = await res.json(); if (e && e.error) msg = e.error; } catch(_){}
+        showErr('❌ '+msg); btn.disabled=false; btn.innerHTML=orig; return;
+      }
+      // res.status === 403 → paiements en standby → flux EmailJS ci-dessous
+    } catch(_){ /* réseau indisponible → flux EmailJS */ }
+    btn.innerHTML = '<span class="spinner"></span>Envoi de ta demande...';
+
     if(!window.emailjs){ showErr('❌ Service email indisponible. Réessaie.'); btn.disabled=false; btn.innerHTML=orig; return; }
 
     // 1+2. Emails EmailJS (notif équipe + bienvenue)
