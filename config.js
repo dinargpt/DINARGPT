@@ -32,28 +32,32 @@ const DINARGPT_CONFIG = {
     deepseek: { label: 'DeepSeek', brand: 'deepseek' },
   },
 
-  // ── CATALOGUE DE MODÈLES — sélecteur 2 niveaux (§4) ───────────
-  // Étiquettes par CAPACITÉ (Avancé / Standard / Éco / Raisonnement),
-  // PAS de n° de version tant que les IDs de variantes ne sont pas
-  // confirmés sur aimlapi.com. Chaque tier pointe vers un ID RÉEL
-  // existant de lib/models.mjs → étiquette honnête (§3) : ce qui est
-  // affiché est exactement ce qui est appelé côté serveur.
-  // ⚠️ Les `id` DOIVENT rester alignés avec lib/models.mjs (MODELS).
+  // ── CATALOGUE DE MODÈLES — sélecteur 2 niveaux (§4.2) ─────────
+  // Variantes VERSIONNÉES (étiquette = vrai modèle appelé, honnêteté §3).
+  // ⚠️ Les `id` DOIVENT rester alignés avec lib/models.mjs (PLAN_MODELS /
+  //    VISION_CAPABLE / whitelist). À confirmer sur la Model Database
+  //    AI/ML API si un ID est refusé (un mauvais ID échoue proprement,
+  //    il ne route jamais vers un autre modèle).
   //    `cr` = crédits INDICATIFS (affichage seul, aucun débit réel).
   //    `key` = valeur envoyée comme aiChoice (compatible pickModel).
   MODELS_CATALOG: [
     { key:'chatgpt', name:'GPT', color:'#10b981', tiers:[
-      { id:'gpt-5-2025-08-07', capLabel:'Avancé', sp:'analyse & rédaction', cr:7, vision:true },
+      { id:'openai/gpt-5-2',                 capLabel:'5.2',     sp:'avancé',          cr:7, vision:true },
+      { id:'openai/gpt-5-1',                 capLabel:'5.1',     sp:'équilibré',       cr:4, vision:true },
+      { id:'openai/gpt-5-mini-2025-08-07',   capLabel:'5 mini',  sp:'rapide & éco',    cr:2, vision:true },
     ]},
     { key:'claude', name:'Claude', color:'#d98a5b', tiers:[
-      { id:'claude-opus-4-8', capLabel:'Avancé', sp:'le plus puissant', cr:8, vision:true },
+      { id:'claude-opus-4-8',                     capLabel:'Opus 4.8',   sp:'le plus puissant', cr:8, vision:true },
+      { id:'anthropic/claude-sonnet-4-6-20260218',capLabel:'Sonnet 4.6', sp:'équilibré',        cr:4, vision:true },
+      { id:'claude-haiku-4-5',                    capLabel:'Haiku 4.5',  sp:'rapide & éco',     cr:2, vision:true },
     ]},
     { key:'gemini', name:'Gemini', color:'#5b9df0', tiers:[
-      { id:'gemini-2.5-flash', capLabel:'Standard', sp:'rapide & polyvalent', cr:3, vision:true },
+      { id:'google/gemini-3-1-pro-preview',  capLabel:'3 Pro',   sp:'avancé',       cr:5, vision:true },
+      { id:'google/gemini-3-5-flash',        capLabel:'3 Flash', sp:'rapide & éco', cr:2, vision:true },
     ]},
     { key:'deepseek', name:'DeepSeek', color:'#7c83ff', tiers:[
-      { id:'deepseek-chat', capLabel:'Éco', sp:'rapide & économique', cr:1, vision:false },
-      { id:'deepseek-reasoner', capLabel:'Raisonnement', sp:'réflexion approfondie', cr:2, vision:false },
+      { id:'deepseek/deepseek-non-thinking-v3.2-exp', capLabel:'V3.2', sp:'rapide & éco',         cr:1, vision:false },
+      { id:'deepseek-reasoner',                       capLabel:'R1',   sp:'raisonnement',         cr:2, vision:false },
     ]},
   ],
 
