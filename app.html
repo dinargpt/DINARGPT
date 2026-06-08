@@ -891,10 +891,16 @@ async function callAI(userText) {
 
     // Détecter le type de contenu et ajouter boutons
     const actDiv=document.createElement('div');actDiv.className='ai-actions';
-    const dlBtns = detectContentType(reply);
-    const excelBtn = wantsExcel(userText) ? '<button class="ai-dl-excel" onclick="generateExcelCard(this)">📊 Excel</button>' : '';
-    actDiv.dataset.prompt = userText;   // mémorise la demande pour /api/excel
-    actDiv.innerHTML='<button class="ai-copy" onclick="copyTxt(this)">📋 Copier</button>' + excelBtn + dlBtns;
+    // Boutons de génération de fichier — affichés UNIQUEMENT si l'utilisateur
+    // a demandé ce type de fichier (sinon pas de bouton). Chaque clic → moteur
+    // haute qualité (spec JSON → renderer) → carte fichier.
+    let acts = '<button class="ai-copy" onclick="copyTxt(this)">📋 Copier</button>';
+    if (wantsExcel(userText)) acts += '<button class="ai-dl-excel" onclick="generateExcelCard(this)">📊 Excel</button>';
+    if (wantsWord(userText))  acts += '<button class="ai-dl-word" onclick="generateWordCard(this)">📄 Word</button>';
+    if (wantsPpt(userText))   acts += '<button class="ai-dl-ppt" onclick="generatePptCard(this)">🎨 PowerPoint</button>';
+    if (wantsPdf(userText))   acts += '<button class="ai-dl-pdf" onclick="generatePdfCard(this)">📑 PDF</button>';
+    actDiv.dataset.prompt = userText;   // mémorise la demande pour /api/excel & /api/docgen
+    actDiv.innerHTML = acts;
     body.appendChild(actDiv);
     // Attacher les événements download
     attachDownloadEvents(actDiv, reply);
@@ -1081,24 +1087,30 @@ function detectContentType(text) {
   return btns;
 }
 
-// Intention « fichier Excel » détectée dans la DEMANDE de l'utilisateur
-// → on n'affiche le bouton Excel que dans ce cas (pas à chaque réponse).
-function wantsExcel(t){
-  return /\b(excel|xlsx|tableur|classeur|feuille de calcul|spreadsheet)\b/i.test(String(t || ''));
-}
+// Intentions de fichier détectées dans la DEMANDE de l'utilisateur
+// → on n'affiche un bouton de génération que si le type est demandé.
+function wantsExcel(t){ return /\b(excel|xlsx|tableur|classeur|feuille de calcul|spreadsheet)\b/i.test(String(t || '')); }
+function wantsWord(t){  return /\b(word|docx|document|lettre|courrier|contrat|attestation|devis|rapport|cv|curriculum)\b/i.test(String(t || '')); }
+function wantsPpt(t){   return /\b(powerpoint|pptx|présentation|presentation|slides?|diapo\w*|pitch)\b/i.test(String(t || '')); }
+function wantsPdf(t){   return /\b(pdf)\b/i.test(String(t || '')); }
 
-// Clic « Excel » → /api/excel (spec JSON → ExcelJS) → carte fichier dans le chat.
-async function generateExcelCard(btn){
+// Génération de fichier (Excel/Word/PPT/PDF) → endpoint serveur → carte fichier dans le chat.
+function generateExcelCard(btn){ return generateFileFrom(btn, '/api/excel',  {},               'XLSX'); }
+function generateWordCard(btn){  return generateFileFrom(btn, '/api/docgen', { format:'word' }, 'DOCX'); }
+function generatePptCard(btn){   return generateFileFrom(btn, '/api/docgen', { format:'ppt' },  'PPTX'); }
+function generatePdfCard(btn){    return generateFileFrom(btn, '/api/docgen', { format:'pdf' },  'PDF'); }
+
+async function generateFileFrom(btn, endpoint, extra, iconLabel){
   const body = btn.closest('.ai-body');
   const content = body?.querySelector('.ai-text')?.innerText || '';
   const prompt = btn.closest('.ai-actions')?.dataset.prompt || '';
   const orig = btn.textContent;
   btn.disabled = true; btn.textContent = '⏳ Génération...';
   try {
-    const res = await fetch('/api/excel', {
+    const res = await fetch(endpoint, {
       method: 'POST',
       headers: await authHeaders(),
-      body: JSON.stringify({ prompt, content })
+      body: JSON.stringify({ prompt, content, ...extra })
     });
     if (!res.ok) {
       let msg = 'Erreur de génération.', up = false;
@@ -1109,7 +1121,7 @@ async function generateExcelCard(btn){
       return;
     }
     const result = await res.json();
-    body.appendChild(renderFileCard(result));
+    body.appendChild(renderFileCard(result, iconLabel));
     scrollBot();
     btn.textContent = '✅ Généré'; setTimeout(() => { btn.textContent = orig; btn.disabled = false; }, 1800);
   } catch(e) {
@@ -1131,15 +1143,18 @@ function downloadGeneratedFile({ file_base64, file_name, mime_type }){
   URL.revokeObjectURL(url);
 }
 
-function renderFileCard(result){
+function renderFileCard(result, iconLabel){
   const sizeKb = Math.max(1, Math.round((result.file_base64.length * 3 / 4) / 1024));
+  const ext = String(result.file_name || '').split('.').pop().toUpperCase();
+  const label = iconLabel || ext || 'FICHIER';
+  const typeName = { XLSX:'Feuille Excel', DOCX:'Document Word', PPTX:'Présentation', PDF:'Document PDF' }[label] || 'Fichier';
   const el = document.createElement('div');
   el.className = 'dg-file-card';
   el.innerHTML =
-    '<div class="dg-file-icon">XLSX</div>' +
+    '<div class="dg-file-icon">' + label + '</div>' +
     '<div class="dg-file-meta">' +
-      '<div class="dg-file-name">' + esc(result.file_name || 'dinargpt.xlsx') + '</div>' +
-      '<div class="dg-file-size">' + sizeKb + ' Ko · Feuille Excel</div>' +
+      '<div class="dg-file-name">' + esc(result.file_name || 'dinargpt') + '</div>' +
+      '<div class="dg-file-size">' + sizeKb + ' Ko · ' + typeName + '</div>' +
     '</div>' +
     '<button class="dg-file-dl">Télécharger</button>';
   el.querySelector('.dg-file-dl').addEventListener('click', () => downloadGeneratedFile(result));
