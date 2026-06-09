@@ -306,6 +306,163 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 .att-prev-remove{background:none;border:none;cursor:pointer;color:var(--muted);font-size:14px;padding:4px;border-radius:4px;transition:color .12s}
 .att-prev-remove:hover{color:var(--red)}
 
+/* ══ ARTIFACT PANEL (RIGHT SIDEBAR) ══ */
+.artifact-panel {
+  width:0;min-width:0;background:var(--sidebar);
+  display:flex;flex-direction:column;height:100vh;
+  transition:width .25s,min-width .25s;overflow:hidden;
+  flex-shrink:0;position:relative;z-index:15;
+  border-left:1px solid var(--border);
+}
+.artifact-panel.open {
+  width:400px;min-width:400px;
+}
+.artifact-panel.hidden {
+  width:0;min-width:0;
+}
+
+.artifact-header {
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 14px;border-bottom:1px solid var(--border);flex-shrink:0;
+  background:var(--bg);
+}
+.artifact-title {
+  font-size:14px;font-weight:600;color:var(--white);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.artifact-close {
+  width:28px;height:28px;border-radius:6px;background:none;border:none;
+  color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:background .12s,color .12s;flex-shrink:0;font-size:16px;
+}
+.artifact-close:hover {
+  background:var(--hover);color:var(--white);
+}
+
+.artifact-tabs {
+  display:flex;gap:1px;padding:0 8px;border-bottom:1px solid var(--border);background:var(--bg);flex-shrink:0;
+}
+.artifact-tab {
+  flex:1;background:none;border:none;padding:10px 0;color:var(--muted2);
+  font-size:12px;font-weight:500;cursor:pointer;transition:color .12s;border-bottom:2px solid transparent;
+  font-family:var(--fb);text-align:center;
+}
+.artifact-tab:hover {
+  color:var(--white);
+}
+.artifact-tab.active {
+  color:var(--ai-color);border-bottom-color:var(--ai-color);
+}
+
+.artifact-content {
+  flex:1;overflow-y:auto;display:none;
+  background:var(--sidebar);
+}
+.artifact-content.active {
+  display:flex;flex-direction:column;
+}
+.artifact-content::-webkit-scrollbar {
+  width:4px;
+}
+.artifact-content::-webkit-scrollbar-thumb {
+  background:var(--border);border-radius:2px;
+}
+
+/* Aperçu tab */
+.artifact-preview {
+  flex:1;display:flex;flex-direction:column;position:relative;background:var(--bg);
+  border-radius:8px;margin:12px;overflow:hidden;
+}
+.artifact-preview-empty {
+  flex:1;display:flex;align-items:center;justify-content:center;
+  color:var(--muted);font-size:13px;text-align:center;padding:20px;
+}
+.artifact-iframe {
+  width:100%;height:100%;border:none;background:#fff;
+}
+
+/* Code tab */
+.artifact-code-wrap {
+  flex:1;overflow-y:auto;display:flex;flex-direction:column;padding:12px;
+}
+.artifact-code-header {
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 8px 8px;margin-bottom:8px;border-bottom:1px solid var(--border);
+}
+.artifact-code-lang {
+  font-size:11px;color:var(--muted2);font-weight:600;text-transform:uppercase;letter-spacing:.5px;
+}
+.artifact-copy-btn {
+  background:none;border:1px solid var(--border);border-radius:6px;padding:4px 10px;
+  font-size:11px;color:var(--muted);cursor:pointer;font-family:var(--fb);
+  transition:all .12s;font-weight:500;
+}
+.artifact-copy-btn:hover {
+  background:var(--hover);color:var(--white);border-color:var(--ai-color);
+}
+.artifact-code-block {
+  background:#1a1a2e;border:1px solid var(--border);border-radius:8px;
+  overflow-x:auto;flex:1;
+}
+.artifact-code-block code {
+  display:block;padding:12px;font-family:'JetBrains Mono','Fira Code',monospace;
+  font-size:12px;line-height:1.6;color:#e2e8f0;white-space:pre;
+}
+
+/* Fichiers tab */
+.artifact-files-list {
+  flex:1;overflow-y:auto;padding:12px;
+}
+.artifact-file-item {
+  display:flex;align-items:center;gap:10px;padding:10px;
+  background:var(--input-bg);border:1px solid var(--border);
+  border-radius:8px;margin-bottom:8px;cursor:pointer;
+  transition:border-color .12s,background .12s;
+}
+.artifact-file-item:hover {
+  background:var(--hover);border-color:var(--ai-color);
+}
+.artifact-file-icon {
+  width:32px;height:32px;border-radius:6px;background:rgba(16,163,127,.15);
+  color:#10a37f;display:flex;align-items:center;justify-content:center;
+  font-weight:600;font-size:11px;flex-shrink:0;
+}
+.artifact-file-info {
+  flex:1;min-width:0;
+}
+.artifact-file-name {
+  font-size:12px;font-weight:600;color:var(--white);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.artifact-file-size {
+  font-size:10px;color:var(--muted);margin-top:2px;
+}
+.artifact-dl-btn {
+  background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer;
+  padding:4px;border-radius:4px;transition:color .12s;flex-shrink:0;
+}
+.artifact-dl-btn:hover {
+  color:var(--ai-color);
+}
+
+/* Responsive */
+@media(max-width:1024px) {
+  .artifact-panel.open {
+    width:350px;min-width:350px;
+  }
+}
+@media(max-width:768px) {
+  .artifact-panel {
+    position:fixed;right:0;top:0;bottom:0;
+    z-index:100;transform:translateX(100%);transition:transform .25s;
+    width:100%;min-width:100%;box-shadow:-4px 0 20px rgba(0,0,0,.5);
+  }
+  .artifact-panel.open {
+    transform:translateX(0);width:100%;min-width:100%;
+  }
+  .artifact-panel.hidden {
+    transform:translateX(100%);width:100%;min-width:100%;
+  }
+}
+
 /* MOBILE */
 @media(max-width:768px){
   .layout{position:relative}
@@ -494,6 +651,45 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
         <div class="input-disclaimer">DinarGPT est un service indépendant, non affilié à OpenAI, Anthropic ou Google.</div>
       </div>
     </div>
+    </div>
+  </div>
+
+  <!-- ARTIFACT PANEL (right sidebar) -->
+  <div class="artifact-panel hidden" id="artifactPanel">
+    <div class="artifact-header">
+      <span class="artifact-title" id="artifactTitle">Artifact</span>
+      <button class="artifact-close" onclick="closeArtifactPanel()" title="Fermer">✕</button>
+    </div>
+
+    <div class="artifact-tabs">
+      <button class="artifact-tab active" onclick="switchArtifactTab('preview')" data-tab="preview">Aperçu</button>
+      <button class="artifact-tab" onclick="switchArtifactTab('code')" data-tab="code">Code</button>
+      <button class="artifact-tab" onclick="switchArtifactTab('files')" data-tab="files">Fichiers</button>
+    </div>
+
+    <!-- Preview Tab -->
+    <div class="artifact-content active" id="artifactPreview">
+      <div class="artifact-preview" id="artifactPreviewContainer">
+        <div class="artifact-preview-empty">Aucun artifact à afficher</div>
+      </div>
+    </div>
+
+    <!-- Code Tab -->
+    <div class="artifact-content" id="artifactCodeTab">
+      <div class="artifact-code-wrap">
+        <div class="artifact-code-header">
+          <span class="artifact-code-lang" id="artifactCodeLang">HTML</span>
+          <button class="artifact-copy-btn" onclick="copyArtifactCode()">Copier le code</button>
+        </div>
+        <div class="artifact-code-block">
+          <code id="artifactCodeContent"></code>
+        </div>
+      </div>
+    </div>
+
+    <!-- Files Tab -->
+    <div class="artifact-content" id="artifactFilesTab">
+      <div class="artifact-files-list" id="artifactFilesList"></div>
     </div>
   </div>
 </div>
@@ -887,6 +1083,13 @@ async function callAI(userText) {
           }catch(e){}
         }
       }
+    }
+
+    // Détecter les artifacts (HTML, SVG, React, etc.)
+    const detectedArtifact = detectArtifact(reply);
+    if (detectedArtifact) {
+      const artifact = createArtifact(detectedArtifact, `${detectedArtifact.type.toUpperCase()} Artifact - ${new Date().toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'})}`);
+      openArtifactPanel(artifact);
     }
 
     // Détecter le type de contenu et ajouter boutons
@@ -1381,6 +1584,233 @@ function buildApiMessages(msgs) {
   }
 
   return apiMsgs;
+}
+
+// ════════════════════════════════════════════════════════════════
+// ARTIFACTS SYSTEM
+// ════════════════════════════════════════════════════════════════
+
+let currentArtifact = null; // { id, type, content, title, files, createdAt }
+
+// Détecte si un contenu contient un artifact
+function detectArtifact(text) {
+  const lower = text.toLowerCase();
+
+  // HTML complet (<!DOCTYPE ou <html ou <body)
+  if (/<(!doctype|html|body)/i.test(text)) {
+    return { type: 'html', content: text };
+  }
+
+  // SVG
+  if (/<svg[\s>]/i.test(text)) {
+    return { type: 'svg', content: text };
+  }
+
+  // HTML dans bloc ```html
+  const htmlMatch = text.match(/```html\n([\s\S]*?)```/i);
+  if (htmlMatch) {
+    return { type: 'html', content: htmlMatch[1].trim() };
+  }
+
+  // SVG dans bloc ```svg ou ```
+  const svgMatch = text.match(/```(?:svg)?\n([\s\S]*?<svg[\s\S]*?<\/svg>[\s\S]*?)```/i);
+  if (svgMatch) {
+    return { type: 'svg', content: svgMatch[1].trim() };
+  }
+
+  // React simple
+  if (/```(?:jsx?|typescript|tsx)\n([\s\S]*?<[\w>]+[\s\S]*?)```/i.test(text) && /\breturn\s*\(|export\s+(?:default\s+)?function|const\s+\w+\s*=\s*\(\)\s*=>/i.test(text)) {
+    return { type: 'react', content: text };
+  }
+
+  return null;
+}
+
+// Extrait les fichiers d'un artifact
+function extractFiles(artifact) {
+  const files = [];
+
+  if (artifact.type === 'html') {
+    files.push({ name: 'index.html', type: 'html', content: artifact.content });
+
+    // Chercher CSS inline
+    const styleMatch = artifact.content.match(/<style[^>]*>([\s\S]*?)<\/style>/i);
+    if (styleMatch) {
+      files.push({ name: 'style.css', type: 'css', content: styleMatch[1].trim() });
+    }
+
+    // Chercher JS inline
+    const scriptMatch = artifact.content.match(/<script[^>]*>([\s\S]*?)<\/script>/i);
+    if (scriptMatch) {
+      files.push({ name: 'script.js', type: 'javascript', content: scriptMatch[1].trim() });
+    }
+  } else if (artifact.type === 'svg') {
+    files.push({ name: 'image.svg', type: 'svg', content: artifact.content });
+  } else if (artifact.type === 'react') {
+    files.push({ name: 'component.jsx', type: 'jsx', content: artifact.content });
+  }
+
+  return files;
+}
+
+// Crée un artifact à partir d'un contenu détecté
+function createArtifact(detected, title = null) {
+  const id = 'artifact_' + Date.now();
+  const files = extractFiles(detected);
+
+  const artifact = {
+    id,
+    type: detected.type,
+    content: detected.content,
+    title: title || `${detected.type.toUpperCase()} Artifact`,
+    files,
+    createdAt: new Date()
+  };
+
+  return artifact;
+}
+
+// Ouvre le panneau d'artifact
+function openArtifactPanel(artifact) {
+  currentArtifact = artifact;
+
+  // Mettre à jour le titre
+  document.getElementById('artifactTitle').textContent = artifact.title;
+
+  // Remplir l'onglet code
+  document.getElementById('artifactCodeLang').textContent = artifact.type.toUpperCase();
+  const codeEl = document.getElementById('artifactCodeContent');
+  codeEl.textContent = artifact.content;
+  if (window.hljs) {
+    try { hljs.highlightElement(codeEl); } catch(e) {}
+  }
+
+  // Remplir l'onglet fichiers
+  const filesList = document.getElementById('artifactFilesList');
+  filesList.innerHTML = '';
+  artifact.files.forEach((f, idx) => {
+    const item = document.createElement('div');
+    item.className = 'artifact-file-item';
+    const iconMap = { html: 'HTML', css: 'CSS', javascript: 'JS', svg: 'SVG', jsx: 'JSX' };
+    const icon = iconMap[f.type] || 'FILE';
+    const sizeKb = Math.max(1, Math.round(f.content.length / 1024));
+    item.innerHTML = `
+      <div class="artifact-file-icon">${icon}</div>
+      <div class="artifact-file-info">
+        <div class="artifact-file-name">${esc(f.name)}</div>
+        <div class="artifact-file-size">${sizeKb} Ko</div>
+      </div>
+      <button class="artifact-dl-btn" title="Télécharger">
+        <i class="ti ti-download"></i>
+      </button>
+    `;
+    // Event listener pour éviter JSON.stringify
+    item.querySelector('.artifact-dl-btn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      downloadArtifactFile(f);
+    });
+    filesList.appendChild(item);
+  });
+
+  // Afficher l'aperçu
+  const previewContainer = document.getElementById('artifactPreviewContainer');
+  previewContainer.innerHTML = '';
+
+  if (artifact.type === 'html' || artifact.type === 'svg') {
+    const iframe = document.createElement('iframe');
+    iframe.className = 'artifact-iframe';
+    iframe.sandbox.add('allow-scripts', 'allow-styles', 'allow-same-origin');
+
+    // Créer un blob URL sécurisé
+    const blob = new Blob([artifact.content], { type: artifact.type === 'html' ? 'text/html' : 'image/svg+xml' });
+    const blobUrl = URL.createObjectURL(blob);
+    iframe.src = blobUrl;
+
+    previewContainer.appendChild(iframe);
+  } else if (artifact.type === 'react') {
+    const preview = document.createElement('div');
+    preview.className = 'artifact-preview-empty';
+    preview.textContent = 'Aperçu React non disponible en V1. Voir l\'onglet Code.';
+    previewContainer.appendChild(preview);
+  }
+
+  // Ouvrir le panneau
+  const panel = document.getElementById('artifactPanel');
+  panel.classList.remove('hidden');
+  panel.classList.add('open');
+
+  // Afficher l'onglet aperçu par défaut
+  switchArtifactTab('preview');
+}
+
+// Ferme le panneau d'artifact
+function closeArtifactPanel() {
+  const panel = document.getElementById('artifactPanel');
+  panel.classList.remove('open');
+  panel.classList.add('hidden');
+  currentArtifact = null;
+}
+
+// Change d'onglet
+function switchArtifactTab(tabName) {
+  // Masquer tous les contenus
+  document.querySelectorAll('.artifact-content').forEach(el => {
+    el.classList.remove('active');
+  });
+
+  // Désactiver tous les onglets
+  document.querySelectorAll('.artifact-tab').forEach(tab => {
+    tab.classList.remove('active');
+  });
+
+  // Afficher l'onglet sélectionné
+  const map = {
+    preview: 'artifactPreview',
+    code: 'artifactCodeTab',
+    files: 'artifactFilesTab'
+  };
+
+  const tabEl = document.getElementById(map[tabName]);
+  const tabBtn = document.querySelector(`.artifact-tab[data-tab="${tabName}"]`);
+
+  if (tabEl) tabEl.classList.add('active');
+  if (tabBtn) tabBtn.classList.add('active');
+}
+
+// Copie le code de l'artifact
+function copyArtifactCode() {
+  if (!currentArtifact) return;
+
+  navigator.clipboard.writeText(currentArtifact.content).then(() => {
+    const btn = document.querySelector('.artifact-copy-btn');
+    const orig = btn.textContent;
+    btn.textContent = '✓ Copié';
+    setTimeout(() => { btn.textContent = orig; }, 2000);
+  });
+}
+
+// Télécharge un fichier de l'artifact
+function downloadArtifactFile(file) {
+  if (!file || !file.content) return;
+
+  const mimeTypes = {
+    html: 'text/html',
+    css: 'text/css',
+    javascript: 'text/javascript',
+    jsx: 'text/javascript',
+    svg: 'image/svg+xml'
+  };
+
+  const mimeType = mimeTypes[file.type] || 'text/plain';
+  const blob = new Blob([file.content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = file.name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }
 
 boot();
