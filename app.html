@@ -285,6 +285,29 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 .iconbtn.rec{color:#ef4444;animation:micpulse 1.2s infinite}
 @keyframes micpulse{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.45)}50%{box-shadow:0 0 0 7px rgba(239,68,68,0)}}
 
+/* ── MODE AUTO TOGGLE ── */
+.auto-mode-toggle{display:flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid var(--border);border-radius:99px;background:transparent;color:var(--muted2);cursor:pointer;font-family:var(--fb);font-size:12.5px;font-weight:500;transition:.14s;flex-shrink:0;white-space:nowrap}
+.auto-mode-toggle:hover{border-color:var(--ai-color);color:var(--white)}
+.auto-mode-toggle.on{background:var(--ai-soft);border-color:var(--ai-color);color:var(--ai-color);font-weight:600}
+.auto-mode-toggle i{font-size:14px;transition:.14s}
+.auto-mode-toggle.on i{animation:pulse-bolt .6s ease infinite}
+@keyframes pulse-bolt{0%,100%{opacity:.7;transform:scale(1)}50%{opacity:1;transform:scale(1.1)}}
+
+/* ── MODAL DE CONFIRMATION ── */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:999;align-items:center;justify-content:center;backdrop-filter:blur(2px);animation:fadeIn .2s}
+.modal-overlay.show{display:flex}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal-box{background:var(--bg);border:1px solid var(--border);border-radius:16px;padding:28px 24px;max-width:420px;animation:slideUp .3s}
+@keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+.modal-title{font-size:18px;font-weight:600;color:var(--white);margin-bottom:12px}
+.modal-text{font-size:14px;color:var(--muted);line-height:1.65;margin-bottom:24px;white-space:pre-wrap}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end}
+.modal-btn{padding:9px 18px;border-radius:8px;border:none;font-family:var(--fb);font-size:13px;font-weight:600;cursor:pointer;transition:.12s}
+.modal-btn.primary{background:var(--ai-color);color:#fff}
+.modal-btn.primary:hover{opacity:.85}
+.modal-btn.secondary{background:var(--input-bg);border:1px solid var(--border);color:var(--white)}
+.modal-btn.secondary:hover{background:var(--hover);border-color:var(--ai-color)}
+
 /* ATTACH MENU */
 .attach-btn{width:36px;height:36px;border-radius:9px;flex-shrink:0;background:var(--hover);border:1px solid var(--border);cursor:pointer;color:var(--muted);display:flex;align-items:center;justify-content:center;font-size:20px;transition:all .12s;position:relative}
 .attach-btn:hover{color:var(--white);border-color:var(--ai-color);background:var(--ai-soft)}
@@ -443,6 +466,71 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
   color:var(--ai-color);
 }
 
+/* Carte compacte "Artifact généré" affichée dans le chat à la place du
+   gros bloc HTML/SVG brut (cf. §1) */
+.artifact-msg-card{
+  display:flex;align-items:center;gap:12px;background:var(--input-bg);
+  border:1px solid var(--border);border-radius:12px;padding:12px 14px;
+  margin-top:10px;max-width:430px;cursor:pointer;
+  transition:border-color .12s,background .12s;
+}
+.artifact-msg-card:hover{border-color:var(--ai-color);background:var(--hover)}
+.artifact-msg-icon{
+  width:42px;height:42px;border-radius:9px;background:var(--ai-soft);
+  color:var(--ai-color);display:flex;align-items:center;justify-content:center;
+  font-size:20px;flex-shrink:0;
+}
+.artifact-msg-info{flex:1;min-width:0}
+.artifact-msg-title{font-size:13.5px;font-weight:600;color:var(--white);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.artifact-msg-sub{font-size:11.5px;color:var(--muted);margin-top:2px}
+.artifact-msg-actions{display:flex;gap:6px;flex-shrink:0}
+.artifact-msg-btn{
+  background:none;border:1px solid var(--border);border-radius:6px;
+  padding:5px 10px;font-size:11.5px;color:var(--muted);cursor:pointer;
+  font-family:var(--fb);font-weight:500;transition:all .12s;
+}
+.artifact-msg-btn:hover{background:var(--hover);color:var(--white);border-color:var(--ai-color)}
+
+/* Indicateur affiché pendant le streaming tant qu'un artifact HTML/SVG brut
+   n'est pas complet (cf. §5 — évite d'injecter du HTML non fermé) */
+.artifact-generating{
+  display:flex;align-items:center;gap:8px;color:var(--muted);
+  font-size:13px;padding:4px 0;
+}
+.artifact-generating i{color:var(--ai-color);animation:artifact-pulse 1.2s ease-in-out infinite}
+@keyframes artifact-pulse{0%,100%{opacity:.35}50%{opacity:1}}
+
+/* Smart Follow-up Card : suggestions contextuelles sous la réponse IA */
+.followup-card{
+  margin-top:10px;max-width:480px;background:var(--input-bg);
+  border:1px solid var(--border);border-radius:12px;padding:12px 14px;
+}
+.followup-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.followup-title{font-size:13px;font-weight:600;color:var(--white)}
+.followup-close{background:none;border:none;color:var(--muted);font-size:13px;cursor:pointer;padding:2px 6px;border-radius:4px;transition:all .12s;line-height:1}
+.followup-close:hover{background:var(--hover);color:var(--white)}
+.followup-suggestions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.followup-chip{
+  background:var(--ai-soft);border:1px solid var(--ai-brd);color:var(--ai-color);
+  border-radius:99px;padding:6px 14px;font-size:12.5px;font-weight:500;
+  cursor:pointer;font-family:var(--fb);transition:all .12s;
+}
+.followup-chip:hover{background:var(--ai-color);color:#04201a}
+.followup-input-row{display:flex;gap:8px;align-items:center}
+.followup-input{
+  flex:1;background:var(--bg);border:1px solid var(--border);border-radius:8px;
+  padding:8px 12px;font-size:13px;color:var(--white);font-family:var(--fb);outline:none;
+  transition:border-color .12s;min-width:0;
+}
+.followup-input:focus{border-color:var(--ai-color)}
+.followup-input::placeholder{color:var(--muted)}
+.followup-send{
+  width:34px;height:34px;border-radius:8px;flex-shrink:0;background:var(--ai-color);
+  border:none;cursor:pointer;color:#fff;font-size:15px;
+  display:flex;align-items:center;justify-content:center;transition:opacity .15s;
+}
+.followup-send:hover{opacity:.85}
+
 /* Responsive */
 @media(max-width:1024px) {
   .artifact-panel.open {
@@ -494,6 +582,21 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 }
 ::-webkit-scrollbar{width:5px;height:5px}
 ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* ════════════════════════════════════════════════════════════════
+   🧪 DEV TEST — ARTIFACTS (LOCAL UNIQUEMENT) — À SUPPRIMER AVANT PROD
+   Bloc entier supprimable : ce <style>, le <button> dans le <body>,
+   et le bloc JS marqué "FIN DEV TEST" plus bas.
+   ════════════════════════════════════════════════════════════════ */
+.dev-test-artifact-btn{
+  display:none;position:fixed;bottom:16px;right:16px;z-index:200;
+  align-items:center;gap:6px;background:rgba(249,115,22,.12);
+  border:1px dashed #f97316;color:#fb923c;padding:8px 14px;
+  border-radius:99px;font-family:var(--fb);font-size:12px;font-weight:600;
+  cursor:pointer;backdrop-filter:blur(6px);transition:all .12s;
+}
+.dev-test-artifact-btn:hover{background:rgba(249,115,22,.22);transform:translateY(-1px)}
+/* ════ FIN DEV TEST CSS ════ */
 </style>
 </head>
 <body>
@@ -634,6 +737,10 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
             </div>
 
             <div class="tools-right">
+              <!-- Toggle Mode Auto -->
+              <button class="auto-mode-toggle on" id="autoModeToggle" onclick="toggleAutoMode(event)" title="Mode Auto : sélection intelligente du modèle">
+                <i class="ti ti-zap"></i><span>Mode Auto</span>
+              </button>
               <!-- Sélecteur de modèle niveau 2 (§4.2) -->
               <div class="modelpick" id="modelPick">
                 <button class="pickbtn" id="pickBtn" onclick="togglePickMenu(event)" aria-haspopup="listbox" aria-label="Choisir le modèle">
@@ -694,6 +801,28 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
   </div>
 </div>
 
+<!-- Modal : Confirmation désactivation Mode Auto -->
+<div class="modal-overlay" id="autoModeConfirmModal">
+  <div class="modal-box">
+    <div class="modal-title">Désactiver le Mode Auto ?</div>
+    <div class="modal-text">Le Mode Auto permet à DinarGPT de choisir le modèle le plus adapté à votre demande afin d'optimiser la qualité, la rapidité et votre consommation de crédits.
+
+En le désactivant, vos messages utiliseront directement le modèle sélectionné, ce qui peut consommer plus de crédits.
+
+Voulez-vous vraiment désactiver le Mode Auto ?</div>
+    <div class="modal-actions">
+      <button class="modal-btn secondary" onclick="closeAutoModeModal()">Continuer avec Mode Auto</button>
+      <button class="modal-btn primary" onclick="disableAutoModeConfirmed()">Désactiver quand même</button>
+    </div>
+  </div>
+</div>
+
+<!-- 🧪 DEV TEST — ARTIFACTS (LOCAL UNIQUEMENT) — À SUPPRIMER AVANT PROD -->
+<button class="dev-test-artifact-btn" id="devTestArtifactBtn" onclick="devTestArtifact()" title="Injecte une fausse réponse HTML pour tester le panneau Artifact (visible en local uniquement)">
+  🧪 Tester Artifact
+</button>
+<!-- FIN DEV TEST BUTTON -->
+
 <script>
 // ════════════════════════════════════════════════════════════════
 // AI DATA
@@ -721,6 +850,9 @@ let sbVisible = true; // track sidebar state
 const CATALOG = DINARGPT_CONFIG.MODELS_CATALOG;
 let curBrand  = localStorage.getItem('dinargpt_brand') || null; // fixé au boot via member.ai_choice
 let curTierId = localStorage.getItem('dinargpt_tier')  || null;
+
+// ── Mode Auto — état (activé par défaut) ──
+let autoModeEnabled = localStorage.getItem('dinargpt_auto_mode') !== 'false'; // true par défaut
 
 // ── Token Supabase pour authentifier les appels à /api/* ──
 async function authHeaders() {
@@ -794,6 +926,7 @@ function setBrand(k){
   applyTheme(k);                                      // re-teinte l'UI sur la marque active
   paintEngineBar(); buildDropdown();
   if(member) renderSb();                               // met à jour les pastilles tintées de la sidebar
+  updateDevTestArtifactBtnVisibility();                // 🧪 bouton dev Artifacts = exclusif Claude
 }
 function setTier(id){
   curTierId=id; localStorage.setItem('dinargpt_tier',id);
@@ -808,6 +941,140 @@ document.addEventListener('click',e=>{ const mp=document.getElementById('modelPi
 // Envoyé au serveur : marque choisie + ID RÉEL du tier (étiquette honnête §3)
 function effectiveAiChoice(){ return curBrand; }
 function effectiveForceModel(){ return curTierObj().id; }
+
+// ── Mode Auto — Résolution intelligente du modèle ──
+// Logique:
+// - TÂCHES SIMPLES → DeepSeek pour TOUS (silencieusement)
+// - TÂCHES COMPLEXES → reste sur la marque, choisit tier "raisonnable" (Sonnet pour Claude, 5.5 pour GPT)
+// - Mode Auto OFF → utilise exactement le modèle sélectionné
+function resolveModelForAutoMode(requestedBrand, userPrompt, taskContext = {}) {
+  const requestedTier = curTierObj();
+
+  if (!autoModeEnabled) {
+    // Mode Auto désactivé → utilise le modèle sélectionné sans modification
+    if (typeof console !== 'undefined') {
+      console.log('Mode Auto:', {
+        requestedBrand,
+        requestedTierId: requestedTier.id,
+        requestedTier: requestedTier.capLabel,
+        resolvedBrand: requestedBrand,
+        resolvedTierId: requestedTier.id,
+        resolvedTier: requestedTier.capLabel,
+        taskType: 'manual',
+        autoModeEnabled,
+        prompt_excerpt: userPrompt.substring(0, 80) + '…'
+      });
+    }
+    return {
+      requestedBrand,
+      requestedTierId: requestedTier.id,
+      resolvedBrand: requestedBrand,
+      resolvedTierId: requestedTier.id,
+      taskType: 'manual',
+      reason: '',
+      autoModeUsed: false,
+      silent: true
+    };
+  }
+
+  const lower = userPrompt.toLowerCase();
+  let taskType = 'unknown';
+  let resolvedBrand = requestedBrand;
+  let resolvedTierId = requestedTier.id;
+  let reason = '';
+  let silent = true;
+
+  // ══ DÉTECTION DU TYPE DE TÂCHE ══
+  const simpleTaskPatterns = [
+    /\b(mail|email|e-mail|redige|rédige|rédaction)\b/,
+    /\b(client|réponse|reponse)\b/,
+    /\b(relance|paiement|rappel)\b/,
+    /\b(whatsapp|message|sms)\b/,
+    /\b(reformule|rephrase|reformule)\b/,
+    /\b(correction|corrige|orthographe|grammaire)\b/,
+    /\b(traduction|traduit|traduire)\b/,
+    /\b(résumé|resumé|summary|abrege)\b/,
+    /\b(explique|explication)\b/,
+    /\b(idée|brainstorm|marketing.*simple)\b/,
+    /\b(question.*simple|simple.*question)\b/,
+    /\b(html.*simple|simple.*html|css\b|petit.*javascript)\b/
+  ];
+
+  const complexTaskPatterns = [
+    /\b(artifact|landing.*page|dashboard|interface|web|react|next\.?js)\b/,
+    /\b(supabase|base.*donnée|database|api|backend|serveur)\b/,
+    /\b(paiement|payment|sécurité|security)\b/,
+    /\b(bug.*complexe|difficult|tricky)\b/,
+    /\b(architecture|design.*system|framework|refactor)\b/
+  ];
+
+  const isSimpleTask = simpleTaskPatterns.some(p => p.test(lower));
+  const isComplexTask = complexTaskPatterns.some(p => p.test(lower));
+
+  // ══ RÉSOLUTION ══
+  // Les patterns "complexes" (Supabase, React, API, bug…) sont vérifiés EN PREMIER :
+  // un mot comme "corrige" matche aussi le pattern simple "correction", mais
+  // "corrige ce bug Supabase React" doit rester une tâche complexe.
+  if (isComplexTask) {
+    // TÂCHES COMPLEXES → reste sur la marque, choisit un tier "équilibré" raisonnable
+    // (PAS automatiquement le plus puissant — Opus/GPT 5.2 réservés au choix explicite de l'utilisateur)
+    taskType = 'complex';
+    resolvedBrand = requestedBrand;
+    const userBrand = brandByKey(requestedBrand);
+
+    // Tier "équilibré" (ex: Claude Sonnet, GPT 5.1) = cible par défaut pour le complexe.
+    // Tier le plus puissant (cr le plus haut) = ex: Opus, GPT 5.2.
+    const balancedTier = userBrand.tiers.find(t => t.sp && t.sp.toLowerCase().includes('équilibré'));
+    const powerfulTier = userBrand.tiers.reduce((a, t) => t.cr > a.cr ? t : a, userBrand.tiers[0]);
+
+    let targetTier;
+    if (balancedTier && balancedTier.id !== powerfulTier.id) {
+      // L'utilisateur a déjà choisi explicitement le tier le plus puissant (Opus, GPT 5.2…) → le respecter
+      targetTier = (requestedTier.id === powerfulTier.id) ? powerfulTier : balancedTier;
+    } else {
+      // Pas de tier "équilibré" distinct (Gemini, DeepSeek) → le plus capable disponible
+      targetTier = powerfulTier;
+    }
+    resolvedTierId = targetTier.id;
+  } else if (isSimpleTask) {
+    // TÂCHES SIMPLES → DeepSeek silencieusement
+    taskType = 'simple';
+    resolvedBrand = 'deepseek';
+    const deepseekBrand = brandByKey('deepseek');
+    resolvedTierId = cheapestTier(deepseekBrand).id;
+  } else {
+    // PAR DÉFAUT → reste sur la sélection
+    taskType = 'neutral';
+    resolvedBrand = requestedBrand;
+    resolvedTierId = requestedTier.id;
+  }
+
+  // Log console complet (développement)
+  if (typeof console !== 'undefined') {
+    console.log('Mode Auto:', {
+      requestedBrand,
+      requestedTierId: requestedTier.id,
+      requestedTier: requestedTier.capLabel,
+      resolvedBrand,
+      resolvedTierId,
+      resolvedTier: brandByKey(resolvedBrand).tiers.find(t => t.id === resolvedTierId)?.capLabel || 'unknown',
+      taskType,
+      autoModeEnabled,
+      prompt_excerpt: userPrompt.substring(0, 80) + '…'
+    });
+  }
+
+  return {
+    requestedBrand,
+    requestedTierId: requestedTier.id,
+    resolvedBrand,
+    resolvedTierId,
+    taskType,
+    reason,
+    autoModeUsed: true,
+    silent
+  };
+}
 
 // ── Micro — dictée vocale (Web Speech API fr-FR, §5) ──
 let micRec=null, micOn=false;
@@ -867,6 +1134,8 @@ async function boot() {
   buildEngineBar();
   buildDropdown();
   renderSb();
+  updateDevTestArtifactBtnVisibility();   // 🧪 bouton dev Artifacts = exclusif Claude
+  updateAutoModeUI();                     // Initialiser le toggle Mode Auto
   await loadConvs();
   showWelcome();
 }
@@ -1024,14 +1293,23 @@ async function callAI(userText) {
     const apiMsgs = buildApiMessages(msgs);
     removeAttachment(); // reset pièce jointe après envoi
 
+    // ── Mode Auto : routage intelligent (simple=DeepSeek, complexe=marque user) ──
+    let aiChoice = effectiveAiChoice();
+    let forceModel = effectiveForceModel();
+    let autoModeResolution = null;
+
+    autoModeResolution = resolveModelForAutoMode(curBrand, userText);
+    aiChoice = autoModeResolution.resolvedBrand;
+    forceModel = autoModeResolution.resolvedTierId;
+
     // Appel au PROXY SERVEUR (aucune clé côté client)
     const res = await fetch(DINARGPT_CONFIG.endpoints.chat, {
       method:'POST',
       headers: await authHeaders(),
       body: JSON.stringify({
         messages: apiMsgs,
-        aiChoice: effectiveAiChoice(),
-        forceModel: effectiveForceModel(),
+        aiChoice,
+        forceModel,
         agentPrompt,
       })
     });
@@ -1079,18 +1357,27 @@ async function callAI(userText) {
           try{
             const parsed=JSON.parse(data);
             const token=parsed.choices?.[0]?.delta?.content||'';
-            if(token){reply+=token;marked.setOptions({breaks:true,gfm:true});textDiv.innerHTML=marked.parse(reply);scrollBot();}
+            if(token){
+              reply+=token;
+              if (d === AI.claude && looksLikeArtifactInProgress(reply)) {
+                // Évite d'injecter du HTML/SVG brut (mi-flux) dans le chat (§1/§5) :
+                // un indicateur léger le temps que la génération se termine.
+                // Artifacts = exclusif Claude, cf. renderAiContent.
+                textDiv.innerHTML = '<div class="artifact-generating"><i class="ti ti-sparkles"></i> Génération de l\'aperçu…</div>';
+              } else {
+                marked.setOptions({breaks:true,gfm:true});textDiv.innerHTML=marked.parse(reply);
+              }
+              scrollBot();
+            }
           }catch(e){}
         }
       }
     }
 
-    // Détecter les artifacts (HTML, SVG, React, etc.)
-    const detectedArtifact = detectArtifact(reply);
-    if (detectedArtifact) {
-      const artifact = createArtifact(detectedArtifact, `${detectedArtifact.type.toUpperCase()} Artifact - ${new Date().toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'})}`);
-      openArtifactPanel(artifact);
-    }
+    // Rendu final : texte normal + carte compacte si artifact détecté (§1/§2)
+    // Artifacts = exclusif Claude (cf. renderAiContent)
+    const artifact = renderAiContent(textDiv, reply, d === AI.claude);
+    if (artifact) openArtifactPanel(artifact);
 
     // Détecter le type de contenu et ajouter boutons
     const actDiv=document.createElement('div');actDiv.className='ai-actions';
@@ -1118,6 +1405,21 @@ async function callAI(userText) {
         renderSb();
       }
       if(msgs.length===2)await updateTitle(userText);
+
+      // Indicateur discret Mode Auto (si appliqué ET si pas silent)
+      if (autoModeResolution && autoModeResolution.autoModeUsed && !autoModeResolution.silent && autoModeResolution.reason) {
+        const indicator = document.createElement('div');
+        indicator.style.cssText = 'margin-top:8px;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px;padding-left:0';
+        indicator.innerHTML = `<i class="ti ti-zap" style="font-size:12px;color:var(--ai-color)"></i><span>${autoModeResolution.reason}</span>`;
+        body.appendChild(indicator);
+      }
+
+      // Smart Follow-up Card : suggestions contextuelles sous la réponse
+      const followUp = getSmartFollowUps({ userPrompt: userText, aiReply: reply, artifactType: artifact ? artifact.type : null });
+      if (followUp.show) {
+        body.appendChild(buildFollowUpCard(followUp));
+        scrollBot();
+      }
     }
   } catch(err) {
     typingEl.remove();
@@ -1131,21 +1433,22 @@ async function callAI(userText) {
 // DOM
 // ════════════════════════════════════════════════════════════════
 function appendMsg(role,content,d) {
-  const wrap=document.getElementById('msgsWrap');if(!wrap)return;
+  const wrap=document.getElementById('msgsWrap');if(!wrap)return null;
   const ai=d||(AI[member.ai_choice]||AI.chatgpt);
   const row=document.createElement('div');row.className='msg-row '+role;
+  let artifact=null;
   if(role==='user'){
     row.innerHTML=`<div class="user-bubble">${esc(content).replace(/\n/g,'<br>')}</div>`;
   } else {
-    marked.setOptions({breaks:true,gfm:true});
-    const html=marked.parse(content);
     row.innerHTML=`
       <div class="ai-avatar" style="border-color:${ai.color}">${ai.logo}</div>
       <div class="ai-body">
         <div class="ai-name" style="color:${ai.color}">DinarGPT</div>
-        <div class="ai-text">${html}</div>
+        <div class="ai-text"></div>
         <div class="ai-actions" data-content="${esc(content)}"><button class="ai-copy" onclick="copyTxt(this)">📋 Copier</button></div>
       </div>`;
+    // Artifacts = exclusif Claude (cf. renderAiContent)
+    artifact = renderAiContent(row.querySelector('.ai-text'), content, ai === AI.claude);
     row.querySelectorAll('pre code').forEach(el=>{
       const pre=el.parentElement;
       const lang=el.className.replace('language-','').split(' ')[0]||'code';
@@ -1155,6 +1458,7 @@ function appendMsg(role,content,d) {
     });
   }
   wrap.appendChild(row);scrollBot();
+  return artifact;
 }
 
 function addTyping(d) {
@@ -1225,6 +1529,53 @@ async function saveMsgDB(role,content) {
 // ════════════════════════════════════════════════════════════════
 // UI
 // ════════════════════════════════════════════════════════════════
+// ── Mode Auto — Toggle et Modal ──
+function toggleAutoMode(e) {
+  e.preventDefault();
+  if (autoModeEnabled) {
+    // Si on essaie de désactiver → confirmation
+    document.getElementById('autoModeConfirmModal').classList.add('show');
+  } else {
+    // Si on réactive → direct
+    autoModeEnabled = true;
+    localStorage.setItem('dinargpt_auto_mode', 'true');
+    updateAutoModeUI();
+  }
+}
+
+function closeAutoModeModal() {
+  document.getElementById('autoModeConfirmModal').classList.remove('show');
+}
+
+// Fermer la modal au clic sur l'overlay ou touche Échap
+document.addEventListener('click', (e) => {
+  const modal = document.getElementById('autoModeConfirmModal');
+  if (modal && e.target === modal) {
+    closeAutoModeModal();
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    const modal = document.getElementById('autoModeConfirmModal');
+    if (modal?.classList.contains('show')) closeAutoModeModal();
+  }
+});
+
+function disableAutoModeConfirmed() {
+  autoModeEnabled = false;
+  localStorage.setItem('dinargpt_auto_mode', 'false');
+  updateAutoModeUI();
+  closeAutoModeModal();
+}
+
+function updateAutoModeUI() {
+  const toggle = document.getElementById('autoModeToggle');
+  if (toggle) {
+    toggle.classList.toggle('on', autoModeEnabled);
+    toggle.title = autoModeEnabled ? 'Mode Auto : sélection intelligente du modèle' : 'Mode Auto : désactivé (utilise le modèle sélectionné)';
+  }
+}
+
 function toggleSb() {
   const sb = document.getElementById('sb');
   if (window.innerWidth <= 768) {
@@ -1592,38 +1943,56 @@ function buildApiMessages(msgs) {
 
 let currentArtifact = null; // { id, type, content, title, files, createdAt }
 
-// Détecte si un contenu contient un artifact
+// Détecte si un contenu contient un artifact.
+// Retourne aussi `rawMatch` = la portion exacte du texte à retirer de
+// l'affichage chat (le bloc de code, ou le texte entier si c'est un
+// document complet sans texte d'accompagnement) — évite le doublon
+// "gros bloc HTML dans le chat" + "panneau Artifact" (cf. §1).
 function detectArtifact(text) {
-  const lower = text.toLowerCase();
-
-  // HTML complet (<!DOCTYPE ou <html ou <body)
-  if (/<(!doctype|html|body)/i.test(text)) {
-    return { type: 'html', content: text };
+  // 1. Bloc ```html — priorité : du texte explicatif peut entourer le bloc
+  const htmlFence = text.match(/```html\n([\s\S]*?)```/i);
+  if (htmlFence) {
+    return { type: 'html', content: htmlFence[1].trim(), rawMatch: htmlFence[0] };
   }
 
-  // SVG
+  // 2. Bloc ```svg ou ``` contenant un <svg>...</svg>
+  const svgFence = text.match(/```(?:svg)?\n([\s\S]*?<svg[\s\S]*?<\/svg>[\s\S]*?)```/i);
+  if (svgFence) {
+    return { type: 'svg', content: svgFence[1].trim(), rawMatch: svgFence[0] };
+  }
+
+  // 3. Bloc React/JSX simple
+  const reactFence = text.match(/```(?:jsx?|typescript|tsx)\n([\s\S]*?)```/i);
+  if (reactFence && /\breturn\s*\(|export\s+(?:default\s+)?function|const\s+\w+\s*=\s*\(\)\s*=>/i.test(reactFence[1])) {
+    return { type: 'react', content: reactFence[1].trim(), rawMatch: reactFence[0] };
+  }
+
+  // 4. Document HTML complet sans bloc de code (la réponse EST le HTML)
+  if (/<(!doctype|html|body)[\s>]/i.test(text)) {
+    const trimmed = text.trim();
+    return { type: 'html', content: trimmed, rawMatch: text };
+  }
+
+  // 5. SVG brut sans bloc de code
   if (/<svg[\s>]/i.test(text)) {
-    return { type: 'svg', content: text };
-  }
-
-  // HTML dans bloc ```html
-  const htmlMatch = text.match(/```html\n([\s\S]*?)```/i);
-  if (htmlMatch) {
-    return { type: 'html', content: htmlMatch[1].trim() };
-  }
-
-  // SVG dans bloc ```svg ou ```
-  const svgMatch = text.match(/```(?:svg)?\n([\s\S]*?<svg[\s\S]*?<\/svg>[\s\S]*?)```/i);
-  if (svgMatch) {
-    return { type: 'svg', content: svgMatch[1].trim() };
-  }
-
-  // React simple
-  if (/```(?:jsx?|typescript|tsx)\n([\s\S]*?<[\w>]+[\s\S]*?)```/i.test(text) && /\breturn\s*\(|export\s+(?:default\s+)?function|const\s+\w+\s*=\s*\(\)\s*=>/i.test(text)) {
-    return { type: 'react', content: text };
+    const trimmed = text.trim();
+    return { type: 'svg', content: trimmed, rawMatch: text };
   }
 
   return null;
+}
+
+// Heuristique utilisée PENDANT le streaming : un document HTML/SVG brut (sans
+// bloc de code) est en train d'arriver mais n'est pas encore complet. Tant
+// que c'est le cas, on évite d'injecter ce texte brut via marked.parse()
+// (qui le passerait tel quel dans innerHTML et ferait "fuir" les <style>
+// globalement dans la page, cf. §5) et on affiche un indicateur léger à la
+// place (voir `.artifact-generating`).
+function looksLikeArtifactInProgress(text) {
+  const t = text.replace(/^\s+/, '');
+  if (/^<(!doctype|html|body)[\s>]/i.test(t) && !/<\/html>\s*$/i.test(text.trim())) return true;
+  if (/^<svg[\s>]/i.test(t) && !/<\/svg>\s*$/i.test(text.trim())) return true;
+  return false;
 }
 
 // Extrait les fichiers d'un artifact
@@ -1653,6 +2022,20 @@ function extractFiles(artifact) {
   return files;
 }
 
+// Devine un titre lisible à partir du contenu (ex: <title>/<h1> du HTML)
+function artifactTitleFor(detected) {
+  if (detected.type === 'html') {
+    const titleMatch = detected.content.match(/<title[^>]*>([^<]*)<\/title>/i);
+    if (titleMatch && titleMatch[1].trim()) return titleMatch[1].trim();
+    const h1Match = detected.content.match(/<h1[^>]*>([^<]*)<\/h1>/i);
+    if (h1Match && h1Match[1].trim()) return h1Match[1].trim();
+    return 'Page web';
+  }
+  if (detected.type === 'svg') return 'Image SVG';
+  if (detected.type === 'react') return 'Composant React';
+  return 'Artifact';
+}
+
 // Crée un artifact à partir d'un contenu détecté
 function createArtifact(detected, title = null) {
   const id = 'artifact_' + Date.now();
@@ -1662,12 +2045,74 @@ function createArtifact(detected, title = null) {
     id,
     type: detected.type,
     content: detected.content,
-    title: title || `${detected.type.toUpperCase()} Artifact`,
+    title: title || artifactTitleFor(detected),
     files,
     createdAt: new Date()
   };
 
   return artifact;
+}
+
+// Construit la carte compacte affichée dans le chat à la place du gros bloc
+// HTML/SVG (cf. §1) : titre + boutons Ouvrir / Code / Copier.
+function buildArtifactCard(artifact) {
+  const typeLabels = { html: 'Page HTML', svg: 'Image SVG', react: 'Composant React', markdown: 'Document', file: 'Fichier' };
+  const typeIcons  = { html: '🌐', svg: '🖼️', react: '⚛️', markdown: '📝', file: '📄' };
+
+  const el = document.createElement('div');
+  el.className = 'artifact-msg-card';
+  el.innerHTML = `
+    <div class="artifact-msg-icon">${typeIcons[artifact.type] || '📦'}</div>
+    <div class="artifact-msg-info">
+      <div class="artifact-msg-title">${esc(artifact.title)}</div>
+      <div class="artifact-msg-sub">Artifact généré · ${typeLabels[artifact.type] || artifact.type}</div>
+    </div>
+    <div class="artifact-msg-actions">
+      <button class="artifact-msg-btn" data-act="open">Ouvrir</button>
+      <button class="artifact-msg-btn" data-act="code">Code</button>
+      <button class="artifact-msg-btn" data-act="copy">Copier</button>
+    </div>`;
+
+  el.querySelector('[data-act="open"]').addEventListener('click', e => {
+    e.stopPropagation(); openArtifactPanel(artifact); switchArtifactTab('preview');
+  });
+  el.querySelector('[data-act="code"]').addEventListener('click', e => {
+    e.stopPropagation(); openArtifactPanel(artifact); switchArtifactTab('code');
+  });
+  el.querySelector('[data-act="copy"]').addEventListener('click', e => {
+    e.stopPropagation();
+    navigator.clipboard.writeText(artifact.content).then(() => {
+      const btn = e.currentTarget; const orig = btn.textContent;
+      btn.textContent = '✓ Copié';
+      setTimeout(() => { btn.textContent = orig; }, 1500);
+    });
+  });
+  el.addEventListener('click', () => { openArtifactPanel(artifact); switchArtifactTab('preview'); });
+
+  return el;
+}
+
+// Rendu central du contenu IA : si un artifact est détecté, affiche le texte
+// d'accompagnement (s'il y en a) + une carte compacte, au lieu du gros bloc
+// brut (§1/§2). Sinon, rendu markdown classique inchangé (§3).
+// Artifacts = fonctionnalité exclusive Claude (`isClaude`) : pour les autres
+// moteurs, on ne tente même pas la détection et on garde le rendu markdown
+// classique (comportement d'origine, inchangé).
+// Retourne l'artifact créé (ou null si aucun détecté).
+function renderAiContent(textDiv, content, isClaude) {
+  marked.setOptions({breaks:true,gfm:true});
+  const detected = isClaude ? detectArtifact(content) : null;
+
+  if (detected) {
+    const displayText = content.replace(detected.rawMatch, '').trim();
+    textDiv.innerHTML = displayText ? marked.parse(displayText) : '';
+    const artifact = createArtifact(detected);
+    textDiv.appendChild(buildArtifactCard(artifact));
+    return artifact;
+  }
+
+  textDiv.innerHTML = marked.parse(content);
+  return null;
 }
 
 // Ouvre le panneau d'artifact
@@ -1812,6 +2257,214 @@ function downloadArtifactFile(file) {
   a.remove();
   URL.revokeObjectURL(url);
 }
+
+// ════════════════════════════════════════════════════════════════
+// SMART FOLLOW-UP CARDS
+// ════════════════════════════════════════════════════════════════
+// Règles locales V1 (point d'extension pour un futur classifier IA, cf. §9
+// du brief) : chaque règle reçoit { userPrompt, aiReply, artifactType } et
+// renvoie { title, suggestions } si elle s'applique, sinon null. Les tâches
+// non couvertes (question simple, traduction simple, calcul, définition...)
+// ne déclenchent aucune règle → pas de carte (cf. §2).
+const FOLLOWUP_RULES = [
+  // Landing page / artifact (HTML, SVG, React) — priorité haute, signal explicite
+  ({ artifactType }) => {
+    if (!['html', 'svg', 'react'].includes(artifactType)) return null;
+    return {
+      title: '✨ Améliorer cet artifact ?',
+      suggestions: [
+        { label: 'Design plus premium', instruction: "Améliore l'artifact précédent avec un design plus premium, plus moderne et plus professionnel." },
+        { label: 'Ajouter une section tarifs', instruction: "Ajoute une section tarifs/pricing claire et bien intégrée à l'artifact précédent." },
+        { label: 'Optimiser pour mobile', instruction: "Optimise l'artifact précédent pour qu'il soit parfaitement responsive sur mobile." },
+      ]
+    };
+  },
+  // Email
+  ({ userPrompt }) => {
+    if (!/\b(e-?mails?|courriels?|lettre|courrier)\b/i.test(userPrompt) && !/\bmails?\s+(à|pour|professionnel)/i.test(userPrompt)) return null;
+    return {
+      title: '✨ Améliorer cet email ?',
+      suggestions: [
+        { label: 'Plus ferme', instruction: "Améliore la réponse précédente en rendant le ton plus ferme, tout en restant professionnel." },
+        { label: 'Plus diplomatique', instruction: "Réécris la réponse précédente avec un ton plus diplomatique et courtois." },
+        { label: 'Plus court', instruction: "Réécris la réponse précédente en version plus courte et plus directe." },
+      ]
+    };
+  },
+  // Stratégie marketing
+  ({ userPrompt }) => {
+    if (!/\b(strat[ée]gie marketing|plan marketing|marketing strategy)\b/i.test(userPrompt)) return null;
+    return {
+      title: '✨ Prochaine étape possible',
+      suggestions: [
+        { label: "Ajouter plan d'action", instruction: "Ajoute un plan d'action détaillé et concret à la stratégie précédente." },
+        { label: 'Ajouter budget', instruction: "Ajoute une estimation de budget réaliste à la stratégie précédente." },
+        { label: 'Version plus agressive', instruction: "Réécris la stratégie précédente en version plus agressive et ambitieuse." },
+      ]
+    };
+  },
+  // Publicité / contenu réseaux sociaux
+  ({ userPrompt }) => {
+    if (!/\b(publicit[ée]s?|annonces?|pubs?|r[ée]seaux sociaux|instagram|facebook|tiktok|social media|post sponsoris[ée])\b/i.test(userPrompt)) return null;
+    return {
+      title: '✨ Améliorer ce contenu ?',
+      suggestions: [
+        { label: 'Version TikTok', instruction: "Adapte le contenu précédent pour TikTok, avec un ton plus dynamique et accrocheur." },
+        { label: 'Ton plus émotionnel', instruction: "Réécris le contenu précédent avec un ton plus émotionnel et engageant." },
+        { label: 'Version dialecte algérien', instruction: "Réécris le contenu précédent en dialecte algérien (darija)." },
+      ]
+    };
+  },
+  // Business plan
+  ({ userPrompt }) => {
+    if (!/\b(business plan|plan d'affaires|business model)\b/i.test(userPrompt)) return null;
+    return {
+      title: '✨ Prochaine étape possible',
+      suggestions: [
+        { label: 'Ajouter prévisions financières', instruction: "Ajoute des prévisions financières détaillées sur 3 ans au business plan précédent." },
+        { label: 'Version investisseur', instruction: "Réécris le business plan précédent dans une version orientée pitch investisseur." },
+        { label: 'Ajouter analyse marché', instruction: "Ajoute une analyse de marché détaillée (concurrence, cible, opportunités) au business plan précédent." },
+      ]
+    };
+  },
+  // Code (hors artifact HTML/SVG/React déjà couvert ci-dessus)
+  ({ aiReply, artifactType }) => {
+    if (artifactType) return null;
+    const codeFence = /```(\w+)\n[\s\S]*?```/.exec(aiReply);
+    if (!codeFence) return null;
+    if (['html', 'svg'].includes(codeFence[1].toLowerCase())) return null;
+    return {
+      title: '✨ Améliorer ce code ?',
+      suggestions: [
+        { label: 'Corriger les bugs', instruction: "Relis le code précédent, corrige les bugs éventuels et explique les corrections." },
+        { label: 'Refactoriser proprement', instruction: "Refactorise le code précédent pour le rendre plus propre, lisible et maintenable." },
+        { label: 'Ajouter des commentaires', instruction: "Ajoute des commentaires clairs et utiles au code précédent." },
+      ]
+    };
+  },
+];
+
+// Détecte le type de tâche et renvoie les suggestions contextuelles (ou
+// show:false si la tâche est trop simple pour être améliorée, cf. §2).
+function getSmartFollowUps({ userPrompt = '', aiReply = '', artifactType = null } = {}) {
+  if (!aiReply || aiReply.trim().length < 60) return { show: false };
+
+  for (const rule of FOLLOWUP_RULES) {
+    const result = rule({ userPrompt: userPrompt || '', aiReply, artifactType });
+    if (result) return { show: true, title: result.title, suggestions: result.suggestions };
+  }
+  return { show: false };
+}
+
+// Construit la carte de suggestions affichée sous une réponse IA (§3) :
+// titre dynamique, 3 boutons contextuels, champ libre + envoi, croix fermer.
+function buildFollowUpCard(followUp) {
+  const el = document.createElement('div');
+  el.className = 'followup-card';
+  el.innerHTML = `
+    <div class="followup-header">
+      <span class="followup-title">${esc(followUp.title)}</span>
+      <button class="followup-close" title="Fermer">✕</button>
+    </div>
+    <div class="followup-suggestions">
+      ${followUp.suggestions.map(s => `<button class="followup-chip">${esc(s.label)}</button>`).join('')}
+    </div>
+    <div class="followup-input-row">
+      <input type="text" class="followup-input" placeholder="Ou écris ta modification…">
+      <button class="followup-send" title="Envoyer"><i class="ti ti-send"></i></button>
+    </div>`;
+
+  el.querySelector('.followup-close').addEventListener('click', () => el.remove());
+
+  el.querySelectorAll('.followup-chip').forEach((btn, i) => {
+    btn.addEventListener('click', () => {
+      if (busy) return;
+      el.remove();
+      sendFollowUp(followUp.suggestions[i].instruction);
+    });
+  });
+
+  const input = el.querySelector('.followup-input');
+  const submit = () => {
+    const val = input.value.trim();
+    if (!val || busy) return;
+    el.remove();
+    sendFollowUp(`Modifie la réponse précédente selon cette demande : ${val}`);
+  };
+  el.querySelector('.followup-send').addEventListener('click', submit);
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+
+  return el;
+}
+
+// Envoie une instruction d'amélioration comme nouveau message utilisateur
+// (réutilise le flux normal d'envoi, cf. §5/§6).
+function sendFollowUp(instruction) {
+  const ta = document.getElementById('inputTA');
+  ta.value = instruction;
+  sendMsg();
+}
+
+// ════════════════════════════════════════════════════════════════
+// 🧪 DEV TEST — ARTIFACTS (LOCAL UNIQUEMENT) — À SUPPRIMER AVANT PROD
+// Bloc entier supprimable : ce script, le <button id="devTestArtifactBtn">
+// dans le <body>, et le CSS ".dev-test-artifact-btn" en haut du fichier.
+// N'appelle aucune API — injecte juste un faux échange dans le chat
+// pour vérifier visuellement le panneau Artifact (Aperçu/Code/Fichiers).
+// ════════════════════════════════════════════════════════════════
+function isLocalDev() {
+  const h = location.hostname;
+  return h === 'localhost' || h === '127.0.0.1' || h === '' || h.startsWith('192.168.');
+}
+
+const DEV_TEST_ARTIFACT_HTML = `<!DOCTYPE html>
+<html>
+<head>
+<style>
+body { font-family: Arial; background: #111; color: white; }
+.card { padding: 40px; border-radius: 20px; background: #222; }
+</style>
+</head>
+<body>
+<div class="card">
+<h1>Bienvenue sur DinarGPT</h1>
+<p>Ceci est un artifact HTML généré automatiquement.</p>
+</div>
+</body>
+</html>`;
+
+function devTestArtifact() {
+  if (!member) { alert('Connecte-toi d\'abord (member non chargé).'); return; }
+
+  setEmpty(false);
+  if (!document.getElementById('msgsWrap')) {
+    document.getElementById('chatContent').innerHTML = '<div class="msgs-wrap" id="msgsWrap"></div>';
+  }
+
+  const d = AI.claude; // Artifacts = exclusif Claude
+  const fakePrompt = '[TEST] Crée une landing page simple pour DinarGPT';
+
+  appendMsg('user', fakePrompt);
+  const artifact = appendMsg('assistant', DEV_TEST_ARTIFACT_HTML, d);
+  if (artifact) openArtifactPanel(artifact);
+
+  // Aperçu de la Smart Follow-up Card (sans appel IA)
+  const followUp = getSmartFollowUps({ userPrompt: fakePrompt, aiReply: DEV_TEST_ARTIFACT_HTML, artifactType: artifact ? artifact.type : null });
+  if (followUp.show) {
+    const lastBody = document.querySelector('#msgsWrap .msg-row.ai:last-child .ai-body');
+    if (lastBody) lastBody.appendChild(buildFollowUpCard(followUp));
+  }
+}
+
+// Visible uniquement en local ET quand Claude est le moteur actif (Artifacts
+// = exclusif Claude, cf. renderAiContent) — appelée au boot et à chaque
+// changement de moteur (setBrand).
+function updateDevTestArtifactBtnVisibility() {
+  const devBtn = document.getElementById('devTestArtifactBtn');
+  if (!devBtn) return;
+  devBtn.style.display = (isLocalDev() && curBrand === 'claude') ? 'flex' : 'none';
+}
+// ════════════════════════ FIN DEV TEST ═══════════════════════════
 
 boot();
 </script>
