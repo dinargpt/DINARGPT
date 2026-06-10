@@ -582,21 +582,6 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 }
 ::-webkit-scrollbar{width:5px;height:5px}
 ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
-
-/* ════════════════════════════════════════════════════════════════
-   🧪 DEV TEST — ARTIFACTS (LOCAL UNIQUEMENT) — À SUPPRIMER AVANT PROD
-   Bloc entier supprimable : ce <style>, le <button> dans le <body>,
-   et le bloc JS marqué "FIN DEV TEST" plus bas.
-   ════════════════════════════════════════════════════════════════ */
-.dev-test-artifact-btn{
-  display:none;position:fixed;bottom:16px;right:16px;z-index:200;
-  align-items:center;gap:6px;background:rgba(249,115,22,.12);
-  border:1px dashed #f97316;color:#fb923c;padding:8px 14px;
-  border-radius:99px;font-family:var(--fb);font-size:12px;font-weight:600;
-  cursor:pointer;backdrop-filter:blur(6px);transition:all .12s;
-}
-.dev-test-artifact-btn:hover{background:rgba(249,115,22,.22);transform:translateY(-1px)}
-/* ════ FIN DEV TEST CSS ════ */
 </style>
 </head>
 <body>
@@ -817,12 +802,6 @@ Voulez-vous vraiment désactiver le Mode Auto ?</div>
   </div>
 </div>
 
-<!-- 🧪 DEV TEST — ARTIFACTS (LOCAL UNIQUEMENT) — À SUPPRIMER AVANT PROD -->
-<button class="dev-test-artifact-btn" id="devTestArtifactBtn" onclick="devTestArtifact()" title="Injecte une fausse réponse HTML pour tester le panneau Artifact (visible en local uniquement)">
-  🧪 Tester Artifact
-</button>
-<!-- FIN DEV TEST BUTTON -->
-
 <script>
 // ════════════════════════════════════════════════════════════════
 // AI DATA
@@ -926,7 +905,6 @@ function setBrand(k){
   applyTheme(k);                                      // re-teinte l'UI sur la marque active
   paintEngineBar(); buildDropdown();
   if(member) renderSb();                               // met à jour les pastilles tintées de la sidebar
-  updateDevTestArtifactBtnVisibility();                // 🧪 bouton dev Artifacts = exclusif Claude
 }
 function setTier(id){
   curTierId=id; localStorage.setItem('dinargpt_tier',id);
@@ -1134,7 +1112,6 @@ async function boot() {
   buildEngineBar();
   buildDropdown();
   renderSb();
-  updateDevTestArtifactBtnVisibility();   // 🧪 bouton dev Artifacts = exclusif Claude
   updateAutoModeUI();                     // Initialiser le toggle Mode Auto
   await loadConvs();
   showWelcome();
@@ -2404,67 +2381,6 @@ function sendFollowUp(instruction) {
   ta.value = instruction;
   sendMsg();
 }
-
-// ════════════════════════════════════════════════════════════════
-// 🧪 DEV TEST — ARTIFACTS (LOCAL UNIQUEMENT) — À SUPPRIMER AVANT PROD
-// Bloc entier supprimable : ce script, le <button id="devTestArtifactBtn">
-// dans le <body>, et le CSS ".dev-test-artifact-btn" en haut du fichier.
-// N'appelle aucune API — injecte juste un faux échange dans le chat
-// pour vérifier visuellement le panneau Artifact (Aperçu/Code/Fichiers).
-// ════════════════════════════════════════════════════════════════
-function isLocalDev() {
-  const h = location.hostname;
-  return h === 'localhost' || h === '127.0.0.1' || h === '' || h.startsWith('192.168.');
-}
-
-const DEV_TEST_ARTIFACT_HTML = `<!DOCTYPE html>
-<html>
-<head>
-<style>
-body { font-family: Arial; background: #111; color: white; }
-.card { padding: 40px; border-radius: 20px; background: #222; }
-</style>
-</head>
-<body>
-<div class="card">
-<h1>Bienvenue sur DinarGPT</h1>
-<p>Ceci est un artifact HTML généré automatiquement.</p>
-</div>
-</body>
-</html>`;
-
-function devTestArtifact() {
-  if (!member) { alert('Connecte-toi d\'abord (member non chargé).'); return; }
-
-  setEmpty(false);
-  if (!document.getElementById('msgsWrap')) {
-    document.getElementById('chatContent').innerHTML = '<div class="msgs-wrap" id="msgsWrap"></div>';
-  }
-
-  const d = AI.claude; // Artifacts = exclusif Claude
-  const fakePrompt = '[TEST] Crée une landing page simple pour DinarGPT';
-
-  appendMsg('user', fakePrompt);
-  const artifact = appendMsg('assistant', DEV_TEST_ARTIFACT_HTML, d);
-  if (artifact) openArtifactPanel(artifact);
-
-  // Aperçu de la Smart Follow-up Card (sans appel IA)
-  const followUp = getSmartFollowUps({ userPrompt: fakePrompt, aiReply: DEV_TEST_ARTIFACT_HTML, artifactType: artifact ? artifact.type : null });
-  if (followUp.show) {
-    const lastBody = document.querySelector('#msgsWrap .msg-row.ai:last-child .ai-body');
-    if (lastBody) lastBody.appendChild(buildFollowUpCard(followUp));
-  }
-}
-
-// Visible uniquement en local ET quand Claude est le moteur actif (Artifacts
-// = exclusif Claude, cf. renderAiContent) — appelée au boot et à chaque
-// changement de moteur (setBrand).
-function updateDevTestArtifactBtnVisibility() {
-  const devBtn = document.getElementById('devTestArtifactBtn');
-  if (!devBtn) return;
-  devBtn.style.display = (isLocalDev() && curBrand === 'claude') ? 'flex' : 'none';
-}
-// ════════════════════════ FIN DEV TEST ═══════════════════════════
 
 boot();
 </script>
