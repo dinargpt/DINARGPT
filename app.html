@@ -230,16 +230,155 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 .eco-inner{background:rgba(249,115,22,.07);border:1px dashed rgba(249,115,22,.3);border-radius:10px;padding:10px 14px;font-size:13px;color:#fb923c;display:flex;align-items:center;gap:10px}
 .eco-btn{margin-left:auto;background:#f97316;color:#fff;border:none;border-radius:6px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;font-family:var(--fb)}
 
-/* INPUT */
+/* INPUT & COMPOSER BAR (PREMIUM) */
 .input-wrap{padding:12px 20px 18px;flex-shrink:0;background:var(--bg)}
 .input-inner{max-width:768px;margin:0 auto}
-.input-box{background:var(--input-bg);border:1px solid var(--border);border-radius:14px;display:flex;align-items:flex-end;gap:8px;padding:10px 12px;transition:border-color .2s,box-shadow .2s}
-.input-box:focus-within{border-color:var(--ai-color);box-shadow:0 0 0 3px var(--ai-soft)}
-.input-ta{flex:1;background:none;border:none;outline:none;color:var(--white);font-family:var(--fb);font-size:15px;resize:none;max-height:200px;line-height:1.6;padding:3px 0}
-.input-ta::placeholder{color:var(--muted)}
-.send-btn{width:36px;height:36px;border-radius:9px;flex-shrink:0;background:var(--ai-color);border:none;cursor:pointer;color:#fff;display:flex;align-items:center;justify-content:center;transition:opacity .15s,transform .12s,background .3s}
-.send-btn:hover{opacity:.85;transform:scale(1.04)}
-.send-btn:disabled{opacity:.35;cursor:default;transform:none}
+
+/* Composer Wrapper - Premium Layout */
+.composer-wrapper{
+  display:flex;align-items:flex-end;gap:10px;
+  background:rgba(16,163,127,.05);border:1px solid rgba(16,163,127,.15);
+  border-radius:20px;padding:10px 10px 10px 10px;
+  transition:background .2s,border-color .2s,box-shadow .2s;
+  position:relative;
+}
+.composer-wrapper:focus-within{
+  background:rgba(16,163,127,.08);border-color:var(--ai-color);
+  box-shadow:0 0 0 2px var(--ai-soft),0 4px 16px rgba(16,163,127,.1);
+}
+
+/* Bouton + Principal */
+.composer-plus-btn{
+  width:40px;height:40px;border-radius:50%;
+  background:var(--ai-color);border:none;
+  color:#fff;cursor:pointer;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;transition:all .2s;
+  box-shadow:0 2px 8px rgba(16,163,127,.2);
+}
+.composer-plus-btn:hover{
+  transform:scale(1.08);box-shadow:0 4px 12px rgba(16,163,127,.3);
+  background:var(--ai-color);
+}
+.composer-plus-btn:active{transform:scale(0.95)}
+
+/* Menu Flottant */
+.composer-menu{
+  display:none;position:absolute;bottom:calc(100% + 12px);left:0;
+  background:#1a1a2e;border:1px solid var(--border);
+  border-radius:14px;width:320px;max-height:480px;
+  overflow-y:auto;box-shadow:0 12px 40px rgba(0,0,0,.4);
+  z-index:150;animation:menuSlideUp .2s ease;flex-direction:column;
+}
+.composer-menu.open{display:flex}
+@keyframes menuSlideUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.composer-menu-header{
+  padding:12px 14px;font-size:12px;font-weight:600;
+  color:var(--muted2);text-transform:uppercase;
+  letter-spacing:.5px;border-bottom:1px solid var(--border);
+}
+
+.composer-menu-group{display:flex;flex-direction:column}
+.composer-menu-group:last-child{border-bottom:none}
+
+.composer-menu-label{
+  padding:10px 14px 4px;font-size:10px;
+  font-weight:600;color:var(--muted2);
+  text-transform:uppercase;letter-spacing:.4px;
+}
+
+.composer-menu-item{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;
+  background:none;border:none;cursor:pointer;
+  color:var(--white);font-family:var(--fb);text-align:left;
+  transition:background .12s,color .12s;width:100%;
+}
+.composer-menu-item:hover:not(:disabled){background:var(--hover)}
+.composer-menu-item i{font-size:18px;flex-shrink:0;color:var(--ai-color)}
+
+.composer-menu-text{flex:1;min-width:0}
+.composer-menu-name{
+  font-size:13px;font-weight:500;color:var(--white);
+  margin-bottom:2px;
+}
+.composer-menu-desc{
+  font-size:11px;color:var(--muted);line-height:1.3;
+}
+
+.composer-menu-badge{
+  font-size:10px;font-weight:600;
+  background:rgba(249,115,22,.15);color:#fb923c;
+  padding:3px 8px;border-radius:4px;flex-shrink:0;
+}
+
+.composer-menu-item-disabled{
+  opacity:.5;cursor:not-allowed;color:var(--muted);
+}
+.composer-menu-item-disabled i{color:var(--muted)}
+
+.composer-menu-divider{
+  height:1px;background:var(--border);margin:4px 0;
+}
+
+/* Textarea dans Composer */
+.composer-ta{
+  flex:1;background:none;border:none;outline:none;
+  color:var(--white);font-family:var(--fb);font-size:15px;
+  resize:none;max-height:200px;line-height:1.6;padding:8px 0;
+}
+.composer-ta::placeholder{color:var(--muted)}
+
+/* Secondary Actions (photo, micro) */
+.composer-secondary-actions{
+  display:flex;gap:4px;flex-shrink:0;
+}
+.composer-icon-btn{
+  width:32px;height:32px;border-radius:8px;
+  background:none;border:none;cursor:pointer;
+  color:var(--muted);font-size:16px;
+  display:flex;align-items:center;justify-content:center;
+  transition:background .12s,color .12s;
+}
+.composer-icon-btn:hover{background:rgba(16,163,127,.1);color:var(--ai-color)}
+
+/* Model Pill */
+.composer-model-pill{position:relative;flex-shrink:0}
+.composer-model-btn{
+  display:flex;align-items:center;gap:6px;
+  background:rgba(16,163,127,.1);border:1px solid rgba(16,163,127,.2);
+  color:var(--white);padding:6px 10px;border-radius:99px;
+  font-family:var(--fb);font-size:12px;font-weight:500;
+  cursor:pointer;transition:all .12s;white-space:nowrap;
+}
+.composer-model-btn:hover{
+  background:rgba(16,163,127,.15);border-color:rgba(16,163,127,.3);
+}
+.composer-model-btn .d{
+  width:7px;height:7px;border-radius:50%;flex-shrink:0;
+}
+.composer-model-btn .pl{
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  max-width:100px;
+}
+
+/* Send Button (Premium) */
+.composer-send-btn{
+  width:38px;height:38px;border-radius:50%;
+  background:var(--ai-color);border:none;
+  cursor:pointer;color:#fff;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  transition:all .15s;box-shadow:0 2px 8px rgba(16,163,127,.15);
+}
+.composer-send-btn:hover{
+  transform:scale(1.06);box-shadow:0 4px 12px rgba(16,163,127,.25);
+}
+.composer-send-btn:active{transform:scale(0.94)}
+.composer-send-btn:disabled{
+  opacity:.35;cursor:not-allowed;transform:none;
+  box-shadow:none;
+}
+
 .input-hint{text-align:center;font-size:11.5px;color:var(--muted2);margin-top:7px}
 .input-disclaimer{text-align:center;font-size:10.5px;color:var(--muted2);margin-top:3px}
 
@@ -286,9 +425,22 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 @keyframes micpulse{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.45)}50%{box-shadow:0 0 0 7px rgba(239,68,68,0)}}
 
 /* ── MODE AUTO TOGGLE ── */
-.auto-mode-toggle{display:flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid var(--border);border-radius:99px;background:transparent;color:var(--muted2);cursor:pointer;font-family:var(--fb);font-size:12.5px;font-weight:500;transition:.14s;flex-shrink:0;white-space:nowrap}
-.auto-mode-toggle:hover{border-color:var(--ai-color);color:var(--white)}
-.auto-mode-toggle.on{background:var(--ai-soft);border-color:var(--ai-color);color:var(--ai-color);font-weight:600}
+.auto-mode-toggle{
+  display:flex;align-items:center;gap:8px;padding:8px 14px;
+  border:1px solid rgba(16,163,127,.3);border-radius:99px;
+  background:rgba(16,163,127,.05);color:var(--muted2);
+  cursor:pointer;font-family:var(--fb);font-size:12.5px;font-weight:500;
+  transition:.14s;flex-shrink:0;white-space:nowrap;
+  margin-top:8px;align-self:center;
+}
+.auto-mode-toggle:hover{
+  border-color:var(--ai-color);color:var(--white);
+  background:rgba(16,163,127,.08);
+}
+.auto-mode-toggle.on{
+  background:var(--ai-soft);border-color:var(--ai-color);
+  color:var(--ai-color);font-weight:600;
+}
 .auto-mode-toggle i{font-size:14px;transition:.14s}
 .auto-mode-toggle.on i{animation:pulse-bolt .6s ease infinite}
 @keyframes pulse-bolt{0%,100%{opacity:.7;transform:scale(1)}50%{opacity:1;transform:scale(1.1)}}
@@ -564,15 +716,30 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
   .sug-grid{grid-template-columns:1fr}
   .msgs-wrap{padding:18px 16px 6px}
   .input-wrap{padding:10px 14px 16px}
-  /* Sélecteur — éviter le débordement de la tools-row sur petit écran */
+
+  /* Composer Bar Mobile */
+  .composer-wrapper{gap:8px;padding:8px 8px 8px 8px;border-radius:16px}
+  .composer-plus-btn{width:36px;height:36px;font-size:16px}
+  .composer-ta{font-size:14px}
+  .composer-icon-btn{width:30px;height:30px;font-size:15px}
+  .composer-send-btn{width:36px;height:36px}
+  .composer-model-btn{font-size:11px;padding:5px 8px}
+
+  /* Menu Flottant Mobile → Bottom Sheet */
+  .composer-menu{
+    position:fixed;bottom:0;left:0;right:0;
+    width:100%;max-height:70vh;
+    border-radius:20px 20px 0 0;
+    border-bottom:none;
+  }
+
+  /* Mode Auto Mobile */
+  .auto-mode-toggle{font-size:11.5px;padding:6px 10px}
+
+  /* Sélecteur — éviter le débordement */
   .engines{gap:7px}
   .eng{padding:7px 12px}
   .cmp-btn span,.cmp-btn{font-size:12px}
-  .tools-row{gap:6px}
-  .iconbtn{width:34px;height:34px}
-  .iconbtn i{font-size:18px}
-  .pickbtn{max-width:130px;padding:7px 9px}
-  .pickbtn .pl{font-size:12px}
   .menu{width:220px}
 }
 @media(max-width:560px){
@@ -684,69 +851,164 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
           <button class="att-prev-remove" onclick="removeAttachment()">✕</button>
         </div>
 
-        <div class="input-box" style="flex-direction:column;align-items:stretch;gap:0">
-          <textarea class="input-ta" id="inputTA" placeholder="Écris ton message…" rows="1" onkeydown="onKey(event)" oninput="autoH(this)"></textarea>
+        <!-- Composer Bar Premium -->
+        <div class="composer-wrapper">
+          <!-- Bouton + Principal (entry point) -->
+          <button class="composer-plus-btn" id="composerPlusBtn" onclick="toggleComposerMenu(event)" title="Options d'ajout" aria-label="Ajouter du contenu">
+            <i class="ti ti-plus"></i>
+          </button>
 
-          <div class="tools-row">
-            <div class="tools-left">
-          <!-- Photo (grisée si le modèle n'a pas la vision — §5) -->
-          <button class="iconbtn" id="btnPhoto" onclick="triggerUpload('image')" title="Ajouter une photo" aria-label="Ajouter une photo"><i class="ti ti-photo"></i></button>
-          <!-- Document (toujours actif) : PDF + fichier texte -->
-          <div style="position:relative;flex-shrink:0">
-            <button class="iconbtn" id="btnDoc" onclick="toggleAttachMenu(event)" title="Ajouter un document" aria-label="Ajouter un document"><i class="ti ti-paperclip"></i></button>
-            <div class="attach-menu" id="attachMenu">
-              <button class="attach-item" onclick="triggerUpload('pdf')">
-                <div class="attach-item-icon" style="background:rgba(239,68,68,.15);color:#ef4444">📄</div>
-                <div class="attach-item-info">
-                  <div class="attach-item-name">Document PDF</div>
-                  <div class="attach-item-desc">Analyse et résumé</div>
+          <!-- Menu flottant du bouton + -->
+          <div class="composer-menu" id="composerMenu">
+            <div class="composer-menu-header">Ajouter du contenu</div>
+
+            <!-- Groupe Fichiers -->
+            <div class="composer-menu-group">
+              <div class="composer-menu-label">Fichiers</div>
+              <button class="composer-menu-item" onclick="triggerUpload('image');closeComposerMenu()">
+                <i class="ti ti-photo"></i>
+                <div class="composer-menu-text">
+                  <div class="composer-menu-name">Ajouter une image</div>
+                  <div class="composer-menu-desc">PNG, JPG, WebP</div>
                 </div>
               </button>
-              <button class="attach-item" onclick="triggerUpload('file')">
-                <div class="attach-item-icon" style="background:rgba(16,163,127,.15);color:#10a37f">📎</div>
-                <div class="attach-item-info">
-                  <div class="attach-item-name">Fichier texte</div>
-                  <div class="attach-item-desc">TXT, CSV, JSON, code</div>
+              <button class="composer-menu-item" onclick="triggerUpload('pdf');closeComposerMenu()">
+                <i class="ti ti-file-pdf"></i>
+                <div class="composer-menu-text">
+                  <div class="composer-menu-name">Ajouter un PDF</div>
+                  <div class="composer-menu-desc">Analyse et résumé</div>
                 </div>
               </button>
-              <button class="attach-item" onclick="triggerUpload('office')">
-                <div class="attach-item-icon" style="background:rgba(11,110,79,.15);color:#0b6e4f">📊</div>
-                <div class="attach-item-info">
-                  <div class="attach-item-name">Excel, Word, PDF, PowerPoint</div>
-                  <div class="attach-item-desc">Analyse de fichiers bureautiques</div>
+              <button class="composer-menu-item" onclick="triggerUpload('file');closeComposerMenu()">
+                <i class="ti ti-file-text"></i>
+                <div class="composer-menu-text">
+                  <div class="composer-menu-name">Fichier texte</div>
+                  <div class="composer-menu-desc">TXT, CSV, JSON, code</div>
                 </div>
+              </button>
+              <button class="composer-menu-item" onclick="triggerUpload('office');closeComposerMenu()">
+                <i class="ti ti-file-spreadsheet"></i>
+                <div class="composer-menu-text">
+                  <div class="composer-menu-name">Excel, Word, PowerPoint</div>
+                  <div class="composer-menu-desc">Analyse bureautique</div>
+                </div>
+              </button>
+            </div>
+
+            <!-- Séparateur -->
+            <div class="composer-menu-divider"></div>
+
+            <!-- Groupe Actions -->
+            <div class="composer-menu-group">
+              <div class="composer-menu-label">Actions</div>
+              <button class="composer-menu-item" onclick="closeComposerMenu()">
+                <i class="ti ti-sparkles"></i>
+                <div class="composer-menu-text">
+                  <div class="composer-menu-name">Créer un Artifact</div>
+                  <div class="composer-menu-desc">HTML, SVG, visualisation</div>
+                </div>
+              </button>
+              <button class="composer-menu-item" onclick="closeComposerMenu()">
+                <i class="ti ti-table"></i>
+                <div class="composer-menu-text">
+                  <div class="composer-menu-name">Générer Excel</div>
+                  <div class="composer-menu-desc">Classeur structuré</div>
+                </div>
+              </button>
+              <button class="composer-menu-item" onclick="closeComposerMenu()">
+                <i class="ti ti-file-text"></i>
+                <div class="composer-menu-text">
+                  <div class="composer-menu-name">Générer Word</div>
+                  <div class="composer-menu-desc">Document formaté</div>
+                </div>
+              </button>
+              <button class="composer-menu-item" onclick="closeComposerMenu()">
+                <i class="ti ti-file-pdf"></i>
+                <div class="composer-menu-text">
+                  <div class="composer-menu-name">Générer PDF</div>
+                  <div class="composer-menu-desc">Rapport professionnel</div>
+                </div>
+              </button>
+              <button class="composer-menu-item" onclick="closeComposerMenu()">
+                <i class="ti ti-presentation"></i>
+                <div class="composer-menu-text">
+                  <div class="composer-menu-name">Générer PowerPoint</div>
+                  <div class="composer-menu-desc">Présentation slide</div>
+                </div>
+              </button>
+            </div>
+
+            <!-- Séparateur -->
+            <div class="composer-menu-divider"></div>
+
+            <!-- Groupe Roadmap (grisé) -->
+            <div class="composer-menu-group">
+              <div class="composer-menu-label">Bientôt disponible</div>
+              <button class="composer-menu-item composer-menu-item-disabled" disabled>
+                <i class="ti ti-brand-github"></i>
+                <div class="composer-menu-text">
+                  <div class="composer-menu-name">GitHub</div>
+                  <div class="composer-menu-desc">Importer depuis un repo</div>
+                </div>
+                <span class="composer-menu-badge">Bientôt</span>
+              </button>
+              <button class="composer-menu-item composer-menu-item-disabled" disabled>
+                <i class="ti ti-plug"></i>
+                <div class="composer-menu-text">
+                  <div class="composer-menu-name">Connecteurs</div>
+                  <div class="composer-menu-desc">Slack, Email, Zapier</div>
+                </div>
+                <span class="composer-menu-badge">Bientôt</span>
+              </button>
+              <button class="composer-menu-item composer-menu-item-disabled" disabled>
+                <i class="ti ti-puzzle"></i>
+                <div class="composer-menu-text">
+                  <div class="composer-menu-name">Plugins</div>
+                  <div class="composer-menu-desc">Extensions personnalisées</div>
+                </div>
+                <span class="composer-menu-badge">Bientôt</span>
               </button>
             </div>
           </div>
-          <!-- Micro (dictée vocale fr-FR) -->
-          <button class="iconbtn" id="btnMic" onclick="toggleMic()" title="Dicter" aria-label="Dicter au micro"><i class="ti ti-microphone"></i></button>
 
-          <!-- Inputs fichiers cachés -->
-          <input type="file" id="uploadImage" accept="image/*" style="display:none" onchange="handleFileSelect(this,'image')">
-          <input type="file" id="uploadPDF" accept=".pdf" style="display:none" onchange="handleFileSelect(this,'pdf')">
-          <input type="file" id="uploadFile" accept=".txt,.csv,.json,.js,.py,.html,.css,.md,.xml" style="display:none" onchange="handleFileSelect(this,'file')">
-          <input type="file" id="uploadOffice" accept=".xlsx,.xls,.csv,.pdf,.docx,.pptx" style="display:none" onchange="handleFileSelect(this,'office')">
-          <input type="file" id="uploadCamera" accept="image/*" capture="environment" style="display:none" onchange="handleFileSelect(this,'image')">
-            </div>
+          <!-- Textarea dans la Composer Bar -->
+          <textarea class="input-ta composer-ta" id="inputTA" placeholder="Demandez à DinarGPT de créer, analyser ou résumer…" rows="1" onkeydown="onKey(event)" oninput="autoH(this)"></textarea>
 
-            <div class="tools-right">
-              <!-- Toggle Mode Auto -->
-              <button class="auto-mode-toggle on" id="autoModeToggle" onclick="toggleAutoMode(event)" title="Mode Auto : sélection intelligente du modèle">
-                <i class="ti ti-zap"></i><span>Mode Auto</span>
-              </button>
-              <!-- Sélecteur de modèle niveau 2 (§4.2) -->
-              <div class="modelpick" id="modelPick">
-                <button class="pickbtn" id="pickBtn" onclick="togglePickMenu(event)" aria-haspopup="listbox" aria-label="Choisir le modèle">
-                  <span class="d" id="pickDot"></span><span class="pl" id="pickLabel">—</span><i class="ti ti-chevron-up chev"></i>
-                </button>
-                <div class="menu" id="pickMenu" role="listbox"></div>
-              </div>
-              <button class="send-btn" id="sendBtn" onclick="sendMsg()">
-                <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M1 7.5h13M8.5 2l5.5 5.5L8.5 13" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              </button>
-            </div>
+          <!-- Secondary Actions (photo, micro) -->
+          <div class="composer-secondary-actions">
+            <button class="composer-icon-btn" id="btnPhoto" onclick="triggerUpload('image')" title="Ajouter une photo" aria-label="Ajouter une photo">
+              <i class="ti ti-photo"></i>
+            </button>
+            <button class="composer-icon-btn" id="btnMic" onclick="toggleMic()" title="Dicter" aria-label="Dicter au micro">
+              <i class="ti ti-microphone"></i>
+            </button>
           </div>
+
+          <!-- Model Selector (mini pill) -->
+          <div class="composer-model-pill" id="modelPick">
+            <button class="composer-model-btn" id="pickBtn" onclick="togglePickMenu(event)" aria-haspopup="listbox" aria-label="Choisir le modèle">
+              <span class="d" id="pickDot"></span><span class="pl" id="pickLabel">—</span>
+            </button>
+            <div class="menu" id="pickMenu" role="listbox"></div>
+          </div>
+
+          <!-- Send Button (Premium) -->
+          <button class="composer-send-btn" id="sendBtn" onclick="sendMsg()" title="Envoyer" aria-label="Envoyer">
+            <svg width="16" height="16" viewBox="0 0 15 15" fill="none"><path d="M1 7.5h13M8.5 2l5.5 5.5L8.5 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
         </div>
+
+        <!-- Mode Auto Toggle (above composer) -->
+        <button class="auto-mode-toggle on" id="autoModeToggle" onclick="toggleAutoMode(event)" title="Mode Auto : sélection intelligente du modèle">
+          <i class="ti ti-zap"></i><span>Mode Auto</span>
+        </button>
+
+        <!-- Inputs fichiers cachés -->
+        <input type="file" id="uploadImage" accept="image/*" style="display:none" onchange="handleFileSelect(this,'image')">
+        <input type="file" id="uploadPDF" accept=".pdf" style="display:none" onchange="handleFileSelect(this,'pdf')">
+        <input type="file" id="uploadFile" accept=".txt,.csv,.json,.js,.py,.html,.css,.md,.xml" style="display:none" onchange="handleFileSelect(this,'file')">
+        <input type="file" id="uploadOffice" accept=".xlsx,.xls,.csv,.pdf,.docx,.pptx" style="display:none" onchange="handleFileSelect(this,'office')">
+        <input type="file" id="uploadCamera" accept="image/*" capture="environment" style="display:none" onchange="handleFileSelect(this,'image')">
         <div class="input-hint">Propulsé par GPT, Claude, Gemini &amp; DeepSeek · moteur actif : <b id="curModel">—</b> (<span id="curCr">—</span> cr/msg)</div>
         <div class="input-disclaimer">DinarGPT est un service indépendant, non affilié à OpenAI, Anthropic ou Google.</div>
       </div>
@@ -920,10 +1182,44 @@ function setTier(id){
   buildDropdown();
 }
 
-// Ouverture / fermeture du dropdown
+// Ouverture / fermeture du dropdown modèle
 function togglePickMenu(e){ e.stopPropagation(); document.getElementById('modelPick').classList.toggle('open'); }
 function closePickMenu(){ document.getElementById('modelPick')?.classList.remove('open'); }
 document.addEventListener('click',e=>{ const mp=document.getElementById('modelPick'); if(mp&&!mp.contains(e.target)) mp.classList.remove('open'); });
+
+// Menu flottant du bouton + (Composer Menu)
+function toggleComposerMenu(e){
+  e.stopPropagation();
+  const menu=document.getElementById('composerMenu');
+  if(menu.classList.contains('open')){
+    closeComposerMenu();
+  }else{
+    menu.classList.add('open');
+    document.addEventListener('click',handleComposerMenuClose);
+    document.addEventListener('keydown',handleComposerMenuEscape);
+  }
+}
+
+function closeComposerMenu(){
+  const menu=document.getElementById('composerMenu');
+  menu.classList.remove('open');
+  document.removeEventListener('click',handleComposerMenuClose);
+  document.removeEventListener('keydown',handleComposerMenuEscape);
+}
+
+function handleComposerMenuClose(e){
+  const menu=document.getElementById('composerMenu');
+  const btn=document.getElementById('composerPlusBtn');
+  if(!menu.contains(e.target)&&!btn.contains(e.target)){
+    closeComposerMenu();
+  }
+}
+
+function handleComposerMenuEscape(e){
+  if(e.key==='Escape'){
+    closeComposerMenu();
+  }
+}
 
 // Envoyé au serveur : marque choisie + ID RÉEL du tier (étiquette honnête §3)
 function effectiveAiChoice(){ return curBrand; }
