@@ -709,6 +709,13 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
                   <div class="attach-item-desc">TXT, CSV, JSON, code</div>
                 </div>
               </button>
+              <button class="attach-item" onclick="triggerUpload('office')">
+                <div class="attach-item-icon" style="background:rgba(11,110,79,.15);color:#0b6e4f">📊</div>
+                <div class="attach-item-info">
+                  <div class="attach-item-name">Excel, Word, PDF, PowerPoint</div>
+                  <div class="attach-item-desc">Analyse de fichiers bureautiques</div>
+                </div>
+              </button>
             </div>
           </div>
           <!-- Micro (dictée vocale fr-FR) -->
@@ -718,6 +725,7 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
           <input type="file" id="uploadImage" accept="image/*" style="display:none" onchange="handleFileSelect(this,'image')">
           <input type="file" id="uploadPDF" accept=".pdf" style="display:none" onchange="handleFileSelect(this,'pdf')">
           <input type="file" id="uploadFile" accept=".txt,.csv,.json,.js,.py,.html,.css,.md,.xml" style="display:none" onchange="handleFileSelect(this,'file')">
+          <input type="file" id="uploadOffice" accept=".xlsx,.xls,.csv,.pdf,.docx,.pptx" style="display:none" onchange="handleFileSelect(this,'office')">
           <input type="file" id="uploadCamera" accept="image/*" capture="environment" style="display:none" onchange="handleFileSelect(this,'image')">
             </div>
 
@@ -801,6 +809,7 @@ Voulez-vous vraiment désactiver le Mode Auto ?</div>
     </div>
   </div>
 </div>
+
 
 <script>
 // ════════════════════════════════════════════════════════════════
@@ -1228,6 +1237,10 @@ function quickSend(t){document.getElementById('inputTA').value=t;sendMsg();}
 
 async function sendMsg() {
   if(busy)return;
+  if (currentAttachment && currentAttachment.type === 'office' && currentAttachment.extracting) {
+    alert('Analyse du fichier en cours, patiente quelques secondes…');
+    return;
+  }
   if(micOn) stopMic();                 // §5 : arrêter la dictée avant d'envoyer
   const ta=document.getElementById('inputTA');
   const text=ta.value.trim();
@@ -1819,6 +1832,31 @@ async function handleFileSelect(input, type) {
     };
     reader.readAsDataURL(file);
 
+  } else if (type === 'office') {
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    const allowedExt = ['xlsx','xls','csv','pdf','docx','pptx'];
+    if (!allowedExt.includes(ext)) {
+      alert('Format non supporté. Formats acceptés : ' + allowedExt.join(', ').toUpperCase());
+      return;
+    }
+    reader.onload = (e) => {
+      const base64 = e.target.result.split(',')[1];
+      currentAttachment = {
+        type: 'office',
+        data: base64,
+        mimeType: file.type || 'application/octet-stream',
+        name: file.name,
+        size: file.size,
+        ext,
+        extracting: true,
+        extracted: null,
+        extractError: null,
+      };
+      showAttachPreview();
+      analyzeOfficeAttachment(currentAttachment);
+    };
+    reader.readAsDataURL(file);
+
   } else {
     // Fichier texte
     reader.onload = (e) => {
@@ -1834,6 +1872,31 @@ async function handleFileSelect(input, type) {
   }
 }
 
+// Envoie le fichier "office" (Excel/CSV/PDF/Word/PowerPoint) à
+// /api/files/extract pour résumé + contenu textuel exploitable par l'IA.
+async function analyzeOfficeAttachment(att) {
+  try {
+    const res = await fetch('/api/files/extract', {
+      method: 'POST',
+      headers: await authHeaders(),
+      body: JSON.stringify({ filename: att.name, file_base64: att.data }),
+    });
+    const result = await res.json();
+    if (!res.ok) throw new Error(result.error || "Échec de l'analyse du fichier.");
+    if (currentAttachment === att) {
+      att.extracted = result;
+      att.extracting = false;
+      showAttachPreview();
+    }
+  } catch (err) {
+    if (currentAttachment === att) {
+      att.extracting = false;
+      att.extractError = String(err.message || err);
+      showAttachPreview();
+    }
+  }
+}
+
 function showAttachPreview() {
   const prev = document.getElementById('attachPreview');
   const icon = document.getElementById('attIcon');
@@ -1843,9 +1906,21 @@ function showAttachPreview() {
   const icons = { image:'🖼️', pdf:'📄', text:'📎' };
   const types = { image:'Image', pdf:'Document PDF', text:'Fichier texte' };
 
-  icon.textContent = icons[currentAttachment.type] || '📎';
-  name.textContent = currentAttachment.name;
-  type.textContent = types[currentAttachment.type] || 'Fichier';
+  if (currentAttachment.type === 'office') {
+    const officeIcons = { xlsx:'📊', xls:'📊', csv:'📊', docx:'📝', pptx:'🎨', pdf:'📄' };
+    const officeTypes = { xlsx:'Excel', xls:'Excel (.xls)', csv:'CSV', docx:'Word', pptx:'PowerPoint', pdf:'PDF' };
+    const sizeKb = Math.max(1, Math.round(currentAttachment.size / 1024));
+    let status = 'Analyse en cours…';
+    if (currentAttachment.extracted) status = currentAttachment.extracted.summary || 'Analysé';
+    else if (currentAttachment.extractError) status = '⚠️ ' + currentAttachment.extractError;
+    icon.textContent = officeIcons[currentAttachment.ext] || '📎';
+    name.textContent = currentAttachment.name;
+    type.textContent = (officeTypes[currentAttachment.ext] || 'Fichier') + ' · ' + sizeKb + ' Ko · ' + status;
+  } else {
+    icon.textContent = icons[currentAttachment.type] || '📎';
+    name.textContent = currentAttachment.name;
+    type.textContent = types[currentAttachment.type] || 'Fichier';
+  }
 
   prev.style.display = 'flex';
 
@@ -1904,10 +1979,22 @@ function buildApiMessages(msgs) {
         }
       ]
     };
+  } else if (currentAttachment.type === 'office') {
+    // Excel/CSV/PDF/Word/PowerPoint — contenu déjà extrait par /api/files/extract
+    const ex = currentAttachment.extracted;
+    let fileBlock;
+    if (ex && !ex.error) {
+      fileBlock = 'Fichier: ' + currentAttachment.name + ' (' + ex.type + ')\nRésumé: ' + ex.summary +
+        (ex.content ? '\n\nContenu extrait:\n' + ex.content : '');
+    } else {
+      fileBlock = 'Fichier: ' + currentAttachment.name + ' — analyse indisponible' +
+        (currentAttachment.extractError ? ' (' + currentAttachment.extractError + ')' : '') + '.';
+    }
+    apiMsgs[lastIdx].content = (userText ? userText + '\n\n' : 'Analyse ce fichier :\n\n') + fileBlock;
   } else {
     // Fichier texte — insérer directement dans le message
     const fileContent = currentAttachment.data.substring(0, 12000);
-    apiMsgs[lastIdx].content = (userText ? userText + '\n\n' : 'Analyse ce fichier:\n\n') + 
+    apiMsgs[lastIdx].content = (userText ? userText + '\n\n' : 'Analyse ce fichier:\n\n') +
       'Fichier: ' + currentAttachment.name + '\n```\n' + fileContent + '\n```';
   }
 
@@ -2381,6 +2468,7 @@ function sendFollowUp(instruction) {
   ta.value = instruction;
   sendMsg();
 }
+
 
 boot();
 </script>
