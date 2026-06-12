@@ -1647,6 +1647,25 @@ async function callAI(userText) {
     try { agentPrompt = JSON.parse(savedAgent).prompt || ''; } catch(e){}
   }
 
+  // ── Routing fichier vs Artifact web ───────────────────────────────
+  // Si l'utilisateur demande un FICHIER bureautique (PDF/Word/Excel/PPT) et
+  // PAS une page web, le résultat principal doit être un VRAI fichier
+  // téléchargeable — pas un Artifact HTML. On (1) demande à l'IA de répondre
+  // en markdown structuré (jamais en HTML), (2) désactive la détection
+  // d'Artifact pour cette réponse, (3) auto-génère le fichier après coup.
+  const fileFormat = fileFormatWanted(userText);
+  const webIntent  = wantsWebArtifact(userText);
+  const fileIntent = !!fileFormat && !webIntent && hasCreationIntent(userText);
+  const allowArtifact = !fileIntent;
+  if (fileIntent) {
+    const fmtLabel = { pdf:'PDF', word:'Word', excel:'Excel', ppt:'PowerPoint' }[fileFormat] || 'PDF';
+    agentPrompt += ' [CONSIGNE FORMAT] L\'utilisateur veut un FICHIER ' + fmtLabel +
+      ' téléchargeable. Rédige une réponse COMPLÈTE, riche et bien structurée en MARKDOWN ' +
+      '(titres #/##, listes à puces, tableaux | … |' + (fileFormat === 'excel' ? ' avec des données chiffrées' : '') +
+      '). N\'utilise JAMAIS de balises HTML, ni de bloc ```html, ni de CSS : le beau design ' +
+      'sera appliqué automatiquement lors de la conversion en fichier.';
+  }
+
   const typingEl=addTyping(d);
 
   try {
@@ -1726,7 +1745,7 @@ async function callAI(userText) {
             const token=parsed.choices?.[0]?.delta?.content||'';
             if(token){
               reply+=token;
-              if (d === AI.claude && looksLikeArtifactInProgress(reply)) {
+              if (d === AI.claude && allowArtifact && looksLikeArtifactInProgress(reply)) {
                 // Évite d'injecter du HTML/SVG brut (mi-flux) dans le chat (§1/§5) :
                 // un indicateur léger le temps que la génération se termine.
                 // Artifacts = exclusif Claude, cf. renderAiContent.
@@ -1753,25 +1772,41 @@ async function callAI(userText) {
     }
 
     // Rendu final : texte normal + carte compacte si artifact détecté (§1/§2)
-    // Artifacts = exclusif Claude (cf. renderAiContent)
-    const artifact = renderAiContent(textDiv, reply, d === AI.claude);
+    // Artifacts = exclusif Claude (cf. renderAiContent) ET désactivés quand
+    // l'utilisateur demande un fichier bureautique (allowArtifact=false).
+    const artifact = renderAiContent(textDiv, reply, d === AI.claude && allowArtifact);
     if (artifact) openArtifactPanel(artifact);
 
     // Détecter le type de contenu et ajouter boutons
     const actDiv=document.createElement('div');actDiv.className='ai-actions';
-    // Boutons de génération de fichier — affichés UNIQUEMENT si l'utilisateur
-    // a demandé ce type de fichier (sinon pas de bouton). Chaque clic → moteur
-    // haute qualité (spec JSON → renderer) → carte fichier.
+    // Boutons de génération de fichier — affichés si l'utilisateur a demandé
+    // ce type de fichier. Le format PRINCIPAL (fileFormat) est toujours
+    // proposé. Chaque clic → moteur haute qualité (spec JSON → renderer).
+    const showBtn = {
+      excel: wantsExcel(userText),
+      word:  wantsWord(userText),
+      ppt:   wantsPpt(userText),
+      pdf:   wantsPdf(userText),
+    };
+    if (fileFormat) showBtn[fileFormat] = true;   // garantit le bouton du format demandé
     let acts = '<button class="ai-copy" onclick="copyTxt(this)" title="Copier"><i class="ti ti-copy"></i></button>';
-    if (wantsExcel(userText)) acts += '<button class="ai-dl-excel" onclick="generateExcelCard(this)">📊 Excel</button>';
-    if (wantsWord(userText))  acts += '<button class="ai-dl-word" onclick="generateWordCard(this)">📄 Word</button>';
-    if (wantsPpt(userText))   acts += '<button class="ai-dl-ppt" onclick="generatePptCard(this)">🎨 PowerPoint</button>';
-    if (wantsPdf(userText))   acts += '<button class="ai-dl-pdf" onclick="generatePdfCard(this)">📑 PDF</button>';
+    if (showBtn.excel) acts += '<button class="ai-dl-excel" onclick="generateExcelCard(this)">📊 Excel</button>';
+    if (showBtn.word)  acts += '<button class="ai-dl-word" onclick="generateWordCard(this)">📄 Word</button>';
+    if (showBtn.ppt)   acts += '<button class="ai-dl-ppt" onclick="generatePptCard(this)">🎨 PowerPoint</button>';
+    if (showBtn.pdf)   acts += '<button class="ai-dl-pdf" onclick="generatePdfCard(this)">📑 PDF</button>';
     actDiv.dataset.prompt = userText;   // mémorise la demande pour /api/excel & /api/docgen
     actDiv.innerHTML = acts;
     body.appendChild(actDiv);
     // Attacher les événements download
     attachDownloadEvents(actDiv, reply);
+
+    // Auto-génération : si l'utilisateur a clairement demandé un fichier (et
+    // pas une page web), on produit directement la carte fichier
+    // téléchargeable — comme ChatGPT/Claude — sans attendre un clic.
+    if (fileIntent && reply && planAllowsFiles()) {
+      console.log('[docgen] auto-génération', fileFormat);
+      autoGenerateFile(actDiv, fileFormat);
+    }
 
     if(reply){
       msgs.push({role:'assistant',content:reply});
@@ -2033,19 +2068,54 @@ function wantsWord(t){  return /\b(word|docx|document|lettre|courrier|contrat|at
 function wantsPpt(t){   return /\b(powerpoint|pptx|présentation|presentation|slides?|diapo\w*|pitch)\b/i.test(String(t || '')); }
 function wantsPdf(t){   return /\b(pdf)\b/i.test(String(t || '')); }
 
+// Format de fichier PRINCIPAL demandé (un seul, pour l'auto-génération).
+// Priorité aux mots-clés EXPLICITES de format (pdf/word/excel/ppt) sur les
+// mots génériques (rapport/document/fichier) — ainsi "rapport en PDF" → pdf.
+function fileFormatWanted(t){
+  const s = String(t || '');
+  if (/\b(excel|xlsx|tableur|classeur|feuille de calcul|spreadsheet)\b/i.test(s)) return 'excel';
+  if (/\b(powerpoint|pptx|présentation|presentation|diapo\w*|slides?|pitch)\b/i.test(s)) return 'ppt';
+  if (/\b(pdf)\b/i.test(s)) return 'pdf';
+  if (/\b(word|docx)\b/i.test(s)) return 'word';
+  if (/\b(document|lettre|courrier|contrat|attestation|devis|cv|curriculum|rapport)\b/i.test(s)) return 'word';
+  if (/\bfichier\b/i.test(s)) return 'pdf';   // "un fichier" générique → document PDF
+  return null;
+}
+
+// L'utilisateur veut-il un ARTIFACT WEB (site, page HTML, app, dashboard
+// interactif, preview web) ? Dans ce cas l'Artifact HTML reste prioritaire.
+function wantsWebArtifact(t){
+  return /\b(site\s*web|site\s*internet|page\s*web|page\s*html|html|css|web\s*app|application\s*web|webapp|dashboard|tableau\s*de\s*bord|interface|landing|maquette|prototype|composant|react|svg|animation|jeu|game|preview|aperçu\s*web)\b/i.test(String(t || ''));
+}
+
+// Le palier de l'utilisateur autorise-t-il la génération de fichiers ?
+// (Pro/Expert uniquement — aligné sur le gating serveur. Standard/Starter → non.)
+function planAllowsFiles(){
+  const p = String((member && member.plan) || '').toLowerCase();
+  return !(p === 'standard' || p === 'starter' || p === '');
+}
+
+// La demande exprime-t-elle une VRAIE intention de création/génération ?
+// Évite les faux positifs (« explique-moi le format PDF », « c'est quoi Excel »)
+// qui contiennent un mot-clé fichier sans vouloir générer quoi que ce soit.
+function hasCreationIntent(t){
+  const s = String(t || '');
+  return /\b(g[eé]n[eè]re|g[eé]n[eé]rer|cr[eé]e|cr[eé]er|fais|faire|produis|produire|r[eé]dige|r[eé]diger|pr[eé]pare|pr[eé]parer|transforme|transformer|convertis|convertir|exporte|exporter|t[eé]l[eé]charge|fournis|[eé]tablis|[eé]tablir|con[cç]ois|monte|veux|besoin|donne)\b/i.test(s);
+}
+
 // Génération de fichier (Excel/Word/PPT/PDF) → endpoint serveur → carte fichier dans le chat.
 function generateExcelCard(btn){ return generateFileFrom(btn, '/api/excel',  {},               'XLSX'); }
 function generateWordCard(btn){  return generateFileFrom(btn, '/api/docgen', { format:'word' }, 'DOCX'); }
 function generatePptCard(btn){   return generateFileFrom(btn, '/api/docgen', { format:'ppt' },  'PPTX'); }
 function generatePdfCard(btn){    return generateFileFrom(btn, '/api/docgen', { format:'pdf' },  'PDF'); }
 
-async function generateFileFrom(btn, endpoint, extra, iconLabel){
+async function generateFileFrom(btn, endpoint, extra, iconLabel, auto){
   const body = btn.closest('.ai-body');
   const content = body?.querySelector('.ai-text')?.innerText || '';
   const prompt = btn.closest('.ai-actions')?.dataset.prompt || '';
   const orig = btn.textContent;
   const format = extra.format || iconLabel;
-  console.log('[docgen] button clicked', format);
+  console.log('[docgen] button clicked', format, auto ? '(auto)' : '');
   btn.disabled = true; btn.textContent = '⏳ Génération...';
   try {
     console.log('[docgen] request sent', endpoint);
@@ -2059,7 +2129,8 @@ async function generateFileFrom(btn, endpoint, extra, iconLabel){
       let msg = 'Erreur de génération.', up = false;
       try { const e = await res.json(); if (e.error) msg = e.error; if (e.upgrade) up = true; } catch(_){}
       btn.textContent = up ? '🔒 Pro / Expert' : '❌ Erreur';
-      if (up) alert(msg);
+      // En auto, pas de popup intrusive : le bouton reste cliquable pour réessayer.
+      if (up && !auto) alert(msg);
       setTimeout(() => { btn.textContent = orig; btn.disabled = false; }, 2600);
       return;
     }
@@ -2073,6 +2144,21 @@ async function generateFileFrom(btn, endpoint, extra, iconLabel){
     btn.textContent = '❌ Erreur';
     setTimeout(() => { btn.textContent = orig; btn.disabled = false; }, 2600);
   }
+}
+
+// Déclenche l'auto-génération du fichier du format principal demandé (le
+// résultat attendu = une carte fichier téléchargeable, sans clic manuel).
+function autoGenerateFile(actDiv, format){
+  const map = {
+    excel: { sel: '.ai-dl-excel', endpoint: '/api/excel',  extra: {},               icon: 'XLSX' },
+    word:  { sel: '.ai-dl-word',  endpoint: '/api/docgen', extra: { format: 'word' }, icon: 'DOCX' },
+    ppt:   { sel: '.ai-dl-ppt',   endpoint: '/api/docgen', extra: { format: 'ppt' },  icon: 'PPTX' },
+    pdf:   { sel: '.ai-dl-pdf',   endpoint: '/api/docgen', extra: { format: 'pdf' },  icon: 'PDF'  },
+  };
+  const cfg = map[format];
+  if (!cfg) return;
+  const btn = actDiv.querySelector(cfg.sel);
+  if (btn) generateFileFrom(btn, cfg.endpoint, cfg.extra, cfg.icon, true);
 }
 
 // Téléchargement EXACT : on sauve précisément les octets produits par le serveur.
@@ -2595,7 +2681,19 @@ function renderAiContent(textDiv, content, isClaude) {
     return artifact;
   }
 
-  textDiv.innerHTML = marked.parse(content);
+  // Filet de sécurité : Artifact désactivé (ex. demande de fichier) mais l'IA
+  // a quand même renvoyé du HTML brut → on le neutralise (retire ```html,
+  // <style>, <script> exécutables) avant marked.parse pour éviter qu'un
+  // <style> ne « fuie » dans toute la page (cf. §5). Le texte reste lisible
+  // et alimente la génération du fichier.
+  let safe = content;
+  if (/```html|<\s*(style|script|!doctype|html|body)[\s>]/i.test(safe)) {
+    safe = safe
+      .replace(/```html\n?/gi, '').replace(/```/g, '')
+      .replace(/<\s*(style|script)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, '')
+      .replace(/<\/?(?:!doctype|html|head|body|meta|link)[^>]*>/gi, '');
+  }
+  textDiv.innerHTML = marked.parse(safe);
   return null;
 }
 
