@@ -185,8 +185,8 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 .ai-text a{color:var(--ai-color);text-decoration:underline}
 .ai-text hr{border:none;border-top:1px solid var(--border);margin:16px 0}
 .ai-actions{display:flex;gap:4px;margin-top:8px;flex-wrap:wrap}
-.ai-copy{background:none;border:none;padding:2px 6px;font-size:10px;color:rgba(255,255,255,.3);cursor:pointer;transition:all .12s;font-family:monospace;letter-spacing:0.5px}
-.ai-copy:hover{color:rgba(255,255,255,.6)}
+.ai-copy{background:none;border:none;padding:4px;font-size:14px;color:rgba(255,255,255,.35);cursor:pointer;transition:color .12s,background .12s;display:inline-flex;align-items:center;justify-content:center;border-radius:5px;line-height:1}
+.ai-copy:hover{color:rgba(255,255,255,.8);background:rgba(255,255,255,.06)}
 .ai-dl-excel{background:none;border:1px solid rgba(16,163,127,.4);border-radius:4px;padding:3px 10px;font-size:11px;color:rgba(16,163,127,.9);cursor:pointer;transition:all .12s;font-family:var(--fb);font-weight:500}
 .ai-dl-excel:hover{background:rgba(16,163,127,.08);border-color:rgba(16,163,127,.6)}
 .ai-dl-excel:disabled{opacity:.4;cursor:default}
@@ -262,10 +262,17 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 @keyframes menuSlideUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
 .composer-menu-header{
+  display:flex;align-items:center;gap:8px;
   padding:12px 14px;font-size:12px;font-weight:600;
   color:var(--muted2);text-transform:uppercase;
   letter-spacing:.5px;border-bottom:1px solid var(--border);
 }
+.composer-menu-back{
+  background:none;border:none;color:var(--muted2);cursor:pointer;
+  font-size:15px;padding:2px;display:flex;align-items:center;
+  border-radius:4px;transition:color .12s,background .12s;flex-shrink:0;
+}
+.composer-menu-back:hover{color:var(--white);background:var(--hover)}
 
 .composer-menu-group{display:flex;flex-direction:column}
 .composer-menu-group:last-child{border-bottom:none}
@@ -350,23 +357,6 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
   max-width:100px;
 }
 .composer-model-pill.open .menu{display:block;animation:menuIn .15s ease}
-
-/* File Type Submenu */
-.file-type-submenu{
-  position:absolute;bottom:calc(100% + 40px);left:0;
-  background:#1e1e1e;border:1px solid var(--border);
-  border-radius:12px;padding:8px;
-  z-index:160;box-shadow:0 8px 24px rgba(0,0,0,.3);
-  animation:menuSlideUp .2s ease;min-width:220px;
-}
-.file-type-item{
-  display:flex;align-items:center;gap:10px;padding:10px 12px;
-  background:none;border:none;cursor:pointer;
-  color:var(--white);font-family:var(--fb);font-size:13px;
-  transition:background .12s;border-radius:8px;width:100%;text-align:left;
-}
-.file-type-item:hover{background:var(--hover)}
-.file-type-item i{font-size:16px;flex-shrink:0;color:var(--ai-color)}
 
 /* Send Button (Premium) */
 .composer-send-btn{
@@ -1136,6 +1126,7 @@ function toggleComposerMenu(e){
   if(menu.classList.contains('open')){
     closeComposerMenu();
   }else{
+    renderComposerMenu();  // reset sur la vue principale (efface une éventuelle vue "fichiers" précédente)
     menu.classList.add('open');
     document.addEventListener('click',handleComposerMenuClose);
     document.addEventListener('keydown',handleComposerMenuEscape);
@@ -1266,25 +1257,26 @@ function analyzeLongDoc(){
   autoH(ta);
 }
 
-// Sous-menu fichiers (remplace les 4 options séparées)
+// Vue "Ajouter des fichiers" : remplace le contenu du menu + en place
+// (reste dans #composerMenu, donc les handlers open/close/outside-click/escape
+// existants continuent de fonctionner sans état supplémentaire à gérer).
 function openFileTypeMenu(){
-  const existing=document.getElementById('file-type-submenu');
-  if(existing){
-    existing.remove();
-    return;
-  }
-
   const menu=document.getElementById('composerMenu');
-  const submenu=document.createElement('div');
-  submenu.id='file-type-submenu';
-  submenu.className='file-type-submenu';
-  submenu.innerHTML=`
-    <div class="file-type-item" onclick="triggerUpload('image');closeComposerMenu()"><i class="ti ti-photo"></i> Images</div>
-    <div class="file-type-item" onclick="triggerUpload('pdf');closeComposerMenu()"><i class="ti ti-file-pdf"></i> PDF</div>
-    <div class="file-type-item" onclick="triggerUpload('office');closeComposerMenu()"><i class="ti ti-file-spreadsheet"></i> Excel/Word/PowerPoint</div>
-    <div class="file-type-item" onclick="triggerUpload('file');closeComposerMenu()"><i class="ti ti-file-text"></i> Texte/CSV/JSON/Code</div>
-  `;
-  menu.parentElement.insertBefore(submenu, menu.nextSibling);
+  if(!menu) return;
+
+  const opts = [
+    { label:'Images', desc:'PNG, JPG, WebP', icon:'ti-photo', enabled:true, badge:null, action:"triggerUpload('image')" },
+    { label:'PDF', desc:'Analyse et résumé', icon:'ti-file-pdf', enabled:true, badge:null, action:"triggerUpload('pdf')" },
+    { label:'Excel, Word, PowerPoint', desc:'Documents bureautiques', icon:'ti-file-spreadsheet', enabled:true, badge:null, action:"triggerUpload('office')" },
+    { label:'Texte, CSV, JSON, Code', desc:'Fichiers texte et code', icon:'ti-file-text', enabled:true, badge:null, action:"triggerUpload('file')" },
+  ];
+
+  let html='<div class="composer-menu-header"><button class="composer-menu-back" onclick="renderComposerMenu()" title="Retour" aria-label="Retour"><i class="ti ti-arrow-left"></i></button>Ajouter des fichiers</div>';
+  html+='<div class="composer-menu-group">';
+  opts.forEach(opt=>{ html+=renderComposerMenuOption(opt); });
+  html+='</div>';
+
+  menu.innerHTML=html;
 }
 
 // Envoyé au serveur : marque choisie + ID RÉEL du tier (étiquette honnête §3)
@@ -1744,7 +1736,7 @@ async function callAI(userText) {
     // Boutons de génération de fichier — affichés UNIQUEMENT si l'utilisateur
     // a demandé ce type de fichier (sinon pas de bouton). Chaque clic → moteur
     // haute qualité (spec JSON → renderer) → carte fichier.
-    let acts = '<button class="ai-copy" onclick="copyTxt(this)" title="Copier">/</button>';
+    let acts = '<button class="ai-copy" onclick="copyTxt(this)" title="Copier"><i class="ti ti-copy"></i></button>';
     if (wantsExcel(userText)) acts += '<button class="ai-dl-excel" onclick="generateExcelCard(this)">📊 Excel</button>';
     if (wantsWord(userText))  acts += '<button class="ai-dl-word" onclick="generateWordCard(this)">📄 Word</button>';
     if (wantsPpt(userText))   acts += '<button class="ai-dl-ppt" onclick="generatePptCard(this)">🎨 PowerPoint</button>';
@@ -1805,7 +1797,7 @@ function appendMsg(role,content,d) {
       <div class="ai-body">
         <div class="ai-name" style="color:${ai.color}">DinarGPT</div>
         <div class="ai-text"></div>
-        <div class="ai-actions" data-content="${esc(content)}"><button class="ai-copy" onclick="copyTxt(this)">📋 Copier</button></div>
+        <div class="ai-actions" data-content="${esc(content)}"><button class="ai-copy" onclick="copyTxt(this)" title="Copier"><i class="ti ti-copy"></i></button></div>
       </div>`;
     // Artifacts = exclusif Claude (cf. renderAiContent)
     artifact = renderAiContent(row.querySelector('.ai-text'), content, ai === AI.claude);
@@ -1962,7 +1954,14 @@ function doRecharge(){
   const plan = (member && member.plan) ? member.plan : 'pro';
   location.href = 'subscribe.html?plan=' + encodeURIComponent(plan);
 }
-function copyTxt(btn){const t=btn.closest('.ai-body').querySelector('.ai-text').innerText;navigator.clipboard.writeText(t).then(()=>{btn.textContent='✓';setTimeout(()=>btn.textContent='/',2000)})}
+function copyTxt(btn){
+  const t=btn.closest('.ai-body').querySelector('.ai-text').innerText;
+  navigator.clipboard.writeText(t).then(()=>{
+    const icon=btn.querySelector('i');
+    icon.className='ti ti-check';
+    setTimeout(()=>icon.className='ti ti-copy',1500);
+  });
+}
 function copyCode(btn){const c=btn.closest('pre').querySelector('code').innerText;navigator.clipboard.writeText(c).then(()=>{btn.textContent='✓';setTimeout(()=>btn.textContent='Copier',2000)})}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 
@@ -2145,24 +2144,29 @@ async function downloadPPT(btn) { return generateServerFile(btn, 'ppt', '🎨 Po
 
 let currentAttachment = null; // { type, data, name, mimeType }
 
-function toggleAttachMenu(e) {
-  e.stopPropagation();
-  document.getElementById('attachMenu').classList.toggle('open');
-}
-
-// Fermer menu si clic ailleurs
-document.addEventListener('click', () => {
-  document.getElementById('attachMenu')?.classList.remove('open');
-});
-
 function triggerUpload(type) {
-  document.getElementById('attachMenu').classList.remove('open');
-  const map = { image:'uploadImage', pdf:'uploadPDF', file:'uploadFile', camera:'uploadCamera' };
-  document.getElementById(map[type]).click();
+  // BUG FIX: l'ancien code référençait #attachMenu (supprimé lors de la
+  // refonte de la composer bar) → TypeError → le .click() suivant n'était
+  // jamais exécuté, donc aucun sélecteur de fichier ne s'ouvrait.
+  const map = { image:'uploadImage', pdf:'uploadPDF', file:'uploadFile', office:'uploadOffice', camera:'uploadCamera' };
+  const inputId = map[type];
+  console.log('[upload] triggerUpload', { type, inputId });
+
+  closeComposerMenu();
+
+  // setTimeout : laisse le menu se fermer/se réafficher avant d'ouvrir le
+  // sélecteur natif (évite les soucis de focus sur mobile et les clics
+  // "perdus" pendant la fermeture du menu).
+  setTimeout(() => {
+    const input = document.getElementById(inputId);
+    console.log('[upload] input trouvé ?', !!input, inputId);
+    if (input) input.click();
+  }, 50);
 }
 
 async function handleFileSelect(input, type) {
   const file = input.files[0];
+  console.log('[upload] handleFileSelect', { type, fileName: file?.name, fileSize: file?.size });
   if (!file) return;
   input.value = ''; // reset pour pouvoir re-sélectionner
 
