@@ -1179,7 +1179,11 @@ function renderComposerMenu(){
 function renderComposerMenuOption(opt){
   const isDisabled=!opt.enabled;
   const cls=isDisabled?'composer-menu-item composer-menu-item-disabled':'composer-menu-item';
-  const onclick=isDisabled?`handleDisabledOption('${opt.label}','${opt.badge||'Non disponible'}')`:`${opt.action};closeComposerMenu()`;
+  // "files" ouvre une vue interne du menu (openFileTypeMenu) : ne pas fermer
+  // le menu, sinon la vue "Ajouter des fichiers" est remplacée puis cachée
+  // dans le même clic et l'utilisateur ne voit rien se passer.
+  const closeAfter=opt.key==='files'?'':';closeComposerMenu()';
+  const onclick=isDisabled?`handleDisabledOption('${opt.label}','${opt.badge||'Non disponible'}')`:`${opt.action}${closeAfter}`;
   const disabled=isDisabled?'disabled':'';
 
   let html=`<button class="${cls}" onclick="${onclick}" ${disabled}>`;
