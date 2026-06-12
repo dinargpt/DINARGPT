@@ -361,6 +361,24 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   max-width:100px;
 }
+.composer-model-pill.open .menu{display:block;animation:menuIn .15s ease}
+
+/* File Type Submenu */
+.file-type-submenu{
+  position:absolute;bottom:calc(100% + 40px);left:0;
+  background:#1e1e1e;border:1px solid var(--border);
+  border-radius:12px;padding:8px;
+  z-index:160;box-shadow:0 8px 24px rgba(0,0,0,.3);
+  animation:menuSlideUp .2s ease;min-width:220px;
+}
+.file-type-item{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;
+  background:none;border:none;cursor:pointer;
+  color:var(--white);font-family:var(--fb);font-size:13px;
+  transition:background .12s;border-radius:8px;width:100%;text-align:left;
+}
+.file-type-item:hover{background:var(--hover)}
+.file-type-item i{font-size:16px;flex-shrink:0;color:var(--ai-color)}
 
 /* Send Button (Premium) */
 .composer-send-btn{
@@ -996,90 +1014,43 @@ const AI = {
 };
 
 // ════════════════════════════════════════════════════════════════
-// COMPOSER MENU BY BRAND (Contextual Options)
+// COMPOSER MENU BY BRAND (Contextual, Short, No Cross-Engine Options)
 // ════════════════════════════════════════════════════════════════
 const COMPOSER_MENU_BY_BRAND = {
   claude: {
-    files: [
-      { key:'image', label:'Ajouter une image', desc:'PNG, JPG, WebP', icon:'ti-photo', enabled:true, badge:null, action:'triggerUpload("image")' },
-      { key:'pdf', label:'Ajouter un PDF', desc:'Analyse et résumé', icon:'ti-file-pdf', enabled:true, badge:null, action:'triggerUpload("pdf")' },
-      { key:'text', label:'Fichier texte', desc:'TXT, CSV, JSON, code', icon:'ti-file-text', enabled:true, badge:null, action:'triggerUpload("file")' },
-      { key:'office', label:'Excel, Word, PowerPoint', desc:'Analyse bureautique', icon:'ti-file-spreadsheet', enabled:true, badge:null, action:'triggerUpload("office")' },
-    ],
     actions: [
+      { key:'files', label:'Ajouter des fichiers', desc:'Images, PDF, Word, Excel, texte', icon:'ti-paperclip', enabled:true, badge:null, action:'openFileTypeMenu()', group:'Fichiers' },
       { key:'artifact', label:'Créer un Artifact', desc:'Site, interface, dashboard', icon:'ti-sparkles', enabled:true, badge:null, action:'insertArtifactPrompt()', group:'Création' },
       { key:'excel', label:'Générer Excel', desc:'Classeur structuré', icon:'ti-table', enabled:true, badge:null, action:'generateExcel()', group:'Génération' },
       { key:'word', label:'Générer Word', desc:'Document formaté', icon:'ti-file-text', enabled:true, badge:null, action:'generateWord()', group:'Génération' },
       { key:'pdf', label:'Générer PDF', desc:'Rapport professionnel', icon:'ti-file-pdf', enabled:true, badge:null, action:'generatePDF()', group:'Génération' },
       { key:'ppt', label:'Générer PowerPoint', desc:'Présentation slide', icon:'ti-presentation', enabled:true, badge:null, action:'generatePPT()', group:'Génération' },
-    ],
-    roadmap: [
-      { key:'github', label:'GitHub', desc:'Importer depuis un repo', icon:'ti-brand-github', enabled:false, badge:'Bientôt', action:null },
-      { key:'connectors', label:'Connecteurs', desc:'Slack, Email, Zapier', icon:'ti-plug', enabled:false, badge:'Bientôt', action:null },
-      { key:'plugins', label:'Plugins', desc:'Extensions personnalisées', icon:'ti-puzzle', enabled:false, badge:'Bientôt', action:null },
-      { key:'compare', label:'Comparer les IA', desc:'Face-à-face Claude vs GPT', icon:'ti-columns', enabled:false, badge:'Bientôt', action:null },
     ]
   },
   chatgpt: {
-    files: [
-      { key:'image', label:'Ajouter une image', desc:'PNG, JPG, WebP', icon:'ti-photo', enabled:true, badge:null, action:'triggerUpload("image")' },
-      { key:'pdf', label:'Ajouter un PDF', desc:'Analyse et résumé', icon:'ti-file-pdf', enabled:true, badge:null, action:'triggerUpload("pdf")' },
-      { key:'text', label:'Fichier texte', desc:'TXT, CSV, JSON, code', icon:'ti-file-text', enabled:true, badge:null, action:'triggerUpload("file")' },
-      { key:'office', label:'Excel, Word, PowerPoint', desc:'Analyse bureautique', icon:'ti-file-spreadsheet', enabled:true, badge:null, action:'triggerUpload("office")' },
-    ],
     actions: [
-      { key:'artifact', label:'Créer un Artifact', desc:'Site, interface, dashboard', icon:'ti-sparkles', enabled:false, badge:'Claude uniquement', action:null, group:'Création' },
+      { key:'files', label:'Ajouter des fichiers', desc:'Images, PDF, Word, Excel, texte', icon:'ti-paperclip', enabled:true, badge:null, action:'openFileTypeMenu()', group:'Fichiers' },
       { key:'excel', label:'Générer Excel', desc:'Classeur structuré', icon:'ti-table', enabled:true, badge:null, action:'generateExcel()', group:'Génération' },
       { key:'word', label:'Générer Word', desc:'Document formaté', icon:'ti-file-text', enabled:true, badge:null, action:'generateWord()', group:'Génération' },
       { key:'pdf', label:'Générer PDF', desc:'Rapport professionnel', icon:'ti-file-pdf', enabled:true, badge:null, action:'generatePDF()', group:'Génération' },
       { key:'ppt', label:'Générer PowerPoint', desc:'Présentation slide', icon:'ti-presentation', enabled:true, badge:null, action:'generatePPT()', group:'Génération' },
-    ],
-    roadmap: [
-      { key:'github', label:'GitHub', desc:'Importer depuis un repo', icon:'ti-brand-github', enabled:false, badge:'Bientôt', action:null },
-      { key:'connectors', label:'Connecteurs', desc:'Slack, Email, Zapier', icon:'ti-plug', enabled:false, badge:'Bientôt', action:null },
-      { key:'plugins', label:'Plugins', desc:'Extensions personnalisées', icon:'ti-puzzle', enabled:false, badge:'Bientôt', action:null },
-      { key:'compare', label:'Comparer les IA', desc:'Face-à-face Claude vs GPT', icon:'ti-columns', enabled:false, badge:'Bientôt', action:null },
     ]
   },
   gemini: {
-    files: [
-      { key:'image', label:'Ajouter une image', desc:'PNG, JPG, WebP', icon:'ti-photo', enabled:true, badge:null, action:'triggerUpload("image")' },
-      { key:'pdf', label:'Ajouter un PDF', desc:'Analyse et résumé', icon:'ti-file-pdf', enabled:true, badge:null, action:'triggerUpload("pdf")' },
-      { key:'text', label:'Fichier texte', desc:'TXT, CSV, JSON, code', icon:'ti-file-text', enabled:true, badge:null, action:'triggerUpload("file")' },
-      { key:'office', label:'Excel, Word, PowerPoint', desc:'Analyse bureautique', icon:'ti-file-spreadsheet', enabled:true, badge:null, action:'triggerUpload("office")' },
-    ],
     actions: [
-      { key:'artifact', label:'Créer un Artifact', desc:'Site, interface, dashboard', icon:'ti-sparkles', enabled:false, badge:'Claude uniquement', action:null, group:'Création' },
+      { key:'files', label:'Ajouter des fichiers', desc:'Images, PDF, Word, Excel, texte', icon:'ti-paperclip', enabled:true, badge:null, action:'openFileTypeMenu()', group:'Fichiers' },
       { key:'longdoc', label:'Analyser un long document', desc:'Contexte très étendu', icon:'ti-file-stack', enabled:true, badge:null, action:'analyzeLongDoc()', group:'Analyse' },
       { key:'excel', label:'Générer Excel', desc:'Classeur structuré', icon:'ti-table', enabled:true, badge:null, action:'generateExcel()', group:'Génération' },
       { key:'word', label:'Générer Word', desc:'Document formaté', icon:'ti-file-text', enabled:true, badge:null, action:'generateWord()', group:'Génération' },
       { key:'pdf', label:'Générer PDF', desc:'Rapport professionnel', icon:'ti-file-pdf', enabled:true, badge:null, action:'generatePDF()', group:'Génération' },
-      { key:'ppt', label:'Générer PowerPoint', desc:'Présentation slide', icon:'ti-presentation', enabled:false, badge:'Expérimental', action:null, group:'Génération' },
-    ],
-    roadmap: [
-      { key:'github', label:'GitHub', desc:'Importer depuis un repo', icon:'ti-brand-github', enabled:false, badge:'Bientôt', action:null },
-      { key:'connectors', label:'Connecteurs', desc:'Slack, Email, Zapier', icon:'ti-plug', enabled:false, badge:'Bientôt', action:null },
-      { key:'plugins', label:'Plugins', desc:'Extensions personnalisées', icon:'ti-puzzle', enabled:false, badge:'Bientôt', action:null },
-      { key:'compare', label:'Comparer les IA', desc:'Face-à-face par modèle', icon:'ti-columns', enabled:false, badge:'Bientôt', action:null },
     ]
   },
   deepseek: {
-    files: [
-      { key:'text', label:'Fichier texte', desc:'TXT, CSV, JSON, code', icon:'ti-file-text', enabled:true, badge:null, action:'triggerUpload("file")' },
-    ],
     actions: [
-      { key:'artifact', label:'Créer un Artifact', desc:'Site, interface, dashboard', icon:'ti-sparkles', enabled:false, badge:'Claude uniquement', action:null, group:'Création' },
+      { key:'files', label:'Ajouter des fichiers', desc:'Images, PDF, Word, Excel, texte', icon:'ti-paperclip', enabled:true, badge:null, action:'openFileTypeMenu()', group:'Fichiers' },
       { key:'excel', label:'Générer Excel', desc:'Classeur structuré', icon:'ti-table', enabled:true, badge:null, action:'generateExcel()', group:'Génération' },
       { key:'word', label:'Générer Word', desc:'Document formaté', icon:'ti-file-text', enabled:true, badge:null, action:'generateWord()', group:'Génération' },
       { key:'pdf', label:'Générer PDF', desc:'Rapport professionnel', icon:'ti-file-pdf', enabled:true, badge:null, action:'generatePDF()', group:'Génération' },
-      { key:'ppt', label:'Générer PowerPoint', desc:'Présentation slide', icon:'ti-presentation', enabled:false, badge:'Premium', action:null, group:'Génération' },
-    ],
-    roadmap: [
-      { key:'longdoc', label:'Analyser long PDF', desc:'Utiliser Gemini pour cela', icon:'ti-file-stack', enabled:false, badge:'Gemini recommandé', action:null },
-      { key:'github', label:'GitHub', desc:'Importer depuis un repo', icon:'ti-brand-github', enabled:false, badge:'Bientôt', action:null },
-      { key:'connectors', label:'Connecteurs', desc:'Slack, Email, Zapier', icon:'ti-plug', enabled:false, badge:'Bientôt', action:null },
-      { key:'plugins', label:'Plugins', desc:'Extensions personnalisées', icon:'ti-puzzle', enabled:false, badge:'Bientôt', action:null },
-      { key:'compare', label:'Comparer les IA', desc:'Face-à-face par modèle', icon:'ti-columns', enabled:false, badge:'Bientôt', action:null },
     ]
   }
 };
@@ -1229,30 +1200,10 @@ function renderComposerMenu(){
 
   let html='<div class="composer-menu-header">Ajouter du contenu</div>';
 
-  // Groupe Fichiers
-  if(menuData.files && menuData.files.length){
-    html+='<div class="composer-menu-group"><div class="composer-menu-label">Fichiers</div>';
-    menuData.files.forEach(opt=>{
-      html+=renderComposerMenuOption(opt);
-    });
-    html+='</div>';
-  }
-
-  // Groupe Actions
+  // Actions (court et pertinent par IA, pas de badges "non disponible")
   if(menuData.actions && menuData.actions.length){
-    html+='<div class="composer-menu-divider"></div>';
-    html+='<div class="composer-menu-group"><div class="composer-menu-label">Création &amp; Génération</div>';
+    html+='<div class="composer-menu-group">';
     menuData.actions.forEach(opt=>{
-      html+=renderComposerMenuOption(opt);
-    });
-    html+='</div>';
-  }
-
-  // Groupe Roadmap
-  if(menuData.roadmap && menuData.roadmap.length){
-    html+='<div class="composer-menu-divider"></div>';
-    html+='<div class="composer-menu-group"><div class="composer-menu-label">Bientôt disponible</div>';
-    menuData.roadmap.forEach(opt=>{
       html+=renderComposerMenuOption(opt);
     });
     html+='</div>';
@@ -1340,6 +1291,27 @@ function analyzeLongDoc(){
   ta.value='Analyse ce long document : ';
   ta.focus();
   autoH(ta);
+}
+
+// Sous-menu fichiers (remplace les 4 options séparées)
+function openFileTypeMenu(){
+  const existing=document.getElementById('file-type-submenu');
+  if(existing){
+    existing.remove();
+    return;
+  }
+
+  const menu=document.getElementById('composerMenu');
+  const submenu=document.createElement('div');
+  submenu.id='file-type-submenu';
+  submenu.className='file-type-submenu';
+  submenu.innerHTML=`
+    <div class="file-type-item" onclick="triggerUpload('image');closeComposerMenu()"><i class="ti ti-photo"></i> Images</div>
+    <div class="file-type-item" onclick="triggerUpload('pdf');closeComposerMenu()"><i class="ti ti-file-pdf"></i> PDF</div>
+    <div class="file-type-item" onclick="triggerUpload('office');closeComposerMenu()"><i class="ti ti-file-spreadsheet"></i> Excel/Word/PowerPoint</div>
+    <div class="file-type-item" onclick="triggerUpload('file');closeComposerMenu()"><i class="ti ti-file-text"></i> Texte/CSV/JSON/Code</div>
+  `;
+  menu.parentElement.insertBefore(submenu, menu.nextSibling);
 }
 
 // Envoyé au serveur : marque choisie + ID RÉEL du tier (étiquette honnête §3)
