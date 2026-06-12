@@ -2203,21 +2203,12 @@ async function handleFileSelect(input, type) {
     };
     reader.readAsDataURL(file);
 
-  } else if (type === 'pdf') {
-    reader.onload = (e) => {
-      const base64 = e.target.result.split(',')[1];
-      currentAttachment = {
-        type: 'pdf',
-        data: base64,
-        mimeType: 'application/pdf',
-        name: file.name
-      };
-      showAttachPreview();
-    };
-    reader.readAsDataURL(file);
-
-  } else if (type === 'office') {
-    const ext = (file.name.split('.').pop() || '').toLowerCase();
+  } else if (type === 'office' || type === 'pdf') {
+    // PDF (bouton dédié) traité comme "office" : extraction serveur réelle du
+    // texte via /api/files/extract (pdfjs-dist) au lieu d'envoyer un
+    // content-part {type:'file', file_data:...} non supporté par AI/ML API
+    // (cause du "il a juste écrit" : le PDF était ignoré par le modèle).
+    const ext = type === 'pdf' ? 'pdf' : (file.name.split('.').pop() || '').toLowerCase();
     const allowedExt = ['xlsx','xls','csv','pdf','docx','pptx'];
     if (!allowedExt.includes(ext)) {
       alert('Format non supporté. Formats acceptés : ' + allowedExt.join(', ').toUpperCase());
@@ -2340,25 +2331,6 @@ function buildApiMessages(msgs) {
           image_url: {
             url: 'data:' + currentAttachment.mimeType + ';base64,' + currentAttachment.data,
             detail: 'high'
-          }
-        }
-      ]
-    };
-  } else if (currentAttachment.type === 'pdf') {
-    // PDF — convertir en texte et envoyer dans le message
-    apiMsgs[lastIdx].content = (userText || 'Analyse ce document PDF et résume son contenu.') + 
-      '\n\n[Document PDF joint: ' + currentAttachment.name + ']' +
-      '\nBase64: data:application/pdf;base64,' + currentAttachment.data.substring(0, 100) + '...';
-    // Note: pour PDF complet on l'inclut via plugin OpenRouter
-    apiMsgs[lastIdx] = {
-      role: 'user',
-      content: [
-        { type: 'text', text: userText || 'Analyse ce document PDF et résume son contenu.' },
-        {
-          type: 'file',
-          file: {
-            filename: currentAttachment.name,
-            file_data: 'data:application/pdf;base64,' + currentAttachment.data
           }
         }
       ]
