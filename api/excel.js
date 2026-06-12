@@ -72,6 +72,46 @@ function extractJson(text) {
   return JSON.parse(clean.slice(start, end + 1));
 }
 
+// ── Fallback (étape 8, miroir docgen) : si la structuration IA échoue,
+// on construit une spec minimale directement depuis le texte disponible
+// (tableau markdown détecté si présent, sinon une colonne "Contenu") —
+// pour TOUJOURS renvoyer un .xlsx téléchargeable plutôt qu'une erreur 502.
+export function buildFallbackSpec({ prompt, content }) {
+  const source = String(content || prompt || '').trim();
+  const title = String(prompt || '').trim().slice(0, 80) || 'Document DinarGPT';
+  const lines = source.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+
+  // Tableau markdown détecté : | a | b | \n |---|---| \n | 1 | 2 |
+  const tableLines = lines.filter(l => /^\|.*\|$/.test(l) && !/^\|[\s:|-]+\|$/.test(l));
+  if (tableLines.length >= 2) {
+    const cells = tableLines.map(l => l.slice(1, -1).split('|').map(c => c.trim()));
+    const headers = cells[0];
+    const rows = cells.slice(1);
+    return {
+      file_name: title,
+      title,
+      sheets: [{
+        name: 'Feuille1',
+        title,
+        columns: headers.map(h => ({ header: h || 'Col', type: 'text' })),
+        rows,
+      }],
+    };
+  }
+
+  // Sinon : une colonne "Contenu" avec chaque ligne non vide.
+  return {
+    file_name: title,
+    title,
+    sheets: [{
+      name: 'Feuille1',
+      title,
+      columns: [{ header: 'Contenu', type: 'text' }],
+      rows: (lines.length ? lines : ['(aucun contenu)']).map(l => [l]),
+    }],
+  };
+}
+
 // ── Normalisation de la spec (accepte le raccourci mono-feuille) ───
 export function normSpec(spec) {
   if (Array.isArray(spec.sheets) && spec.sheets.length) return spec;
@@ -236,8 +276,11 @@ export default async function handler(req, res) {
   }
   if (!prompt && !content) return sendJson(res, 400, { error: 'Demande vide.' });
 
+  console.log('[excel] requête', { promptChars: prompt.length, contentChars: content.length });
+
   // 1) Le modèle structure la spec JSON
   let spec;
+  let specSource = 'ai';
   try {
     const out = await chatComplete({
       model: MODELS.premium_claude,
@@ -250,8 +293,14 @@ export default async function handler(req, res) {
     });
     spec = normSpec(extractJson(out));
   } catch (e) {
-    return sendJson(res, 502, { error: 'Structuration échouée.', detail: String(e.message || e).slice(0, 300) });
+    // Étape 8 (miroir docgen) : structuration IA échouée → on construit
+    // quand même un .xlsx à partir du texte disponible plutôt que de
+    // renvoyer une erreur (le bouton ne doit jamais "ne rien faire").
+    console.log('[excel] structuration IA échouée, fallback texte brut:', String(e.message || e).slice(0, 200));
+    spec = normSpec(buildFallbackSpec({ prompt, content }));
+    specSource = 'fallback';
   }
+  console.log('[excel] spec prête', { source: specSource, sheets: (spec.sheets || []).length });
 
   // 2) Rendu ExcelJS + renvoi base64 (octets identiques côté client)
   try {

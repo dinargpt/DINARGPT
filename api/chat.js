@@ -53,6 +53,16 @@ export default async function handler(req) {
   );
   const tier = classifyTier({ text: lastText, vision, historyChars });
 
+  // Logs diagnostic (étape 5) — jamais de clé/secret, juste des métadonnées.
+  const hasAttachment = vision || /^Fichier: /m.test(lastText);
+  console.log('[chat] has attachment', hasAttachment, vision ? '(image)' : (hasAttachment ? '(office/texte)' : ''));
+  if (hasAttachment) console.log('[chat] attachment chars', lastText.length);
+  const requestedOutput = /\b(excel|xlsx|tableur)\b/i.test(lastText) ? 'excel'
+    : /\b(powerpoint|pptx|présentation|presentation|slides?|diapo)\b/i.test(lastText) ? 'ppt'
+    : /\b(word|docx|document|lettre|courrier|contrat|devis|rapport|cv)\b/i.test(lastText) ? 'word'
+    : /\bpdf\b/i.test(lastText) ? 'pdf' : null;
+  if (requestedOutput) console.log('[chat] requested output', requestedOutput);
+
   let model;
   if (forceModel && isAllowedModel(forceModel)) {
     // Gating par palier (§8) : modèle non autorisé → 403 propre + CTA upgrade

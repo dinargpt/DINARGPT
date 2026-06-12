@@ -87,6 +87,55 @@ function extractJson(text) {
   if (start === -1 || end === -1) throw new Error('Réponse JSON introuvable');
   return JSON.parse(clean.slice(start, end + 1));
 }
+
+// ── Fallback (étape 8) : si la structuration IA échoue (timeout, JSON
+// invalide, refus…), on construit une spec minimale directement depuis
+// le texte déjà disponible (réponse assistant / contenu extrait / demande
+// utilisateur) — pour TOUJOURS renvoyer un fichier téléchargeable plutôt
+// qu'une erreur 502 (le bouton ne doit jamais "ne rien faire").
+export function buildFallbackSpec(format, { prompt, content }) {
+  const source = String(content || prompt || '').trim() || 'Document généré par DinarGPT.';
+  const title = String(prompt || '').trim().slice(0, 80) || 'Document DinarGPT';
+  const blocks = [];
+  let bulletBuf = null;
+  const flush = () => { if (bulletBuf) { blocks.push({ type: 'bullets', items: bulletBuf }); bulletBuf = null; } };
+  for (const raw of source.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) { flush(); continue; }
+    let m;
+    if (/^\|[\s:|-]+\|$/.test(line)) continue; // séparateur de tableau markdown
+    if ((m = /^(#{1,3})\s+(.*)$/.exec(line))) {
+      flush();
+      blocks.push({ type: 'heading', level: m[1].length, text: m[2] });
+    } else if ((m = /^[-*•]\s+(.*)$/.exec(line))) {
+      (bulletBuf || (bulletBuf = [])).push(m[1]);
+    } else if (/^\|.*\|$/.test(line)) {
+      flush();
+      blocks.push({ type: 'paragraph', text: line.replace(/^\||\|$/g, '').replace(/\|/g, '  —  ') });
+    } else {
+      flush();
+      blocks.push({ type: 'paragraph', text: line });
+    }
+  }
+  flush();
+  if (!blocks.length) blocks.push({ type: 'paragraph', text: source });
+
+  if (format === 'ppt') {
+    const slides = [];
+    let cur = null;
+    for (const b of blocks) {
+      if (b.type === 'heading') { cur = { title: b.text, bullets: [] }; slides.push(cur); }
+      else {
+        if (!cur) { cur = { title, bullets: [] }; slides.push(cur); }
+        if (b.type === 'bullets') cur.bullets.push(...b.items);
+        else cur.bullets.push(b.text);
+      }
+    }
+    return { file_name: title, title, subtitle: 'Généré par DinarGPT', slides: slides.slice(0, 12) };
+  }
+
+  return { file_name: title, title, blocks };
+}
 // **gras** → runs docx
 function mdRuns(line, baseSize = 22) {
   return String(line).split(/(\*\*[^*]+\*\*)/g).filter(Boolean).map(p =>
@@ -251,8 +300,11 @@ export default async function handler(req, res) {
   if (!FORMATS[format]) return sendJson(res, 400, { error: 'format inconnu (word|ppt|pdf)' });
   if (!prompt && !content) return sendJson(res, 400, { error: 'Demande vide.' });
 
+  console.log('[docgen] requête', { format, promptChars: prompt.length, contentChars: content.length });
+
   // 1) Le modèle structure la spec JSON
   let spec;
+  let specSource = 'ai';
   try {
     const out = await chatComplete({
       model: MODELS.premium_claude,
@@ -265,8 +317,14 @@ export default async function handler(req, res) {
     });
     spec = extractJson(out);
   } catch (e) {
-    return sendJson(res, 502, { error: 'Structuration échouée.', detail: String(e.message || e).slice(0, 300) });
+    // Étape 8 : structuration IA échouée (JSON invalide, timeout…) → on
+    // construit quand même le document à partir du texte disponible au
+    // lieu de renvoyer une erreur (le bouton ne doit jamais "ne rien faire").
+    console.log('[docgen] structuration IA échouée, fallback texte brut:', String(e.message || e).slice(0, 200));
+    spec = buildFallbackSpec(format, { prompt, content });
+    specSource = 'fallback';
   }
+  console.log('[docgen] spec prête', { format, source: specSource, items: (spec.blocks || spec.slides || []).length });
 
   // 2) Rendu + renvoi base64
   try {

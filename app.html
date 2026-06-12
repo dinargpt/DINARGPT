@@ -1603,15 +1603,31 @@ async function sendMsg() {
   setEmpty(false);                     // §1 : bascule en layout conversation dès le 1er envoi
   ta.value='';autoH(ta);
 
-  const isEco=member.messages_restants<=0;
-  if(isEco){ecoCount++;if(ecoCount%DINARGPT_CONFIG.thresholds.reminderEvery===0)addEcoBar();}
-
   if(document.querySelector('.welcome')||!document.getElementById('msgsWrap')){
     document.getElementById('chatContent').innerHTML='<div class="msgs-wrap" id="msgsWrap"></div>';
   }
 
+  // Étape 2/4 : fichier joint inexploitable (extraction échouée ou 0
+  // contenu utilisable, ex. PDF scanné) → on bloque AVANT d'envoyer à
+  // l'IA et on l'affiche clairement à l'utilisateur.
+  if (currentAttachment && currentAttachment.type === 'office') {
+    const ex = currentAttachment.extracted;
+    if (currentAttachment.extractError || !hasUsableExtractedContent(ex)) {
+      ta.value = text; autoH(ta);
+      appendErr("⚠️ Impossible d'analyser ce fichier. Essaie un autre format ou un fichier non scanné.");
+      removeAttachment();
+      scrollBot();
+      return;
+    }
+  }
+
+  const isEco=member.messages_restants<=0;
+  if(isEco){ecoCount++;if(ecoCount%DINARGPT_CONFIG.thresholds.reminderEvery===0)addEcoBar();}
+
   msgs.push({role:'user',content:text});
   appendMsg('user',text);
+  // Étape 3 : confirmation visible dans la conversation que le fichier a été lu.
+  if (currentAttachment && currentAttachment.type === 'office') appendFileAnalyzedCard(currentAttachment);
   if(!activeConv)await createConv(text);
   await saveMsgDB('user',text);
   await callAI(text);
@@ -2028,13 +2044,17 @@ async function generateFileFrom(btn, endpoint, extra, iconLabel){
   const content = body?.querySelector('.ai-text')?.innerText || '';
   const prompt = btn.closest('.ai-actions')?.dataset.prompt || '';
   const orig = btn.textContent;
+  const format = extra.format || iconLabel;
+  console.log('[docgen] button clicked', format);
   btn.disabled = true; btn.textContent = '⏳ Génération...';
   try {
+    console.log('[docgen] request sent', endpoint);
     const res = await fetch(endpoint, {
       method: 'POST',
       headers: await authHeaders(),
       body: JSON.stringify({ prompt, content, ...extra })
     });
+    console.log('[docgen] response status', res.status);
     if (!res.ok) {
       let msg = 'Erreur de génération.', up = false;
       try { const e = await res.json(); if (e.error) msg = e.error; if (e.upgrade) up = true; } catch(_){}
@@ -2044,10 +2064,12 @@ async function generateFileFrom(btn, endpoint, extra, iconLabel){
       return;
     }
     const result = await res.json();
+    console.log('[docgen] download ready', result.file_name);
     body.appendChild(renderFileCard(result, iconLabel));
     scrollBot();
     btn.textContent = '✅ Généré'; setTimeout(() => { btn.textContent = orig; btn.disabled = false; }, 1800);
   } catch(e) {
+    console.log('[docgen] erreur', String(e.message || e));
     btn.textContent = '❌ Erreur';
     setTimeout(() => { btn.textContent = orig; btn.disabled = false; }, 2600);
   }
@@ -2178,6 +2200,7 @@ async function handleFileSelect(input, type) {
   const file = input.files[0];
   console.log('[upload] handleFileSelect', { type, fileName: file?.name, fileSize: file?.size });
   if (!file) return;
+  console.log('[file] selected', file.name, file.type, file.size);
   input.value = ''; // reset pour pouvoir re-sélectionner
 
   const maxSize = 10 * 1024 * 1024; // 10MB
@@ -2250,6 +2273,7 @@ async function handleFileSelect(input, type) {
 // Envoie le fichier "office" (Excel/CSV/PDF/Word/PowerPoint) à
 // /api/files/extract pour résumé + contenu textuel exploitable par l'IA.
 async function analyzeOfficeAttachment(att) {
+  console.log('[file] extract start', att.name);
   try {
     const res = await fetch('/api/files/extract', {
       method: 'POST',
@@ -2261,15 +2285,55 @@ async function analyzeOfficeAttachment(att) {
     if (currentAttachment === att) {
       att.extracted = result;
       att.extracting = false;
+      const charsCount = (result.content && result.content.length) || result.meta?.charCount || 0;
+      console.log('[file] extract success', charsCount);
       showAttachPreview();
     }
   } catch (err) {
+    console.log('[file] extract error', String(err.message || err));
     if (currentAttachment === att) {
       att.extracting = false;
       att.extractError = String(err.message || err);
       showAttachPreview();
     }
   }
+}
+
+// Étape 4 : contenu exploitable par l'IA ?
+// - .xls (non supporté) ou résultat en erreur → false
+// - PDF/Word : il faut du texte extrait (PDF scanné = 0 caractère)
+// - Excel/CSV : au moins une feuille avec des lignes
+// - PowerPoint : au moins une diapositive
+function hasUsableExtractedContent(ex) {
+  if (!ex || ex.error || ex.meta?.unsupported) return false;
+  if (ex.type === 'pdf' || ex.type === 'docx') return (ex.meta?.charCount || 0) > 0;
+  if (ex.type === 'excel') return (ex.meta?.sheets || []).some(s => s.rowCount > 0);
+  if (ex.type === 'pptx') return (ex.meta?.slideCount || 0) > 0;
+  return !!ex.content;
+}
+
+// Étape 3 : carte "fichier analysé" visible dans la conversation (pas
+// seulement dans l'aperçu de la zone de saisie, qui disparaît à l'envoi).
+function appendFileAnalyzedCard(att) {
+  const wrap = document.getElementById('msgsWrap');
+  if (!wrap) return;
+  const ex = att.extracted;
+  const officeIcons = { xlsx: 'XLS', xls: 'XLS', csv: 'CSV', docx: 'DOC', pptx: 'PPT', pdf: 'PDF' };
+  const el = document.createElement('div');
+  el.className = 'dg-file-card';
+  el.style.marginBottom = '10px';
+  let extra = '';
+  if (ex.content) {
+    extra = '<div class="dg-file-size">' + esc(ex.content.slice(0, 160).replace(/\s+/g, ' ').trim()) + (ex.content.length > 160 ? '…' : '') + '</div>';
+  }
+  el.innerHTML =
+    '<div class="dg-file-icon">' + (officeIcons[att.ext] || '📎') + '</div>' +
+    '<div class="dg-file-meta">' +
+      '<div class="dg-file-name">✅ ' + esc(att.name) + '</div>' +
+      '<div class="dg-file-size">' + esc(ex.summary || 'Fichier analysé.') + '</div>' +
+      extra +
+    '</div>';
+  wrap.appendChild(el);
 }
 
 function showAttachPreview() {
