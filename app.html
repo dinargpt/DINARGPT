@@ -185,8 +185,8 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 .ai-text a{color:var(--ai-color);text-decoration:underline}
 .ai-text hr{border:none;border-top:1px solid var(--border);margin:16px 0}
 .ai-actions{display:flex;gap:4px;margin-top:8px;flex-wrap:wrap}
-.ai-copy{background:none;border:1px solid rgba(255,255,255,.1);border-radius:4px;padding:3px 8px;font-size:11px;color:rgba(255,255,255,.5);cursor:pointer;transition:all .12s;font-family:var(--fb)}
-.ai-copy:hover{background:rgba(255,255,255,.05);color:rgba(255,255,255,.8);border-color:rgba(255,255,255,.2)}
+.ai-copy{background:none;border:none;padding:2px 6px;font-size:10px;color:rgba(255,255,255,.3);cursor:pointer;transition:all .12s;font-family:monospace;letter-spacing:0.5px}
+.ai-copy:hover{color:rgba(255,255,255,.6)}
 .ai-dl-excel{background:none;border:1px solid rgba(16,163,127,.4);border-radius:4px;padding:3px 10px;font-size:11px;color:rgba(16,163,127,.9);cursor:pointer;transition:all .12s;font-family:var(--fb);font-weight:500}
 .ai-dl-excel:hover{background:rgba(16,163,127,.08);border-color:rgba(16,163,127,.6)}
 .ai-dl-excel:disabled{opacity:.4;cursor:default}
@@ -1687,15 +1687,21 @@ async function callAI(userText) {
     const reader=res.body.getReader();
     const decoder=new TextDecoder();
     let reply='';
+    let buffer='';
 
     while(true){
       const {done,value}=await reader.read();
       if(done)break;
-      const chunk=decoder.decode(value);
-      const lines=chunk.split('\n');
+      // FIX: use stream:true to handle multi-byte UTF-8 chars correctly
+      const chunk=decoder.decode(value, {stream:true});
+      buffer+=chunk;
+      const lines=buffer.split('\n');
+      // Keep last incomplete line in buffer for next iteration
+      buffer=lines.pop()||'';
       for(const line of lines){
+        if(!line.trim())continue;
         if(line.startsWith('data: ')){
-          const data=line.slice(6);
+          const data=line.slice(6).trim();
           if(data==='[DONE]')continue;
           try{
             const parsed=JSON.parse(data);
@@ -1716,6 +1722,17 @@ async function callAI(userText) {
         }
       }
     }
+    // Process final buffer (last incomplete line)
+    if(buffer.trim().startsWith('data: ')){
+      const data=buffer.slice(6).trim();
+      if(data!=='[DONE]'){
+        try{
+          const parsed=JSON.parse(data);
+          const token=parsed.choices?.[0]?.delta?.content||'';
+          if(token){reply+=token;}
+        }catch(e){}
+      }
+    }
 
     // Rendu final : texte normal + carte compacte si artifact détecté (§1/§2)
     // Artifacts = exclusif Claude (cf. renderAiContent)
@@ -1727,7 +1744,7 @@ async function callAI(userText) {
     // Boutons de génération de fichier — affichés UNIQUEMENT si l'utilisateur
     // a demandé ce type de fichier (sinon pas de bouton). Chaque clic → moteur
     // haute qualité (spec JSON → renderer) → carte fichier.
-    let acts = '<button class="ai-copy" onclick="copyTxt(this)">📋 Copier</button>';
+    let acts = '<button class="ai-copy" onclick="copyTxt(this)" title="Copier">/</button>';
     if (wantsExcel(userText)) acts += '<button class="ai-dl-excel" onclick="generateExcelCard(this)">📊 Excel</button>';
     if (wantsWord(userText))  acts += '<button class="ai-dl-word" onclick="generateWordCard(this)">📄 Word</button>';
     if (wantsPpt(userText))   acts += '<button class="ai-dl-ppt" onclick="generatePptCard(this)">🎨 PowerPoint</button>';
@@ -1945,7 +1962,7 @@ function doRecharge(){
   const plan = (member && member.plan) ? member.plan : 'pro';
   location.href = 'subscribe.html?plan=' + encodeURIComponent(plan);
 }
-function copyTxt(btn){const t=btn.closest('.ai-body').querySelector('.ai-text').innerText;navigator.clipboard.writeText(t).then(()=>{btn.textContent='✓ Copié';setTimeout(()=>btn.textContent='📋 Copier',2000)})}
+function copyTxt(btn){const t=btn.closest('.ai-body').querySelector('.ai-text').innerText;navigator.clipboard.writeText(t).then(()=>{btn.textContent='✓';setTimeout(()=>btn.textContent='/',2000)})}
 function copyCode(btn){const c=btn.closest('pre').querySelector('code').innerText;navigator.clipboard.writeText(c).then(()=>{btn.textContent='✓';setTimeout(()=>btn.textContent='Copier',2000)})}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 
