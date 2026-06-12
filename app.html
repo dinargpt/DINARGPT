@@ -1143,7 +1143,13 @@ function closeComposerMenu(){
 function handleComposerMenuClose(e){
   const menu=document.getElementById('composerMenu');
   const btn=document.getElementById('composerPlusBtn');
-  if(!menu.contains(e.target)&&!btn.contains(e.target)){
+  // composedPath() est capturé au moment du clic, AVANT que l'onclick
+  // (ex: openFileTypeMenu) ne remplace le innerHTML de #composerMenu.
+  // e.target seul deviendrait un nœud détaché dans ce cas -> .contains()
+  // renvoie false pour menu ET btn -> fermeture immédiate du menu au
+  // même clic ("rien ne se passe" sur Ajouter des fichiers).
+  const path=typeof e.composedPath==='function'?e.composedPath():[e.target];
+  if(!path.includes(menu)&&!path.includes(btn)){
     closeComposerMenu();
   }
 }
