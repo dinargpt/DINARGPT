@@ -309,7 +309,9 @@ export default async function handler(req, res) {
     const out = await chatComplete({
       model: MODELS.premium_claude,
       max_tokens: 8000,
-      temperature: 0,
+      // NB : ne pas envoyer `temperature` — claude-opus-4-8 la refuse
+      // (AI/ML API renvoie 400 "temperature is deprecated for this model"),
+      // ce qui faisait échouer TOUTE génération de fichier.
       messages: [
         { role: 'system', content: SYS[format] },
         { role: 'user', content: `DEMANDE: ${prompt || '(structurer le contenu fourni)'}\n\nCONTENU :\n${content}`.slice(0, 16000) },
