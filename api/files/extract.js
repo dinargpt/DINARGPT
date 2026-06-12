@@ -30,40 +30,52 @@ function sendJson(res, status, obj) {
 }
 
 export default async function handler(req, res) {
-  if (req.method !== 'POST') return sendJson(res, 405, { error: 'Méthode non autorisée' });
-
-  const user = await getUser(getBearer(req));
-  if (!user) return sendJson(res, 401, { error: 'Non authentifié' });
-
-  let body;
-  try { body = await readBody(req); } catch { return sendJson(res, 400, { error: 'JSON invalide' }); }
-
-  const filename = String(body.filename || body.file_name || '').trim();
-  const fileBase64 = String(body.file_base64 || body.fileBase64 || '');
-  if (!filename || !fileBase64) {
-    return sendJson(res, 400, { error: 'filename et file_base64 requis.' });
-  }
-
-  const ext = getExtension(filename);
-  if (!ALLOWED_EXTENSIONS.includes(ext)) {
-    return sendJson(res, 400, { error: `Extension non supportée (.${ext || '?'}). Formats acceptés : ${ALLOWED_EXTENSIONS.join(', ')}.` });
-  }
-
-  let buffer;
+  // Filet de sécurité : QUELLE QUE SOIT l'erreur (y compris une exception
+  // inattendue non prévue ci-dessous), on renvoie toujours du JSON propre
+  // au front — jamais une page d'erreur HTML générique du serveur.
   try {
-    buffer = Buffer.from(fileBase64, 'base64');
-  } catch {
-    return sendJson(res, 400, { error: 'Contenu base64 invalide.' });
-  }
-  if (!buffer.length) return sendJson(res, 400, { error: 'Fichier vide.' });
-  if (buffer.length > MAX_FILE_SIZE) {
-    return sendJson(res, 413, { error: `Fichier trop volumineux (max ${Math.floor(MAX_FILE_SIZE / 1024 / 1024)} Mo).` });
-  }
+    if (req.method !== 'POST') return sendJson(res, 405, { ok: false, error: 'Méthode non autorisée', step: 'extract' });
 
-  try {
-    const result = await extractFile({ buffer, filename: sanitizeFilename(filename) });
-    return sendJson(res, 200, result);
+    const user = await getUser(getBearer(req));
+    if (!user) return sendJson(res, 401, { ok: false, error: 'Non authentifié', step: 'extract' });
+
+    let body;
+    try { body = await readBody(req); } catch { return sendJson(res, 400, { ok: false, error: 'JSON invalide', step: 'extract' }); }
+
+    const filename = String(body.filename || body.file_name || '').trim();
+    const fileBase64 = String(body.file_base64 || body.fileBase64 || '');
+    if (!filename || !fileBase64) {
+      return sendJson(res, 400, { ok: false, error: 'filename et file_base64 requis.', step: 'extract' });
+    }
+
+    const ext = getExtension(filename);
+    if (!ALLOWED_EXTENSIONS.includes(ext)) {
+      return sendJson(res, 400, { ok: false, error: `Extension non supportée (.${ext || '?'}). Formats acceptés : ${ALLOWED_EXTENSIONS.join(', ')}.`, step: 'extract' });
+    }
+
+    let buffer;
+    try {
+      buffer = Buffer.from(fileBase64, 'base64');
+    } catch {
+      return sendJson(res, 400, { ok: false, error: 'Contenu base64 invalide.', step: 'extract' });
+    }
+    if (!buffer.length) return sendJson(res, 400, { ok: false, error: 'Fichier vide.', step: 'extract' });
+    if (buffer.length > MAX_FILE_SIZE) {
+      return sendJson(res, 413, { ok: false, error: `Fichier trop volumineux (max ${Math.floor(MAX_FILE_SIZE / 1024 / 1024)} Mo).`, step: 'extract' });
+    }
+
+    console.log('[extract] file received', filename, buffer.length);
+    console.log('[extract] mime/type/size', { ext, mime: req.headers['content-type'] || 'inconnu', size: buffer.length });
+
+    try {
+      const result = await extractFile({ buffer, filename: sanitizeFilename(filename) });
+      return sendJson(res, 200, result);
+    } catch (e) {
+      console.log('[extract] échec extraction', String(e.message || e).slice(0, 300));
+      return sendJson(res, 500, { ok: false, error: "Échec de l'extraction du fichier.", detail: String(e.message || e).slice(0, 300), step: 'extract' });
+    }
   } catch (e) {
-    return sendJson(res, 500, { error: "Échec de l'extraction du fichier.", detail: String(e.message || e).slice(0, 300) });
+    console.log('[extract] erreur inattendue', String(e.message || e).slice(0, 300));
+    return sendJson(res, 500, { ok: false, error: "Erreur serveur inattendue lors de l'extraction.", detail: String(e.message || e).slice(0, 300), step: 'extract' });
   }
 }
