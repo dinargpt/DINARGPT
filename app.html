@@ -85,18 +85,6 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
   display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .3s;
 }
 
-/* AI card */
-.sb-aicard{margin:0 8px 10px;padding:11px 12px;border-radius:10px;background:var(--hover);border:1px solid var(--border);flex-shrink:0;transition:border-color .3s}
-.sb-aicard-top{display:flex;align-items:center;gap:9px;margin-bottom:9px}
-.sb-ai-logo{width:30px;height:30px;border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.sb-ai-name{font-size:13px;font-weight:600;color:var(--white)}
-.sb-ai-plan{font-size:11px;color:var(--muted);margin-top:1px}
-.q-row{display:flex;justify-content:space-between;margin-bottom:5px}
-.q-lbl{font-size:11px;color:var(--muted)}
-.q-val{font-size:11px;font-weight:500;color:var(--white)}
-.q-track{height:3px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden}
-.q-fill{height:100%;border-radius:2px;background:var(--ai-color);transition:width .5s,background .3s}
-.q-fill.warn{background:var(--orange)}.q-fill.crit{background:var(--red)}
 
 /* History */
 .sb-hlbl{padding:10px 14px 4px;font-size:11px;font-weight:600;color:var(--muted2);text-transform:uppercase;letter-spacing:.05em;flex-shrink:0}
@@ -802,21 +790,6 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
       <button class="ico-btn" onclick="newChat()" title="Nouvelle conversation">
         <svg width="17" height="17" viewBox="0 0 17 17" fill="none"><path d="M8.5 1v15M1 8.5h15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
       </button>
-    </div>
-
-    <div class="sb-aicard">
-      <div class="sb-aicard-top">
-        <div class="sb-ai-logo" id="sbAiLogo"></div>
-        <div>
-          <div class="sb-ai-name" id="sbAiName">—</div>
-          <div class="sb-ai-plan" id="sbAiPlan">—</div>
-        </div>
-      </div>
-      <div class="q-row">
-        <span class="q-lbl">Messages restants ce mois</span>
-        <span class="q-val" id="qVal">—</span>
-      </div>
-      <div class="q-track"><div class="q-fill" id="qFill" style="width:100%"></div></div>
     </div>
 
     <button class="sb-newbtn" onclick="newChat()">
@@ -1533,18 +1506,8 @@ function renderSb() {
   const m=member, d=AI[curBrand]||AI.chatgpt;   // tint = moteur actif de l'EngineBar (identité = DinarGPT)
   const plan=DINARGPT_CONFIG.plans[m.plan]||{messages:150,label:m.plan};
   const pctU=(plan.messages-m.messages_restants)/plan.messages;
-  const pctL=m.messages_restants/plan.messages;
 
-  document.getElementById('sbAiLogo').innerHTML = d.logo;
-  document.getElementById('sbAiLogo').style.cssText = `width:30px;height:30px;border-radius:8px;background:#fff;border:1.5px solid ${d.color};display:flex;align-items:center;justify-content:center;flex-shrink:0`;
-  document.getElementById('sbAiName').textContent = 'DinarGPT';
-  document.getElementById('sbAiPlan').textContent = plan.label+' · '+m.messages_restants+' msg';
   document.getElementById('sbNewIco').style.background = d.color;
-  document.getElementById('qVal').textContent = m.messages_restants+' / '+plan.messages;
-
-  const f=document.getElementById('qFill');
-  f.style.width=Math.max(0,pctL*100)+'%';
-  f.className='q-fill'+(pctU>=.9?' crit':pctU>=.7?' warn':'');
 
   document.getElementById('sbAv').textContent = (user.email||'?')[0].toUpperCase();
   document.getElementById('sbAv').style.background = d.color;
