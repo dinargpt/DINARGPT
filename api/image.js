@@ -49,14 +49,22 @@ export default async function handler(req, res) {
     if (!prompt) return sendJson(res, 400, { ok: false, error: 'Décris l\'image que tu veux générer.' });
 
     const model = MODELS.image;
-    console.log('[image] requête', { promptChars: prompt.length, model });
+    // Léger booster de qualité, UNIQUEMENT si l'utilisateur n'a pas déjà
+    // précisé un niveau de qualité/réalisme (sinon on respecte son intention,
+    // ex. style « dessin », « minimaliste »…).
+    // Si l'utilisateur a déjà précisé une qualité OU un style artistique
+    // explicite, on respecte son intention. Sinon on pousse vers un rendu net
+    // et détaillé (sans forcer « réaliste »).
+    const hasStyleOrQuality = /(qualit|d[ée]taill|detailed|r[ée]alist|realistic|photo|4k|hd|rendu|dessin|cartoon|anime|manga|minimalist|aquarelle|peinture|croquis|pixel|3d|low.?poly|flat\s?design|vecteur|illustration)/i.test(prompt);
+    const finalPrompt = (hasStyleOrQuality ? prompt : prompt + ', high quality, highly detailed, sharp focus').slice(0, 1500);
+    console.log('[image] requête', { promptChars: finalPrompt.length, model });
 
     let upstream;
     try {
       upstream = await fetch(`${AIMLAPI_BASE}/images/generations`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey()}` },
-        body: JSON.stringify({ model, prompt: prompt.slice(0, 1500), n: 1 }),
+        body: JSON.stringify({ model, prompt: finalPrompt, n: 1 }),
       });
     } catch (e) {
       return sendJson(res, 502, { ok: false, error: 'Service de génération d\'image injoignable.', detail: String(e).slice(0, 200) });
