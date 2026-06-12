@@ -198,6 +198,16 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 .dg-file-size{font-size:11.5px;color:var(--muted);margin-top:2px}
 .dg-file-dl{background:var(--ai-color);color:#04201a;border:none;border-radius:8px;padding:8px 14px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:var(--fb);flex-shrink:0;transition:filter .15s}
 .dg-file-dl:hover{filter:brightness(1.08)}
+.dg-file-card.is-loading .dg-file-icon{background:rgba(16,163,127,.12)}
+.dg-file-card.is-error{border-color:rgba(248,113,113,.45)}
+.dg-file-card.is-error .dg-file-icon{background:rgba(248,113,113,.15);color:#f87171;font-size:20px}
+.dg-file-card.is-error .dg-file-dl{background:transparent;color:var(--ai-color);border:1px solid var(--ai-color)}
+.dg-spin{width:18px;height:18px;border:2px solid rgba(16,163,127,.25);border-top-color:#10a37f;border-radius:50%;display:inline-block;animation:dg-spin .7s linear infinite}
+@keyframes dg-spin{to{transform:rotate(360deg)}}
+.dg-img-card{margin-top:10px;max-width:430px;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--input-bg)}
+.dg-img-card img{display:block;width:100%;height:auto}
+.dg-img-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px}
+.dg-img-bar .dg-file-name{font-size:13px}
 .ai-dl-word{background:none;border:1px solid rgba(66,133,244,.4);border-radius:4px;padding:3px 10px;font-size:11px;color:rgba(66,133,244,.9);cursor:pointer;transition:all .12s;font-family:var(--fb);font-weight:500}
 .ai-dl-word:hover{background:rgba(66,133,244,.08);border-color:rgba(66,133,244,.6)}
 .ai-dl-pdf{background:none;border:1px solid rgba(239,68,68,.4);border-radius:4px;padding:3px 10px;font-size:11px;color:rgba(239,68,68,.9);cursor:pointer;transition:all .12s;font-family:var(--fb);font-weight:500}
@@ -1630,7 +1640,14 @@ async function sendMsg() {
   if (currentAttachment && currentAttachment.type === 'office') appendFileAnalyzedCard(currentAttachment);
   if(!activeConv)await createConv(text);
   await saveMsgDB('user',text);
-  await callAI(text);
+  // Demande de génération d'IMAGE (sans pièce jointe) → route dédiée /api/image
+  // (résultat = vraie image affichée + téléchargeable), au lieu d'une réponse
+  // texte de l'IA qui ne produit rien de visuel.
+  if (!currentAttachment && wantsImageGeneration(text)) {
+    await generateImageInChat(text);
+  } else {
+    await callAI(text);
+  }
 }
 
 // ════════════════════════════════════════════════════════════════
@@ -2103,11 +2120,24 @@ function hasCreationIntent(t){
   return /\b(g[eé]n[eè]re|g[eé]n[eé]rer|cr[eé]e|cr[eé]er|fais|faire|produis|produire|r[eé]dige|r[eé]diger|pr[eé]pare|pr[eé]parer|transforme|transformer|convertis|convertir|exporte|exporter|t[eé]l[eé]charge|fournis|[eé]tablis|[eé]tablir|con[cç]ois|monte|veux|besoin|donne)\b/i.test(s);
 }
 
+// L'utilisateur veut-il GÉNÉRER une image ? (création + nom d'image, et PAS
+// un format bureautique ni une page web). Conservateur pour éviter les faux
+// positifs. « analyse cette image » → non (pas d'intention de création).
+function wantsImageGeneration(t){
+  const s = String(t || '');
+  if (!hasCreationIntent(s)) return false;
+  if (wantsWebArtifact(s)) return false;
+  if (/\b(pdf|word|docx|excel|xlsx|powerpoint|pptx|pr[ée]sentation|tableur|rapport|document|lettre|cv)\b/i.test(s)) return false;
+  return /\b(image|images|photo|illustration|logo|visuel|visuels|affiche|banni[èe]re|dessin|avatar|png|jpe?g|flyer|ic[oô]ne)\b/i.test(s);
+}
+
 // Génération de fichier (Excel/Word/PPT/PDF) → endpoint serveur → carte fichier dans le chat.
 function generateExcelCard(btn){ return generateFileFrom(btn, '/api/excel',  {},               'XLSX'); }
 function generateWordCard(btn){  return generateFileFrom(btn, '/api/docgen', { format:'word' }, 'DOCX'); }
 function generatePptCard(btn){   return generateFileFrom(btn, '/api/docgen', { format:'ppt' },  'PPTX'); }
 function generatePdfCard(btn){    return generateFileFrom(btn, '/api/docgen', { format:'pdf' },  'PDF'); }
+
+const FILE_FRIENDLY = { XLSX:'tableur Excel', DOCX:'document Word', PPTX:'présentation PowerPoint', PDF:'document PDF' };
 
 async function generateFileFrom(btn, endpoint, extra, iconLabel, auto){
   const body = btn.closest('.ai-body');
@@ -2115,8 +2145,14 @@ async function generateFileFrom(btn, endpoint, extra, iconLabel, auto){
   const prompt = btn.closest('.ai-actions')?.dataset.prompt || '';
   const orig = btn.textContent;
   const format = extra.format || iconLabel;
+  const friendly = FILE_FRIENDLY[iconLabel] || 'fichier';
   console.log('[docgen] button clicked', format, auto ? '(auto)' : '');
   btn.disabled = true; btn.textContent = '⏳ Génération...';
+  // Carte de chargement VISIBLE dans la conversation (feedback clair, pas
+  // seulement un changement de libellé de bouton).
+  const card = renderFileStatusCard('loading', { friendly });
+  body.appendChild(card); scrollBot();
+  const restoreBtn = () => { btn.textContent = orig; btn.disabled = false; };
   try {
     console.log('[docgen] request sent', endpoint);
     const res = await fetch(endpoint, {
@@ -2126,23 +2162,153 @@ async function generateFileFrom(btn, endpoint, extra, iconLabel, auto){
     });
     console.log('[docgen] response status', res.status);
     if (!res.ok) {
-      let msg = 'Erreur de génération.', up = false;
+      let msg = '', up = false;
       try { const e = await res.json(); if (e.error) msg = e.error; if (e.upgrade) up = true; } catch(_){}
-      btn.textContent = up ? '🔒 Pro / Expert' : '❌ Erreur';
-      // En auto, pas de popup intrusive : le bouton reste cliquable pour réessayer.
-      if (up && !auto) alert(msg);
-      setTimeout(() => { btn.textContent = orig; btn.disabled = false; }, 2600);
+      // Message utilisateur clair (jamais l'erreur technique brute).
+      const friendlyMsg = up
+        ? 'La génération de fichiers est réservée aux paliers Pro et Expert.'
+        : 'La génération a échoué. Tu peux réessayer dans un instant.';
+      card.replaceWith(renderFileStatusCard('error', {
+        friendly, message: friendlyMsg, upgrade: up,
+        retry: () => generateFileFrom(btn, endpoint, extra, iconLabel, false),
+      }));
+      restoreBtn(); scrollBot();
       return;
     }
     const result = await res.json();
     console.log('[docgen] download ready', result.file_name);
-    body.appendChild(renderFileCard(result, iconLabel));
+    card.replaceWith(renderFileCard(result, iconLabel));
     scrollBot();
-    btn.textContent = '✅ Généré'; setTimeout(() => { btn.textContent = orig; btn.disabled = false; }, 1800);
+    btn.textContent = '✅ Généré'; setTimeout(restoreBtn, 1800);
   } catch(e) {
     console.log('[docgen] erreur', String(e.message || e));
-    btn.textContent = '❌ Erreur';
-    setTimeout(() => { btn.textContent = orig; btn.disabled = false; }, 2600);
+    card.replaceWith(renderFileStatusCard('error', {
+      friendly, message: 'Connexion interrompue. Vérifie ta connexion et réessaie.',
+      retry: () => generateFileFrom(btn, endpoint, extra, iconLabel, false),
+    }));
+    restoreBtn(); scrollBot();
+  }
+}
+
+// Carte d'état (chargement / erreur) pour la génération de fichiers.
+// loading : spinner + « Génération du <type>… ». error : message clair +
+// bouton Réessayer (ou « Passer Pro » si c'est un blocage de palier).
+function renderFileStatusCard(state, { friendly = 'fichier', message = '', upgrade = false, retry = null } = {}){
+  const el = document.createElement('div');
+  if (state === 'loading') {
+    el.className = 'dg-file-card is-loading';
+    el.innerHTML =
+      '<div class="dg-file-icon"><span class="dg-spin"></span></div>' +
+      '<div class="dg-file-meta">' +
+        '<div class="dg-file-name">Génération du ' + esc(friendly) + '…</div>' +
+        '<div class="dg-file-size">Un instant, DinarGPT prépare ton fichier.</div>' +
+      '</div>';
+    return el;
+  }
+  el.className = 'dg-file-card is-error';
+  el.innerHTML =
+    '<div class="dg-file-icon">⚠️</div>' +
+    '<div class="dg-file-meta">' +
+      '<div class="dg-file-name">' + (upgrade ? 'Réservé aux paliers Pro / Expert' : 'Génération impossible') + '</div>' +
+      '<div class="dg-file-size">' + esc(message) + '</div>' +
+    '</div>';
+  const b = document.createElement('button');
+  b.className = 'dg-file-dl';
+  if (upgrade) {
+    b.textContent = 'Passer Pro';
+    b.addEventListener('click', () => doRecharge());
+  } else if (retry) {
+    b.textContent = 'Réessayer';
+    b.addEventListener('click', () => { el.remove(); retry(); });
+  }
+  if (b.textContent) el.appendChild(b);
+  return el;
+}
+
+// ── Génération d'image dans le chat ───────────────────────────────
+// Crée une ligne IA, affiche un chargement, appelle /api/image, puis
+// affiche la vraie image + bouton télécharger (ou une erreur claire).
+async function generateImageInChat(prompt){
+  busy = true; document.getElementById('sendBtn').disabled = true;
+  const d = AI[curBrand] || AI.chatgpt;
+  if (document.querySelector('.welcome') || !document.getElementById('msgsWrap')) {
+    document.getElementById('chatContent').innerHTML = '<div class="msgs-wrap" id="msgsWrap"></div>';
+  }
+  const wrap = document.getElementById('msgsWrap');
+  const row = document.createElement('div'); row.className = 'msg-row ai';
+  const avatarDiv = document.createElement('div'); avatarDiv.className = 'ai-avatar'; avatarDiv.style.borderColor = d.color; avatarDiv.innerHTML = d.logo;
+  const body = document.createElement('div'); body.className = 'ai-body';
+  const nameDiv = document.createElement('div'); nameDiv.className = 'ai-name'; nameDiv.style.color = d.color; nameDiv.textContent = 'DinarGPT';
+  const textDiv = document.createElement('div'); textDiv.className = 'ai-text';
+  body.appendChild(nameDiv); body.appendChild(textDiv);
+  row.appendChild(avatarDiv); row.appendChild(body);
+  wrap.appendChild(row);
+
+  const run = async () => {
+    const loading = renderFileStatusCard('loading', { friendly: 'image' });
+    body.appendChild(loading); scrollBot();
+    try {
+      console.log('[image] request sent');
+      const res = await fetch('/api/image', {
+        method: 'POST', headers: await authHeaders(),
+        body: JSON.stringify({ prompt }),
+      });
+      console.log('[image] response status', res.status);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.url) {
+        const up = !!data.upgrade;
+        loading.replaceWith(renderFileStatusCard('error', {
+          friendly: 'image',
+          message: up ? 'La génération d\'images est réservée aux paliers Pro et Expert.'
+                      : (data.error || 'La génération de l\'image a échoué. Reformule ou réessaie.'),
+          upgrade: up,
+          retry: () => { run(); },
+        }));
+        scrollBot();
+        return;
+      }
+      console.log('[image] download ready');
+      loading.replaceWith(renderImageCard(data.url, prompt));
+      scrollBot();
+      msgs.push({ role: 'assistant', content: '🖼️ Image générée : ' + prompt });
+      await saveMsgDB('assistant', '🖼️ Image générée : ' + prompt);
+    } catch (e) {
+      console.log('[image] erreur', String(e.message || e));
+      loading.replaceWith(renderFileStatusCard('error', {
+        friendly: 'image', message: 'Connexion interrompue. Vérifie ta connexion et réessaie.',
+        retry: () => { run(); },
+      }));
+      scrollBot();
+    }
+  };
+  await run();
+  busy = false; document.getElementById('sendBtn').disabled = false; scrollBot();
+}
+
+function renderImageCard(url, prompt){
+  const el = document.createElement('div');
+  el.className = 'dg-img-card';
+  const img = document.createElement('img');
+  img.src = url; img.alt = prompt || 'Image générée'; img.loading = 'lazy';
+  const bar = document.createElement('div'); bar.className = 'dg-img-bar';
+  const name = document.createElement('div'); name.className = 'dg-file-name'; name.textContent = 'Image générée';
+  const dl = document.createElement('button'); dl.className = 'dg-file-dl'; dl.textContent = 'Télécharger';
+  dl.addEventListener('click', () => downloadImage(url));
+  bar.appendChild(name); bar.appendChild(dl);
+  el.appendChild(img); el.appendChild(bar);
+  return el;
+}
+
+async function downloadImage(url){
+  try {
+    const r = await fetch(url);
+    const b = await r.blob();
+    const u = URL.createObjectURL(b);
+    const a = document.createElement('a'); a.href = u; a.download = 'dinargpt-image.png';
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(u);
+  } catch (_) {
+    window.open(url, '_blank');   // fallback si CORS bloque le fetch
   }
 }
 
