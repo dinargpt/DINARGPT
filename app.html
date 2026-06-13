@@ -980,22 +980,83 @@ const AI = {
 // ════════════════════════════════════════════════════════════════
 // COMPOSER MENU BY BRAND (Contextual, Short, No Cross-Engine Options)
 // ════════════════════════════════════════════════════════════════
-// Menu "+" UNIFIÉ — identique pour toutes les IA (GPT/Claude/Gemini/DeepSeek).
-// Uniquement des actions d'ENTRÉE (joindre, créer une image, recherche…).
-// La génération de fichiers (Word/PDF/Excel/PPT) reste accessible via le
-// prompt + les boutons sous les réponses : elle n'a plus sa place ici.
-const COMPOSER_MENU = [
-  [
-    { key:'files', label:'Ajouter des photos et fichiers', icon:'ti-photo',    enabled:true,  action:'openFileTypeMenu()', arrow:true },
-    { key:'image', label:'Créer une image',                icon:'ti-sparkles', enabled:true,  action:'primeImagePrompt()' },
-  ],
-  [
-    { key:'recent', label:'Fichiers récents',        icon:'ti-history',     enabled:false, badge:'Bientôt' },
-    { key:'web',    label:'Recherche sur le Web',    icon:'ti-world',       enabled:false, badge:'Bientôt' },
-    { key:'deep',   label:'Recherche approfondie',   icon:'ti-microscope',  enabled:false, badge:'Bientôt' },
-    { key:'more',   label:'Plus',                    icon:'ti-dots',        enabled:false, badge:'Bientôt' },
-  ],
-];
+// Menu "+" CONTEXTUEL par IA (GPT/Claude/Gemini/DeepSeek).
+// MÊME design (icônes, polices, espacements, badges) pour toutes —
+// SEUL le contenu change selon l'IA active.
+//
+// Honnêteté (§ règles 3-5) :
+//  - enabled:true            → action RÉELLE branchée et fonctionnelle.
+//  - enabled:false + 'Bientôt'→ option visible mais NON cliquable (placeholder roadmap).
+//  - on n'affiche jamais une option fake comme active.
+//
+// Ce qui est RÉELLEMENT branché aujourd'hui, quelle que soit l'IA :
+//  - "Ajouter des photos et fichiers" : upload (docs extraits en texte → toutes
+//    les IA ; les IMAGES en entrée exigent la vision → cf. brandVision()).
+//  - "Créer une image" : fonction DinarGPT GLOBALE (/api/image, modèle image
+//    dédié) indépendante du modèle de chat → disponible pour TOUTES les marques.
+// Tout le reste (recherche Web, recherche approfondie, fichiers récents,
+// artifacts en bouton) n'est pas encore branché → "Bientôt", désactivé.
+// La génération de fichiers (Word/PDF/Excel/PPT) reste hors menu (déclenchée
+// par le prompt + les boutons sous les réponses).
+
+// Au moins un tier de la marque accepte les images en ENTRÉE (vision).
+function brandVision(brandKey){
+  const b = brandByKey(brandKey);
+  return b.tiers.some(t=>t.vision);
+}
+
+// Retourne les groupes d'options du menu "+" adaptés à l'IA sélectionnée.
+function getPlusMenuOptions(brandKey){
+  const vision = brandVision(brandKey);
+
+  // ── Groupe 1 — actions d'ENTRÉE réelles (communes, gating honnête) ──
+  // Sans vision (DeepSeek), on n'annonce pas "photos" : seuls les documents
+  // passent (extraits en texte). Le sous-menu "Ajouter des fichiers" grise
+  // alors l'option "Images" (cf. openFileTypeMenu).
+  const real = [
+    { key:'files', label: vision ? 'Ajouter des photos et fichiers' : 'Ajouter des fichiers',
+      icon:'ti-photo', enabled:true, action:'openFileTypeMenu()', arrow:true },
+    { key:'image', label:'Créer une image', icon:'ti-sparkles', enabled:true, action:'primeImagePrompt()' },
+  ];
+
+  // Artifacts = fonctionnalité RÉELLE mais EXCLUSIVE Claude (cf. renderAiContent
+  // → `isClaude ? detectArtifact()` et le rendu gardé par `d === AI.claude`).
+  // → Claude : option ACTIVE (amorce le prompt → vrai aperçu dans le panneau).
+  // → Autres moteurs : ABSENTE (pas de "Bientôt" : ça n'arrivera pas sur eux,
+  //   ce serait trompeur).
+  if (brandKey === 'claude') {
+    real.push({ key:'artifacts', label:'Artifacts — page web ou app', icon:'ti-code', enabled:true, action:'insertArtifactPrompt()' });
+  }
+
+  // ── Groupe 2 — placeholders "Bientôt" adaptés à la marque (tous désactivés) ──
+  // Aucune route serveur ni logique branchée pour ces fonctions → honnêtement
+  // "Bientôt", non cliquables (recherche Web/approfondie, fichiers récents).
+  const soon = {
+    chatgpt: [
+      { key:'recent', label:'Fichiers récents',        icon:'ti-history',    enabled:false, badge:'Bientôt' },
+      { key:'web',    label:'Recherche sur le Web',    icon:'ti-world',      enabled:false, badge:'Bientôt' },
+      { key:'deep',   label:'Recherche approfondie',   icon:'ti-microscope', enabled:false, badge:'Bientôt' },
+      { key:'more',   label:'Plus',                    icon:'ti-dots',       enabled:false, badge:'Bientôt' },
+    ],
+    claude: [
+      { key:'recent', label:'Fichiers récents',     icon:'ti-history', enabled:false, badge:'Bientôt' },
+      { key:'web',    label:'Recherche sur le Web', icon:'ti-world',   enabled:false, badge:'Bientôt' },
+      { key:'more',   label:'Plus',                 icon:'ti-dots',    enabled:false, badge:'Bientôt' },
+    ],
+    gemini: [
+      { key:'recent', label:'Fichiers récents',     icon:'ti-history', enabled:false, badge:'Bientôt' },
+      { key:'web',    label:'Recherche sur le Web', icon:'ti-world',   enabled:false, badge:'Bientôt' },
+      { key:'more',   label:'Plus',                 icon:'ti-dots',    enabled:false, badge:'Bientôt' },
+    ],
+    deepseek: [
+      { key:'recent', label:'Fichiers récents',     icon:'ti-history', enabled:false, badge:'Bientôt' },
+      { key:'web',    label:'Recherche sur le Web', icon:'ti-world',   enabled:false, badge:'Bientôt' },
+      { key:'more',   label:'Plus',                 icon:'ti-dots',    enabled:false, badge:'Bientôt' },
+    ],
+  };
+
+  return [ real, soon[brandKey] || soon.chatgpt ];
+}
 
 // ════════════════════════════════════════════════════════════════
 // SUPABASE
@@ -1176,12 +1237,12 @@ function handleComposerMenuEscape(e){
   }
 }
 
-// Menu "+" unifié (identique pour toutes les IA, façon ChatGPT).
+// Menu "+" contextuel : même design, contenu adapté à l'IA active (curBrand).
 function renderComposerMenu(){
   const menu=document.getElementById('composerMenu');
   if(!menu) return;
   let html='';
-  COMPOSER_MENU.forEach((groupe, gi)=>{
+  getPlusMenuOptions(curBrand).forEach((groupe, gi)=>{
     if(gi>0) html+='<div class="composer-menu-divider"></div>';
     html+='<div class="composer-menu-group">';
     groupe.forEach(opt=>{ html+=renderComposerMenuOption(opt); });
@@ -1289,8 +1350,13 @@ function openFileTypeMenu(){
   const menu=document.getElementById('composerMenu');
   if(!menu) return;
 
+  // Images en entrée = vision. DeepSeek (sans vision) → option grisée "Sans vision"
+  // (les documents, eux, sont extraits en texte → toujours disponibles).
+  const vision = brandVision(curBrand);
   const opts = [
-    { label:'Images', icon:'ti-photo', enabled:true, action:"triggerUpload('image')" },
+    vision
+      ? { label:'Images', icon:'ti-photo', enabled:true, action:"triggerUpload('image')" }
+      : { label:'Images', icon:'ti-photo', enabled:false, badge:'Sans vision' },
     { label:'PDF', icon:'ti-file-text', enabled:true, action:"triggerUpload('pdf')" },
     { label:'Excel, Word, PowerPoint', icon:'ti-file-spreadsheet', enabled:true, action:"triggerUpload('office')" },
     { label:'Texte, CSV, JSON, Code', icon:'ti-file-code', enabled:true, action:"triggerUpload('file')" },
