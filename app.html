@@ -2616,15 +2616,37 @@ async function handleFileSelect(input, type) {
       alert('Format non supporté. Formats acceptés : ' + allowedExt.join(', ').toUpperCase());
       return;
     }
-    // Limite PLATEFORME Vercel : le corps d'une requête serverless est plafonné
-    // à ~4,5 Mo. Le fichier part en base64 (+~33 %) emballé en JSON → on bloque
-    // dès maintenant au-delà de ~3,3 Mo de TAILLE BRUTE (sinon Vercel renvoie un
-    // 413 « Request Entity Too Large » en texte, avant même la fonction).
-    const EXTRACT_MAX = Math.floor(4.3 * 1024 * 1024 * 3 / 4); // ≈ 3,3 Mo bruts
-    if (file.size > EXTRACT_MAX) {
-      alert(`Ce fichier fait ${(file.size / 1024 / 1024).toFixed(1)} Mo. Pour l'analyse, la limite est d'environ 3,3 Mo (contrainte du serveur). Compresse le PDF ou copie-colle le texte important dans le chat.`);
+    // Deux chemins selon la taille :
+    //  - ≤ ~3,3 Mo  → base64 dans le corps de /api/files/extract (rapide, 1 appel).
+    //    Au-delà, Vercel renvoie un 413 (corps serverless plafonné à ~4,5 Mo).
+    //  - > ~3,3 Mo et ≤ 10 Mo → upload DIRECT vers Vercel Blob (contourne la
+    //    limite de corps), puis /api/files/extract télécharge depuis l'URL Blob.
+    const BASE64_MAX = Math.floor(4.3 * 1024 * 1024 * 3 / 4); // ≈ 3,3 Mo bruts
+    const BLOB_MAX   = 10 * 1024 * 1024;                       // 10 Mo (= MAX_FILE_SIZE serveur)
+    if (file.size > BLOB_MAX) {
+      alert(`Ce fichier fait ${(file.size / 1024 / 1024).toFixed(1)} Mo. La limite d'analyse est de 10 Mo. Compresse le fichier ou copie-colle le texte important.`);
       return;
     }
+
+    if (file.size > BASE64_MAX) {
+      // Gros fichier → chemin Blob. Pas de lecture base64 : on garde le File
+      // brut, l'upload se fait dans analyzeOfficeAttachment().
+      currentAttachment = {
+        type: 'office',
+        _file: file,            // référence brute → upload Blob
+        mimeType: file.type || 'application/octet-stream',
+        name: file.name,
+        size: file.size,
+        ext,
+        extracting: true,
+        extracted: null,
+        extractError: null,
+      };
+      showAttachPreview();
+      analyzeOfficeAttachment(currentAttachment);
+      return;
+    }
+
     reader.onload = (e) => {
       const base64 = e.target.result.split(',')[1];
       currentAttachment = {
@@ -2658,15 +2680,46 @@ async function handleFileSelect(input, type) {
   }
 }
 
+// Upload DIRECT d'un fichier vers Vercel Blob (contourne la limite de ~4,5 Mo
+// du corps des fonctions serverless). Retourne l'URL publique du blob.
+// Le token de upload est délivré par /api/files/blob-upload (auth + restrictions).
+async function uploadFileToBlob(file) {
+  const { upload } = await import('https://esm.sh/@vercel/blob@2/client');
+  const { data: { session } } = await SB.auth.getSession();
+  const blob = await upload(file.name, file, {
+    access: 'public',
+    handleUploadUrl: '/api/files/blob-upload',
+    // Le token Supabase voyage dans clientPayload → validé côté serveur avant
+    // d'émettre le token d'upload (cf. onBeforeGenerateToken).
+    clientPayload: JSON.stringify({ token: session?.access_token || '' }),
+  });
+  return blob.url;
+}
+
 // Envoie le fichier "office" (Excel/CSV/PDF/Word/PowerPoint) à
 // /api/files/extract pour résumé + contenu textuel exploitable par l'IA.
+// Deux modes : base64 dans le corps (petit fichier) ou via une URL Blob
+// (gros fichier, att._file présent → upload direct puis extraction depuis l'URL).
 async function analyzeOfficeAttachment(att) {
-  console.log('[file] extract start', att.name);
+  console.log('[file] extract start', att.name, att._file ? '(via Blob)' : '(base64)');
   try {
+    let body;
+    if (att._file) {
+      // Gros fichier : upload direct vers Blob, puis on transmet l'URL.
+      let blobUrl;
+      try {
+        blobUrl = await uploadFileToBlob(att._file);
+      } catch (e) {
+        throw new Error("Échec de l'envoi du fichier volumineux. Réessaie ou réduis sa taille. (" + String(e.message || e).slice(0, 120) + ')');
+      }
+      body = JSON.stringify({ filename: att.name, blob_url: blobUrl });
+    } else {
+      body = JSON.stringify({ filename: att.name, file_base64: att.data });
+    }
     const res = await fetch('/api/files/extract', {
       method: 'POST',
       headers: await authHeaders(),
-      body: JSON.stringify({ filename: att.name, file_base64: att.data }),
+      body,
     });
     if (!res.ok) {
       // Cas particulier : un 413 plateforme (corps > ~4,5 Mo) est renvoyé par

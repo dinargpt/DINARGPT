@@ -44,8 +44,9 @@ export default async function handler(req, res) {
 
     const filename = String(body.filename || body.file_name || '').trim();
     const fileBase64 = String(body.file_base64 || body.fileBase64 || '');
-    if (!filename || !fileBase64) {
-      return sendJson(res, 400, { ok: false, error: 'filename et file_base64 requis.', step: 'extract' });
+    const blobUrl = String(body.blob_url || body.blobUrl || '');
+    if (!filename || (!fileBase64 && !blobUrl)) {
+      return sendJson(res, 400, { ok: false, error: 'filename et (file_base64 ou blob_url) requis.', step: 'extract' });
     }
 
     const ext = getExtension(filename);
@@ -53,24 +54,54 @@ export default async function handler(req, res) {
       return sendJson(res, 400, { ok: false, error: `Extension non supportée (.${ext || '?'}). Formats acceptés : ${ALLOWED_EXTENSIONS.join(', ')}.`, step: 'extract' });
     }
 
+    // Deux sources possibles :
+    //  - blob_url : gros fichier déjà uploadé vers Vercel Blob → on le télécharge.
+    //  - file_base64 : petit fichier dans le corps de la requête (chemin direct).
     let buffer;
-    try {
-      buffer = Buffer.from(fileBase64, 'base64');
-    } catch {
-      return sendJson(res, 400, { ok: false, error: 'Contenu base64 invalide.', step: 'extract' });
+    let cleanupBlobUrl = null;
+    if (blobUrl) {
+      // Garde-fou SSRF : on ne télécharge QUE depuis le Blob store Vercel.
+      let host = '';
+      try { host = new URL(blobUrl).host; } catch { return sendJson(res, 400, { ok: false, error: 'URL de fichier invalide.', step: 'extract' }); }
+      if (!host.endsWith('.blob.vercel-storage.com')) {
+        return sendJson(res, 400, { ok: false, error: 'URL de fichier non autorisée.', step: 'extract' });
+      }
+      try {
+        const r = await fetch(blobUrl);
+        if (!r.ok) return sendJson(res, 502, { ok: false, error: 'Téléchargement du fichier depuis le stockage échoué.', step: 'extract' });
+        buffer = Buffer.from(await r.arrayBuffer());
+        cleanupBlobUrl = blobUrl; // supprimé après extraction (réussie ou non)
+      } catch {
+        return sendJson(res, 502, { ok: false, error: 'Téléchargement du fichier depuis le stockage échoué.', step: 'extract' });
+      }
+    } else {
+      try {
+        buffer = Buffer.from(fileBase64, 'base64');
+      } catch {
+        return sendJson(res, 400, { ok: false, error: 'Contenu base64 invalide.', step: 'extract' });
+      }
     }
     if (!buffer.length) return sendJson(res, 400, { ok: false, error: 'Fichier vide.', step: 'extract' });
     if (buffer.length > MAX_FILE_SIZE) {
       return sendJson(res, 413, { ok: false, error: `Fichier trop volumineux (max ${Math.floor(MAX_FILE_SIZE / 1024 / 1024)} Mo).`, step: 'extract' });
     }
 
+    // Nettoyage best-effort du blob temporaire (ne bloque jamais la réponse).
+    const cleanupBlob = async () => {
+      if (!cleanupBlobUrl) return;
+      try { const { del } = await import('@vercel/blob'); await del(cleanupBlobUrl); }
+      catch (e) { console.log('[extract] suppression blob échouée', String(e?.message || e).slice(0, 120)); }
+    };
+
     console.log('[extract] file received', filename, buffer.length);
     console.log('[extract] mime/type/size', { ext, mime: req.headers['content-type'] || 'inconnu', size: buffer.length });
 
     try {
       const result = await extractFile({ buffer, filename: sanitizeFilename(filename) });
+      await cleanupBlob();
       return sendJson(res, 200, result);
     } catch (e) {
+      await cleanupBlob();
       console.log('[extract] échec extraction', String(e.message || e).slice(0, 300));
       return sendJson(res, 500, { ok: false, error: "Échec de l'extraction du fichier.", detail: String(e.message || e).slice(0, 300), step: 'extract' });
     }
