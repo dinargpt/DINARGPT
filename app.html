@@ -2616,6 +2616,15 @@ async function handleFileSelect(input, type) {
       alert('Format non supporté. Formats acceptés : ' + allowedExt.join(', ').toUpperCase());
       return;
     }
+    // Limite PLATEFORME Vercel : le corps d'une requête serverless est plafonné
+    // à ~4,5 Mo. Le fichier part en base64 (+~33 %) emballé en JSON → on bloque
+    // dès maintenant au-delà de ~3,3 Mo de TAILLE BRUTE (sinon Vercel renvoie un
+    // 413 « Request Entity Too Large » en texte, avant même la fonction).
+    const EXTRACT_MAX = Math.floor(4.3 * 1024 * 1024 * 3 / 4); // ≈ 3,3 Mo bruts
+    if (file.size > EXTRACT_MAX) {
+      alert(`Ce fichier fait ${(file.size / 1024 / 1024).toFixed(1)} Mo. Pour l'analyse, la limite est d'environ 3,3 Mo (contrainte du serveur). Compresse le PDF ou copie-colle le texte important dans le chat.`);
+      return;
+    }
     reader.onload = (e) => {
       const base64 = e.target.result.split(',')[1];
       currentAttachment = {
@@ -2659,8 +2668,18 @@ async function analyzeOfficeAttachment(att) {
       headers: await authHeaders(),
       body: JSON.stringify({ filename: att.name, file_base64: att.data }),
     });
+    if (!res.ok) {
+      // Cas particulier : un 413 plateforme (corps > ~4,5 Mo) est renvoyé par
+      // Vercel en TEXTE BRUT (« Request Entity Too Large ») → res.json()
+      // planterait. On donne un message clair au lieu d'un parse error.
+      if (res.status === 413) {
+        throw new Error("Fichier trop volumineux pour l'analyse (limite serveur ~4 Mo). Compresse le PDF ou copie-colle le texte important.");
+      }
+      let msg = "Échec de l'analyse du fichier.";
+      try { const e = await res.json(); if (e && e.error) msg = e.error; } catch (_) {}
+      throw new Error(msg);
+    }
     const result = await res.json();
-    if (!res.ok) throw new Error(result.error || "Échec de l'analyse du fichier.");
     if (currentAttachment === att) {
       att.extracted = result;
       att.extracting = false;
