@@ -1079,7 +1079,43 @@ function updateFootCur(){
   if(crc) crc.textContent=t.cr;
 }
 
+// ── Historique séparé par modèle (session) ────────────────────────
+// Chaque marque (GPT/Claude/Gemini/DeepSeek) garde SON propre fil le temps
+// de la session. Au switch : on met de côté le fil courant (on déplace les
+// VRAIS nœuds DOM → les écouteurs des cartes fichier/image restent vivants)
+// puis on restaure le fil de l'IA cible. Ainsi l'historique GPT n'est ni
+// affiché ni envoyé à Claude, etc.
+let brandThreads = {};
+
+function stashBrandThread(brand){
+  if(!brand) return;
+  const content=document.getElementById('chatContent');
+  const holder=document.createElement('div');
+  while(content && content.firstChild) holder.appendChild(content.firstChild);
+  brandThreads[brand]={
+    activeConv, msgs:msgs.slice(), ecoCount, holder,
+    empty:document.querySelector('.main')?.classList.contains('empty'),
+  };
+}
+
+function restoreBrandThread(brand){
+  const content=document.getElementById('chatContent');
+  if(content) content.innerHTML='';
+  const t=brandThreads[brand];
+  if(t){
+    while(t.holder.firstChild) content.appendChild(t.holder.firstChild);
+    activeConv=t.activeConv; msgs=t.msgs.slice(); ecoCount=t.ecoCount||0;
+    setEmpty(!!t.empty); scrollBot();
+  } else {
+    // Aucune conversation pour cette IA → écran d'accueil vierge.
+    activeConv=null; msgs=[]; ecoCount=0;
+    showWelcome();
+  }
+}
+
 function setBrand(k){
+  const switching = k!==curBrand;
+  if(switching){ stashBrandThread(curBrand); removeAttachment(); } // §7 : la pièce jointe en attente reste liée à l'IA d'origine
   curBrand=k; localStorage.setItem('dinargpt_brand',k);
   curTierId=cheapestTier(curBrandObj()).id;          // bascule sur le tier le plus éco (§4.2 protège les crédits)
   localStorage.setItem('dinargpt_tier',curTierId);
@@ -1087,6 +1123,7 @@ function setBrand(k){
   paintEngineBar(); buildDropdown();
   if(member) renderSb();                               // met à jour les pastilles tintées de la sidebar
   renderComposerMenu();                               // met à jour le menu + selon le brand actif
+  if(switching) restoreBrandThread(k);                // §5/§6 : affiche le fil propre à l'IA cible
 }
 function setTier(id){
   curTierId=id; localStorage.setItem('dinargpt_tier',id);
