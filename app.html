@@ -117,7 +117,7 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 
 /* ── DESKTOP TOPBAR (toujours visible) ── */
 /* ── HEADER UNIQUE (logo + IA + actions) ── */
-.chat-header{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--bg);min-height:52px}
+.chat-header{display:flex;align-items:center;gap:10px;padding:10px 20px;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--bg);min-height:56px}
 .hd-toggle{width:36px;height:36px;border-radius:8px;background:none;border:none;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .12s,color .12s;flex-shrink:0}
 .hd-toggle:hover{background:var(--hover);color:var(--white)}
 .logo{font-family:'Bricolage Grotesque',var(--fb);font-weight:700;font-size:20px;color:var(--white);text-decoration:none;letter-spacing:-.3px;flex-shrink:0;display:flex;align-items:center;cursor:pointer}
@@ -157,7 +157,7 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 .sug-hint{font-size:11.5px;color:var(--muted);margin-top:3px}
 
 /* MESSAGES */
-.msgs-wrap{width:100%;max-width:768px;margin:0 auto;padding:24px 20px 8px;display:flex;flex-direction:column}
+.msgs-wrap{width:100%;max-width:820px;margin:0 auto;padding:34px 28px 16px;display:flex;flex-direction:column}
 .msg-row{animation:msgIn .25s ease;padding:16px 0}
 .msg-row.user{display:flex;justify-content:flex-end}
 .msg-row.ai{display:flex;gap:13px;align-items:flex-start}
@@ -227,13 +227,13 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 .typing-dots span:nth-child(3){animation-delay:.4s}
 
 /* ECO */
-.eco-wrap{max-width:768px;margin:6px auto;width:100%;padding:0 20px;animation:msgIn .3s ease}
+.eco-wrap{max-width:820px;margin:6px auto;width:100%;padding:0 28px;animation:msgIn .3s ease}
 .eco-inner{background:rgba(249,115,22,.07);border:1px dashed rgba(249,115,22,.3);border-radius:10px;padding:10px 14px;font-size:13px;color:#fb923c;display:flex;align-items:center;gap:10px}
 .eco-btn{margin-left:auto;background:#f97316;color:#fff;border:none;border-radius:6px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;font-family:var(--fb)}
 
 /* INPUT & COMPOSER BAR (PREMIUM) */
-.input-wrap{padding:12px 20px 18px;flex-shrink:0;background:var(--bg)}
-.input-inner{max-width:768px;margin:0 auto}
+.input-wrap{padding:10px 28px 26px;flex-shrink:0;background:var(--bg)}
+.input-inner{max-width:820px;margin:0 auto}
 
 /* Composer Wrapper - Premium Layout */
 .composer-wrapper{
@@ -263,70 +263,55 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 }
 .composer-plus-btn:active{transform:scale(0.95)}
 
-/* Menu Flottant */
+/* Menu "+" — popover compact façon ChatGPT */
 .composer-menu{
-  display:none;position:absolute;bottom:calc(100% + 12px);left:0;
-  background:#1a1a2e;border:1px solid var(--border);
-  border-radius:14px;width:320px;max-height:480px;
-  overflow-y:auto;box-shadow:0 12px 40px rgba(0,0,0,.4);
-  z-index:150;animation:menuSlideUp .2s ease;flex-direction:column;
+  display:none;position:absolute;bottom:calc(100% + 10px);left:0;
+  background:#2b2b2b;border:1px solid rgba(255,255,255,.09);
+  border-radius:16px;width:296px;max-height:460px;
+  overflow-y:auto;box-shadow:0 16px 48px rgba(0,0,0,.5);
+  z-index:150;animation:menuSlideUp .16s ease;flex-direction:column;
+  padding:6px;
 }
 .composer-menu.open{display:flex}
 @keyframes menuSlideUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
 .composer-menu-header{
   display:flex;align-items:center;gap:8px;
-  padding:12px 14px;font-size:12px;font-weight:600;
-  color:var(--muted2);text-transform:uppercase;
-  letter-spacing:.5px;border-bottom:1px solid var(--border);
+  padding:6px 8px 8px;font-size:13px;font-weight:600;
+  color:var(--muted);
 }
 .composer-menu-back{
-  background:none;border:none;color:var(--muted2);cursor:pointer;
-  font-size:15px;padding:2px;display:flex;align-items:center;
-  border-radius:4px;transition:color .12s,background .12s;flex-shrink:0;
+  background:none;border:none;color:var(--muted);cursor:pointer;
+  font-size:16px;padding:3px;display:flex;align-items:center;
+  border-radius:6px;transition:color .12s,background .12s;flex-shrink:0;
 }
-.composer-menu-back:hover{color:var(--white);background:var(--hover)}
+.composer-menu-back:hover{color:var(--white);background:rgba(255,255,255,.08)}
 
-.composer-menu-group{display:flex;flex-direction:column}
-.composer-menu-group:last-child{border-bottom:none}
-
-.composer-menu-label{
-  padding:10px 14px 4px;font-size:10px;
-  font-weight:600;color:var(--muted2);
-  text-transform:uppercase;letter-spacing:.4px;
-}
+.composer-menu-group{display:flex;flex-direction:column;gap:1px}
 
 .composer-menu-item{
-  display:flex;align-items:center;gap:10px;padding:10px 12px;
-  background:none;border:none;cursor:pointer;
+  display:flex;align-items:center;gap:13px;padding:10px 11px;
+  background:none;border:none;cursor:pointer;border-radius:9px;
   color:var(--white);font-family:var(--fb);text-align:left;
-  transition:background .12s,color .12s;width:100%;
+  transition:background .12s;width:100%;
 }
-.composer-menu-item:hover:not(:disabled){background:var(--hover)}
-.composer-menu-item i{font-size:18px;flex-shrink:0;color:var(--ai-color)}
-
-.composer-menu-text{flex:1;min-width:0}
-.composer-menu-name{
-  font-size:13px;font-weight:500;color:var(--white);
-  margin-bottom:2px;
-}
-.composer-menu-desc{
-  font-size:11px;color:var(--muted);line-height:1.3;
-}
+.composer-menu-item:hover:not(:disabled){background:rgba(255,255,255,.07)}
+.composer-menu-ico{font-size:19px;flex-shrink:0;color:var(--white);opacity:.9;width:22px;text-align:center}
+.composer-menu-name{flex:1;min-width:0;font-size:14px;font-weight:450;color:var(--white);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.composer-menu-arrow{font-size:16px;color:var(--muted);flex-shrink:0;opacity:.7}
 
 .composer-menu-badge{
-  font-size:10px;font-weight:600;
-  background:rgba(249,115,22,.15);color:#fb923c;
-  padding:3px 8px;border-radius:4px;flex-shrink:0;
+  font-size:10.5px;font-weight:600;letter-spacing:.2px;
+  background:rgba(255,255,255,.08);color:var(--muted);
+  padding:3px 9px;border-radius:99px;flex-shrink:0;
 }
 
-.composer-menu-item-disabled{
-  opacity:.5;cursor:not-allowed;color:var(--muted);
-}
-.composer-menu-item-disabled i{color:var(--muted)}
+.composer-menu-item-disabled{opacity:.65;cursor:default}
+.composer-menu-item-disabled .composer-menu-ico{opacity:.45}
+.composer-menu-item-disabled .composer-menu-name{color:var(--muted)}
 
 .composer-menu-divider{
-  height:1px;background:var(--border);margin:4px 0;
+  height:1px;background:rgba(255,255,255,.08);margin:6px 8px;
 }
 
 /* Textarea dans Composer */
@@ -497,7 +482,7 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 .attach-item-name{font-size:13px;font-weight:600;color:var(--white)}
 .attach-item-desc{font-size:11px;color:var(--muted);margin-top:1px}
 /* Preview attachement */
-.attachment-preview{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--hover);border:1px solid var(--border);border-radius:10px;margin:0 20px 8px;max-width:768px;margin-left:auto;margin-right:auto}
+.attachment-preview{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--hover);border:1px solid var(--border);border-radius:10px;margin:0 20px 8px;max-width:820px;margin-left:auto;margin-right:auto}
 .att-prev-icon{font-size:20px;flex-shrink:0}
 .att-prev-name{font-size:12px;color:var(--white);font-weight:500;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .att-prev-type{font-size:10px;color:var(--muted);margin-top:2px}
@@ -992,44 +977,22 @@ const AI = {
 // ════════════════════════════════════════════════════════════════
 // COMPOSER MENU BY BRAND (Contextual, Short, No Cross-Engine Options)
 // ════════════════════════════════════════════════════════════════
-const COMPOSER_MENU_BY_BRAND = {
-  claude: {
-    actions: [
-      { key:'files', label:'Ajouter des fichiers', desc:'Images, PDF, Word, Excel, texte', icon:'ti-paperclip', enabled:true, badge:null, action:'openFileTypeMenu()', group:'Fichiers' },
-      { key:'artifact', label:'Créer un Artifact', desc:'Site, interface, dashboard', icon:'ti-sparkles', enabled:true, badge:null, action:'insertArtifactPrompt()', group:'Création' },
-      { key:'excel', label:'Générer Excel', desc:'Classeur structuré', icon:'ti-table', enabled:true, badge:null, action:'generateExcel()', group:'Génération' },
-      { key:'word', label:'Générer Word', desc:'Document formaté', icon:'ti-file-text', enabled:true, badge:null, action:'generateWord()', group:'Génération' },
-      { key:'pdf', label:'Générer PDF', desc:'Rapport professionnel', icon:'ti-file-pdf', enabled:true, badge:null, action:'generatePDF()', group:'Génération' },
-      { key:'ppt', label:'Générer PowerPoint', desc:'Présentation slide', icon:'ti-presentation', enabled:true, badge:null, action:'generatePPT()', group:'Génération' },
-    ]
-  },
-  chatgpt: {
-    actions: [
-      { key:'files', label:'Ajouter des fichiers', desc:'Images, PDF, Word, Excel, texte', icon:'ti-paperclip', enabled:true, badge:null, action:'openFileTypeMenu()', group:'Fichiers' },
-      { key:'excel', label:'Générer Excel', desc:'Classeur structuré', icon:'ti-table', enabled:true, badge:null, action:'generateExcel()', group:'Génération' },
-      { key:'word', label:'Générer Word', desc:'Document formaté', icon:'ti-file-text', enabled:true, badge:null, action:'generateWord()', group:'Génération' },
-      { key:'pdf', label:'Générer PDF', desc:'Rapport professionnel', icon:'ti-file-pdf', enabled:true, badge:null, action:'generatePDF()', group:'Génération' },
-      { key:'ppt', label:'Générer PowerPoint', desc:'Présentation slide', icon:'ti-presentation', enabled:true, badge:null, action:'generatePPT()', group:'Génération' },
-    ]
-  },
-  gemini: {
-    actions: [
-      { key:'files', label:'Ajouter des fichiers', desc:'Images, PDF, Word, Excel, texte', icon:'ti-paperclip', enabled:true, badge:null, action:'openFileTypeMenu()', group:'Fichiers' },
-      { key:'longdoc', label:'Analyser un long document', desc:'Contexte très étendu', icon:'ti-file-stack', enabled:true, badge:null, action:'analyzeLongDoc()', group:'Analyse' },
-      { key:'excel', label:'Générer Excel', desc:'Classeur structuré', icon:'ti-table', enabled:true, badge:null, action:'generateExcel()', group:'Génération' },
-      { key:'word', label:'Générer Word', desc:'Document formaté', icon:'ti-file-text', enabled:true, badge:null, action:'generateWord()', group:'Génération' },
-      { key:'pdf', label:'Générer PDF', desc:'Rapport professionnel', icon:'ti-file-pdf', enabled:true, badge:null, action:'generatePDF()', group:'Génération' },
-    ]
-  },
-  deepseek: {
-    actions: [
-      { key:'files', label:'Ajouter des fichiers', desc:'Images, PDF, Word, Excel, texte', icon:'ti-paperclip', enabled:true, badge:null, action:'openFileTypeMenu()', group:'Fichiers' },
-      { key:'excel', label:'Générer Excel', desc:'Classeur structuré', icon:'ti-table', enabled:true, badge:null, action:'generateExcel()', group:'Génération' },
-      { key:'word', label:'Générer Word', desc:'Document formaté', icon:'ti-file-text', enabled:true, badge:null, action:'generateWord()', group:'Génération' },
-      { key:'pdf', label:'Générer PDF', desc:'Rapport professionnel', icon:'ti-file-pdf', enabled:true, badge:null, action:'generatePDF()', group:'Génération' },
-    ]
-  }
-};
+// Menu "+" UNIFIÉ — identique pour toutes les IA (GPT/Claude/Gemini/DeepSeek).
+// Uniquement des actions d'ENTRÉE (joindre, créer une image, recherche…).
+// La génération de fichiers (Word/PDF/Excel/PPT) reste accessible via le
+// prompt + les boutons sous les réponses : elle n'a plus sa place ici.
+const COMPOSER_MENU = [
+  [
+    { key:'files', label:'Ajouter des photos et fichiers', icon:'ti-photo',    enabled:true,  action:'openFileTypeMenu()', arrow:true },
+    { key:'image', label:'Créer une image',                icon:'ti-sparkles', enabled:true,  action:'primeImagePrompt()' },
+  ],
+  [
+    { key:'recent', label:'Fichiers récents',        icon:'ti-history',     enabled:false, badge:'Bientôt' },
+    { key:'web',    label:'Recherche sur le Web',    icon:'ti-world',       enabled:false, badge:'Bientôt' },
+    { key:'deep',   label:'Recherche approfondie',   icon:'ti-microscope',  enabled:false, badge:'Bientôt' },
+    { key:'more',   label:'Plus',                    icon:'ti-dots',        enabled:false, badge:'Bientôt' },
+  ],
+];
 
 // ════════════════════════════════════════════════════════════════
 // SUPABASE
@@ -1173,50 +1136,49 @@ function handleComposerMenuEscape(e){
   }
 }
 
-// Générer le menu dynamiquement selon le brand actif
+// Menu "+" unifié (identique pour toutes les IA, façon ChatGPT).
 function renderComposerMenu(){
   const menu=document.getElementById('composerMenu');
   if(!menu) return;
-
-  const menuData=COMPOSER_MENU_BY_BRAND[curBrand];
-  if(!menuData) return;
-
-  let html='<div class="composer-menu-header">Ajouter du contenu</div>';
-
-  // Actions (court et pertinent par IA, pas de badges "non disponible")
-  if(menuData.actions && menuData.actions.length){
+  let html='';
+  COMPOSER_MENU.forEach((groupe, gi)=>{
+    if(gi>0) html+='<div class="composer-menu-divider"></div>';
     html+='<div class="composer-menu-group">';
-    menuData.actions.forEach(opt=>{
-      html+=renderComposerMenuOption(opt);
-    });
+    groupe.forEach(opt=>{ html+=renderComposerMenuOption(opt); });
     html+='</div>';
-  }
-
+  });
   menu.innerHTML=html;
 }
 
+// Élément de menu sur UNE ligne (icône · libellé · flèche/badge à droite).
 function renderComposerMenuOption(opt){
   const isDisabled=!opt.enabled;
-  const cls=isDisabled?'composer-menu-item composer-menu-item-disabled':'composer-menu-item';
-  // "files" ouvre une vue interne du menu (openFileTypeMenu) : ne pas fermer
-  // le menu, sinon la vue "Ajouter des fichiers" est remplacée puis cachée
-  // dans le même clic et l'utilisateur ne voit rien se passer.
+  const cls='composer-menu-item'+(isDisabled?' composer-menu-item-disabled':'');
+  // "files" ouvre une sous-vue du menu (openFileTypeMenu) : ne pas fermer le
+  // menu, sinon la vue serait remplacée puis cachée dans le même clic.
   const closeAfter=opt.key==='files'?'':';closeComposerMenu()';
-  const onclick=isDisabled?`handleDisabledOption('${opt.label}','${opt.badge||'Non disponible'}')`:`${opt.action}${closeAfter}`;
-  const disabled=isDisabled?'disabled':'';
+  const onclick=isDisabled?'':` onclick="${opt.action}${closeAfter}"`;
+  const right=opt.badge
+    ? `<span class="composer-menu-badge">${opt.badge}</span>`
+    : (opt.arrow ? '<i class="ti ti-chevron-right composer-menu-arrow"></i>' : '');
+  return `<button class="${cls}"${onclick} ${isDisabled?'disabled':''}>`
+    + `<i class="ti ${opt.icon} composer-menu-ico"></i>`
+    + `<span class="composer-menu-name">${opt.label}</span>`
+    + right
+    + '</button>';
+}
 
-  let html=`<button class="${cls}" onclick="${onclick}" ${disabled}>`;
-  html+=`<i class="ti ${opt.icon}"></i>`;
-  html+='<div class="composer-menu-text">';
-  html+=`<div class="composer-menu-name">${opt.label}</div>`;
-  html+=`<div class="composer-menu-desc">${opt.desc}</div>`;
-  html+='</div>';
-  if(opt.badge){
-    html+=`<span class="composer-menu-badge">${opt.badge}</span>`;
+// "Créer une image" : amorce le composer pour la génération d'image
+// (le verbe + « image » déclenche le routage vers /api/image à l'envoi).
+function primeImagePrompt(){
+  const ta=document.getElementById('inputTA');
+  if(!ta) return;
+  if(!/\bimage\b/i.test(ta.value)){
+    ta.value=(ta.value.trim()?ta.value.trim()+' ':'')+'Génère une image de ';
   }
-  html+='</button>';
-
-  return html;
+  autoH(ta); ta.focus();
+  // place le curseur à la fin
+  const len=ta.value.length; try{ ta.setSelectionRange(len,len); }catch(_){}
 }
 
 function handleDisabledOption(label, badge){
@@ -1288,10 +1250,10 @@ function openFileTypeMenu(){
   if(!menu) return;
 
   const opts = [
-    { label:'Images', desc:'PNG, JPG, WebP', icon:'ti-photo', enabled:true, badge:null, action:"triggerUpload('image')" },
-    { label:'PDF', desc:'Analyse et résumé', icon:'ti-file-pdf', enabled:true, badge:null, action:"triggerUpload('pdf')" },
-    { label:'Excel, Word, PowerPoint', desc:'Documents bureautiques', icon:'ti-file-spreadsheet', enabled:true, badge:null, action:"triggerUpload('office')" },
-    { label:'Texte, CSV, JSON, Code', desc:'Fichiers texte et code', icon:'ti-file-text', enabled:true, badge:null, action:"triggerUpload('file')" },
+    { label:'Images', icon:'ti-photo', enabled:true, action:"triggerUpload('image')" },
+    { label:'PDF', icon:'ti-file-text', enabled:true, action:"triggerUpload('pdf')" },
+    { label:'Excel, Word, PowerPoint', icon:'ti-file-spreadsheet', enabled:true, action:"triggerUpload('office')" },
+    { label:'Texte, CSV, JSON, Code', icon:'ti-file-code', enabled:true, action:"triggerUpload('file')" },
   ];
 
   let html='<div class="composer-menu-header"><button class="composer-menu-back" onclick="renderComposerMenu()" title="Retour" aria-label="Retour"><i class="ti ti-arrow-left"></i></button>Ajouter des fichiers</div>';
