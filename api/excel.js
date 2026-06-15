@@ -209,6 +209,7 @@ export function buildWorkbook(spec) {
     const dataStart = r;
     rows.forEach((row, ri) => {
       const xr = ws.getRow(r);
+      xr.height = 20; // un peu d'air entre les lignes (look moderne)
       cols.forEach((c, i) => {
         const cell = xr.getCell(i + 1);
         let v = Array.isArray(row) ? row[i] : row[c.header];
@@ -262,8 +263,13 @@ export function buildWorkbook(spec) {
       ws.getColumn(i + 1).width = Math.min(Math.max(max, 10), 50);
     });
 
-    // Figer la ligne d'en-têtes
-    ws.views = [{ state: 'frozen', ySplit: headerRowIdx }];
+    // Figer la ligne d'en-têtes + masquer le quadrillage (look « moderne »,
+    // façon rapport conçu plutôt que feuille brute).
+    ws.views = [{ state: 'frozen', ySplit: headerRowIdx, showGridLines: false }];
+    // Filtres sur les en-têtes (pratique + moderne) si plusieurs colonnes.
+    if (cols.length > 1 && rows.length) {
+      ws.autoFilter = { from: { row: headerRowIdx, column: 1 }, to: { row: headerRowIdx, column: ncol } };
+    }
   }
 
   return wb;
