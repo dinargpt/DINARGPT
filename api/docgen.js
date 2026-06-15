@@ -20,6 +20,7 @@ import { getBearer, getUser } from '../lib/auth.mjs';
 import { normalizePlan, limitsForPlan, MODELS } from '../lib/models.mjs';
 import { chatComplete } from '../lib/aimlapi.mjs';
 import { checkPremium, incrPremium } from '../lib/quota.mjs';
+import { resolveTheme, THEME_PROMPT, mixHex } from '../lib/fileThemes.mjs';
 
 export const config = { maxDuration: 60, api: { bodyParser: { sizeLimit: '2mb' } } };
 
@@ -37,7 +38,7 @@ const DOC_BLOCKS_SCHEMA =
 {
   "file_name": "<nom_descriptif_fr>",
   "title": "<titre du document>",
-  "theme": { "accent":"<hex 6 sans #>", "mode":"light|dark" },
+  "theme": { "preset":"<nom>" },
   "blocks": [
     { "type": "heading", "level": 1, "text": "..." },
     { "type": "paragraph", "text": "Texte. Tu peux mettre du **gras**." },
@@ -45,10 +46,7 @@ const DOC_BLOCKS_SCHEMA =
     { "type": "table", "headers": ["Col1","Col2"], "rows": [["a","b"]] }
   ]
 }
-DESIGN : déduis "theme" de la DEMANDE. Couleur citée → "accent" en hex
-(bleu=2563EB, violet=7C3AED, indigo=4F46E5, rouge=DC2626, orange=EA580C, turquoise=0D9488,
-vert=0B6E4F, ambre=D97706, gris/corporate=334155, noir/élégant=111827).
-« sombre / dark » → "mode":"dark" (sinon "light"). Aucun design précisé → {"accent":"0B6E4F","mode":"light"}.`;
+${THEME_PROMPT}`;
 
 const SYS = {
   word:
@@ -69,14 +67,9 @@ professionnel (thème clair, accents colorés, titres percutants, rythme visuel)
 et structure une présentation claire et convaincante.
 Réponds UNIQUEMENT avec un JSON valide :
 { "file_name":"<nom_fr>", "title":"<titre accrocheur>", "subtitle":"<sous-titre court>",
-  "theme": { "accent":"<hex 6 sans #>", "mode":"light|dark" },
+  "theme": { "preset":"<nom>" },
   "slides":[ { "title":"...", "subtitle":"(optionnel)", "layout":"bullets|section", "bullets":["...","..."] } ] }
-DESIGN — IMPORTANT : déduis "theme" de la DEMANDE de l'utilisateur.
-- S'il mentionne une couleur → règle "accent" sur le bon code hex :
-  bleu=2563EB, violet=7C3AED, indigo=4F46E5, rouge=DC2626, orange=EA580C, rose=DB2777,
-  turquoise=0D9488, vert=0B6E4F, ambre=D97706, gris/corporate=334155, noir/élégant=111827.
-- S'il dit « sombre / dark / fond noir » → "mode":"dark" ; sinon "mode":"light".
-- S'il ne précise aucun design → défaut { "accent":"0B6E4F", "mode":"light" }.
+${THEME_PROMPT}
 Règles de QUALITÉ (impératif) :
 - 6 à 10 slides. Titres COURTS et forts (max ~6 mots).
 - 3 à 5 puces par slide, chacune CONCISE et percutante (max ~12 mots) — JAMAIS de paragraphes.
@@ -154,104 +147,75 @@ export function buildFallbackSpec(format, { prompt, content }) {
 
   return { file_name: title, title, blocks };
 }
-// **gras** → runs docx
-function mdRuns(line, baseSize = 22) {
+// **gras** → runs docx (couleur d'encre optionnelle pour les thèmes sombres)
+function mdRuns(line, baseSize = 22, color) {
   return String(line).split(/(\*\*[^*]+\*\*)/g).filter(Boolean).map(p =>
     p.startsWith('**') && p.endsWith('**')
-      ? new TextRun({ text: p.slice(2, -2), bold: true, size: baseSize })
-      : new TextRun({ text: p, size: baseSize })
+      ? new TextRun({ text: p.slice(2, -2), bold: true, size: baseSize, color })
+      : new TextRun({ text: p, size: baseSize, color })
   );
 }
 
-// ── WORD (docx) ───────────────────────────────────────────────────
-function docxTable(b, accent = ACCENT) {
+// ── WORD (docx) — thème complet (fond, encre, accent) ─────────────
+function docxTable(b, P) {
   const headers = b.headers || [];
   const rows = b.rows || [];
+  const bandFill = mixHex(P.ACCENT, P.BG, P.mode === 'dark' ? 0.84 : 0.93); // bande légère
   const headRow = new TableRow({
     tableHeader: true,
     children: headers.map(h => new TableCell({
-      shading: { fill: accent, type: ShadingType.CLEAR, color: 'auto' },
-      children: [new Paragraph({ children: [new TextRun({ text: String(h), bold: true, color: 'FFFFFF', size: 20 })] })],
+      shading: { fill: P.ACCENT, type: ShadingType.CLEAR, color: 'auto' },
+      children: [new Paragraph({ children: [new TextRun({ text: String(h), bold: true, color: P.ON_ACCENT, size: 20 })] })],
     })),
   });
-  const bodyRows = rows.map(r => new TableRow({
+  const bodyRows = rows.map((r, ri) => new TableRow({
     children: (Array.isArray(r) ? r : [r]).map(c => new TableCell({
-      children: [new Paragraph({ children: [new TextRun({ text: c == null ? '' : String(c), size: 20 })] })],
+      shading: ri % 2 === 1 ? { fill: bandFill, type: ShadingType.CLEAR, color: 'auto' } : undefined,
+      children: [new Paragraph({ children: [new TextRun({ text: c == null ? '' : String(c), size: 20, color: P.INK })] })],
     })),
   }));
   return new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: [headRow, ...bodyRows] });
 }
 export async function buildWord(spec) {
-  const accent = normHex(spec.theme && spec.theme.accent, ACCENT);
+  const P = resolveTheme(spec.theme);
   const children = [];
   if (spec.title) {
     children.push(new Paragraph({
-      children: [new TextRun({ text: String(spec.title), bold: true, size: 36, color: accent })],
+      children: [new TextRun({ text: String(spec.title), bold: true, size: 36, color: P.ACCENT })],
       spacing: { after: 240 },
-      border: { bottom: { color: accent, size: 8, style: BorderStyle.SINGLE, space: 2 } },
+      border: { bottom: { color: P.ACCENT, size: 8, style: BorderStyle.SINGLE, space: 2 } },
     }));
   }
   for (const b of spec.blocks || []) {
     if (b.type === 'heading') {
       const size = { 1: 30, 2: 26, 3: 22 }[b.level] || 26;
       children.push(new Paragraph({
-        children: [new TextRun({ text: String(b.text || ''), bold: true, size, color: (b.level <= 2 ? accent : '222222') })],
+        children: [new TextRun({ text: String(b.text || ''), bold: true, size, color: (b.level <= 2 ? P.ACCENT : P.INK) })],
         spacing: { before: 240, after: 100 },
       }));
     } else if (b.type === 'bullets') {
       for (const it of b.items || []) {
-        children.push(new Paragraph({ children: [new TextRun({ text: String(it), size: 22 })], bullet: { level: 0 }, spacing: { after: 60 } }));
+        children.push(new Paragraph({ children: [new TextRun({ text: String(it), size: 22, color: P.INK })], bullet: { level: 0 }, spacing: { after: 60 } }));
       }
     } else if (b.type === 'table') {
-      children.push(docxTable(b, accent));
+      children.push(docxTable(b, P));
       children.push(new Paragraph({ spacing: { after: 120 } }));
     } else {
-      children.push(new Paragraph({ children: mdRuns(b.text || ''), spacing: { after: 120 } }));
+      children.push(new Paragraph({ children: mdRuns(b.text || '', 22, P.INK), spacing: { after: 120 } }));
     }
   }
   const doc = new Document({
-    styles: { default: { document: { run: { font: 'Calibri', size: 22 } } } },
+    background: { color: P.BG },
+    styles: { default: { document: { run: { font: 'Calibri', size: 22, color: P.INK } } } },
     sections: [{ properties: { page: { margin: { top: 1440, right: 1080, bottom: 1440, left: 1080 } } }, children }],
   });
   return await Packer.toBuffer(doc);
 }
 
 // ── POWERPOINT (pptxgenjs) — thème MODERNE piloté par la demande ──
-// Le THÈME (couleur d'accent + mode clair/sombre) est déduit du prompt
-// utilisateur par l'IA (champ spec.theme) puis appliqué ici. Fini le
-// « texte sur fond noir » figé : si l'utilisateur demande « bleu »,
-// « sombre », « corporate violet »… ça se reflète vraiment dans le rendu.
-
-// Valide un code hex 6 chiffres (sans/avec #) → MAJUSCULES, sinon fallback.
-function normHex(h, fallback) {
-  const m = /^#?([0-9a-fA-F]{6})$/.exec(String(h || '').trim());
-  return m ? m[1].toUpperCase() : fallback;
-}
-// Mélange linéaire a→b (t=0 → a, t=1 → b). Sert à dériver accent foncé / teinte.
-function mixHex(a, b, t) {
-  const pa = [0, 2, 4].map(i => parseInt(a.slice(i, i + 2), 16));
-  const pb = [0, 2, 4].map(i => parseInt(b.slice(i, i + 2), 16));
-  return pa.map((v, i) => Math.round(v + (pb[i] - v) * t).toString(16).padStart(2, '0')).join('').toUpperCase();
-}
-// Construit une palette COMPLÈTE depuis le thème demandé (accent + mode).
-// mode "dark" = ardoise profonde ÉLÉGANTE (jamais du noir brut), texte clair.
-function resolvePptTheme(theme = {}) {
-  const accent = normHex(theme && theme.accent, ACCENT);
-  const dark = String((theme && theme.mode) || '').toLowerCase() === 'dark';
-  if (dark) {
-    const BG = '0F172A';
-    return {
-      BG, PANEL: '1E293B', INK: 'F1F5F9', INK_SOFT: '94A3B8', LINE: '334155', ON_ACCENT: 'FFFFFF',
-      ACCENT: accent, ACCENT_DK: mixHex(accent, '000000', 0.25), ACCENT_SOFT: mixHex(accent, BG, 0.62),
-    };
-  }
-  const BG = 'FFFFFF';
-  return {
-    BG, PANEL: 'F4F6F8', INK: '1F2933', INK_SOFT: '52606D', LINE: 'E4E7EB', ON_ACCENT: 'FFFFFF',
-    ACCENT: accent, ACCENT_DK: mixHex(accent, '000000', 0.22), ACCENT_SOFT: mixHex(accent, 'FFFFFF', 0.86),
-  };
-}
-
+// La palette vient de lib/fileThemes.mjs (resolveTheme), partagée par tous
+// les formats. 17 presets nommés + sur-mesure (accent/mode), choisis par
+// l'IA selon le prompt → le design se reflète vraiment dans le rendu.
 function pptBullets(arr, max = 6) {
   return (Array.isArray(arr) ? arr : [])
     .map(b => String(b == null ? '' : b).replace(/\*\*/g, '').trim())
@@ -265,7 +229,7 @@ export async function buildPpt(spec) {
   pres.layout = 'LAYOUT_WIDE';        // 13.33 x 7.5 pouces
   pres.author = 'DinarGPT';
   pres.title = spec.title || 'Présentation DinarGPT';
-  const P = resolvePptTheme(spec.theme), W = 13.33, H = 7.5, FONT = 'Calibri';
+  const P = resolveTheme(spec.theme), W = 13.33, H = 7.5, FONT = 'Calibri';
 
   const addFooter = (s, idx, total) => {
     s.addShape(pres.ShapeType.line, { x: 0.6, y: 6.92, w: W - 1.2, h: 0, line: { color: P.LINE, width: 1 } });
@@ -327,11 +291,11 @@ export async function buildPdf(spec) {
   const pdf = await PDFDocument.create();
   const font = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
-  const accent = hexRgb(normHex(spec.theme && spec.theme.accent, ACCENT));
-  const dark = String((spec.theme && spec.theme.mode) || '').toLowerCase() === 'dark';
-  const INK = dark ? rgb(0.90, 0.93, 0.96) : rgb(0.13, 0.13, 0.13);
-  const BG = dark ? rgb(0.059, 0.090, 0.165) : null;        // 0F172A (ardoise) si sombre
-  const LINE = dark ? rgb(0.30, 0.36, 0.45) : rgb(0.85, 0.85, 0.85);
+  const P = resolveTheme(spec.theme);
+  const accent = hexRgb(P.ACCENT);
+  const INK = hexRgb(P.INK);
+  const BG = P.BG === 'FFFFFF' ? null : hexRgb(P.BG);       // remplit le fond si non blanc (sombre OU teinté)
+  const LINE = hexRgb(P.LINE);
   const margin = 56, pageW = 595.28, pageH = 841.89;
   const newPage = () => { const p = pdf.addPage([pageW, pageH]); if (BG) p.drawRectangle({ x: 0, y: 0, width: pageW, height: pageH, color: BG }); return p; };
   let page = newPage();

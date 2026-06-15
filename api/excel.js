@@ -15,6 +15,7 @@ import { getBearer, getUser } from '../lib/auth.mjs';
 import { normalizePlan, limitsForPlan, MODELS } from '../lib/models.mjs';
 import { chatComplete } from '../lib/aimlapi.mjs';
 import { checkPremium, incrPremium } from '../lib/quota.mjs';
+import { resolveTheme, THEME_PROMPT, mixHex } from '../lib/fileThemes.mjs';
 
 export const config = { maxDuration: 60, api: { bodyParser: { sizeLimit: '2mb' } } };
 
@@ -31,7 +32,7 @@ le classeur, selon ce schéma :
 {
   "file_name": "<nom_descriptif_en_francais>.xlsx",
   "title": "<titre du document>",
-  "theme": { "accent": "<hex 6 sans #>" },
+  "theme": { "preset": "<nom>" },
   "sheets": [
     {
       "name": "<nom d'onglet explicite>",
@@ -44,9 +45,7 @@ le classeur, selon ce schéma :
     }
   ]
 }
-DESIGN : déduis "theme.accent" (couleur des en-têtes/totaux) de la DEMANDE. Couleur citée → hex
-(bleu=2563EB, violet=7C3AED, rouge=DC2626, orange=EA580C, turquoise=0D9488, vert=0B6E4F,
-gris/corporate=334155, noir=111827). Aucune couleur précisée → "0B6E4F".
+${THEME_PROMPT}
 RÈGLES :
 - Les valeurs de "rows" suivent l'ordre des "columns".
 - Montants → type "currency_dz". Pourcentages (0..1 ou 0..100) → "percent". Dates → "date"
@@ -134,22 +133,23 @@ export function normSpec(spec) {
 
 // ── Rendu ExcelJS (toutes les règles de style §4) ─────────────────
 const FMT = { currency_dz: '#,##0 "DA"', number: '#,##0', percent: '0.0%', date: 'DD/MM/YYYY' };
-const THIN = { style: 'thin', color: { argb: 'FFD9D9D9' } };
-const BORDER = { top: THIN, bottom: THIN, left: THIN, right: THIN };
 
-// Couleurs d'en-tête/total dérivées du thème demandé (accent + teintes claires).
-function normHex(h, fb) { const m = /^#?([0-9a-fA-F]{6})$/.exec(String(h || '').trim()); return m ? m[1].toUpperCase() : fb; }
-function mixHex(a, b, t) {
-  const pa = [0, 2, 4].map(i => parseInt(a.slice(i, i + 2), 16));
-  const pb = [0, 2, 4].map(i => parseInt(b.slice(i, i + 2), 16));
-  return pa.map((v, i) => Math.round(v + (pb[i] - v) * t).toString(16).padStart(2, '0')).join('').toUpperCase();
-}
+// Palette ARGB (FF + hex) dérivée du THÈME (preset/accent/mode). Gère le
+// mode sombre : fond des cellules + encre claire (le tableur reste lisible).
 function xlsxPalette(theme) {
-  const accent = normHex(theme && theme.accent, '0B6E4F');
+  const P = resolveTheme(theme);
+  const dark = P.mode === 'dark';
+  const argb = h => 'FF' + h;
   return {
-    HEADER_FILL: 'FF' + accent,                          // en-têtes : accent plein
-    TITLE_FILL:  'FF' + mixHex(accent, 'FFFFFF', 0.88),   // titre/total : teinte très claire
-    BAND_FILL:   'FF' + mixHex(accent, 'FFFFFF', 0.95),   // bandes alternées : teinte ténue
+    dark,
+    HEADER_FILL: argb(P.ACCENT),                                   // en-têtes : accent plein
+    HEADER_TEXT: argb(P.ON_ACCENT),                                // texte d'en-tête lisible
+    TITLE_FILL:  argb(mixHex(P.ACCENT, P.BG, dark ? 0.72 : 0.88)), // titre/total : teinte d'accent
+    BAND_FILL:   argb(mixHex(P.ACCENT, P.BG, dark ? 0.82 : 0.95)), // bandes alternées
+    DATA_FILL:   P.BG === 'FFFFFF' ? null : argb(P.BG),            // fond des données si non blanc
+    INK:         argb(P.INK),                                      // texte principal
+    LINE:        argb(P.LINE),                                     // bordures
+    ACCENT:      argb(P.ACCENT),
   };
 }
 
@@ -166,13 +166,16 @@ function parseDate(v) {
 export function buildWorkbook(spec) {
   const wb = new ExcelJS.Workbook();
   wb.creator = 'DinarGPT';
-  const { HEADER_FILL, TITLE_FILL, BAND_FILL } = xlsxPalette(spec.theme);
+  const PAL = xlsxPalette(spec.theme);
+  const THIN = { style: 'thin', color: { argb: PAL.LINE } };
+  const BORDER = { top: THIN, bottom: THIN, left: THIN, right: THIN };
+  const solid = argb => ({ type: 'pattern', pattern: 'solid', fgColor: { argb } });
 
   for (const sh of spec.sheets) {
     const cols = Array.isArray(sh.columns) ? sh.columns : [];
     const rows = Array.isArray(sh.rows) ? sh.rows : [];
     const ncol = Math.max(cols.length, 1);
-    const ws = wb.addWorksheet(String(sh.name || 'Feuille1').slice(0, 31));
+    const ws = wb.addWorksheet(String(sh.name || 'Feuille1').slice(0, 31), { properties: { tabColor: { argb: PAL.ACCENT } } });
     let r = 1;
 
     // Ligne TITRE (fusionnée)
@@ -181,9 +184,9 @@ export function buildWorkbook(spec) {
       ws.mergeCells(1, 1, 1, ncol);
       const tc = ws.getCell(1, 1);
       tc.value = String(docTitle);
-      tc.font = { name: 'Calibri', bold: true, size: 14 };
+      tc.font = { name: 'Calibri', bold: true, size: 14, color: { argb: PAL.INK } };
       tc.alignment = { horizontal: 'center', vertical: 'middle' };
-      tc.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: TITLE_FILL } };
+      tc.fill = solid(PAL.TITLE_FILL);
       ws.getRow(1).height = 28;
       r = 2;
     }
@@ -194,8 +197,8 @@ export function buildWorkbook(spec) {
     cols.forEach((c, i) => {
       const cell = hr.getCell(i + 1);
       cell.value = c.header || ('Col' + (i + 1));
-      cell.font = { name: 'Calibri', bold: true, color: { argb: 'FFFFFFFF' }, size: 11 };
-      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: HEADER_FILL } };
+      cell.font = { name: 'Calibri', bold: true, color: { argb: PAL.HEADER_TEXT }, size: 11 };
+      cell.fill = solid(PAL.HEADER_FILL);
       cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
       cell.border = BORDER;
     });
@@ -220,12 +223,12 @@ export function buildWorkbook(spec) {
         } else {
           cell.value = v == null ? '' : v;
         }
-        cell.font = { name: 'Calibri', size: 11 };
+        cell.font = { name: 'Calibri', size: 11, color: { argb: PAL.INK } };
         cell.border = BORDER;
         cell.alignment = { vertical: 'middle', horizontal: type !== 'text' ? 'right' : 'left' };
-        if (rows.length > 5 && ri % 2 === 1) {
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: BAND_FILL } };
-        }
+        // Bandes alternées ; sinon, fond du thème (sombre/teinté) si défini.
+        if (rows.length > 5 && ri % 2 === 1) cell.fill = solid(PAL.BAND_FILL);
+        else if (PAL.DATA_FILL) cell.fill = solid(PAL.DATA_FILL);
       });
       r++;
     });
@@ -241,9 +244,9 @@ export function buildWorkbook(spec) {
           cell.value = { formula: `SUM(${L}${dataStart}:${L}${r - 1})` };
           cell.numFmt = FMT[c.type] || FMT.number;
         }
-        cell.font = { name: 'Calibri', bold: true, size: 11 };
-        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: TITLE_FILL } };
-        cell.border = { top: { style: 'medium', color: { argb: 'FF808080' } }, bottom: THIN, left: THIN, right: THIN };
+        cell.font = { name: 'Calibri', bold: true, size: 11, color: { argb: PAL.INK } };
+        cell.fill = solid(PAL.TITLE_FILL);
+        cell.border = { top: { style: 'medium', color: { argb: PAL.ACCENT } }, bottom: THIN, left: THIN, right: THIN };
         cell.alignment = { vertical: 'middle', horizontal: i === 0 ? 'left' : 'right' };
       });
       r++;
