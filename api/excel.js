@@ -31,6 +31,7 @@ le classeur, selon ce schéma :
 {
   "file_name": "<nom_descriptif_en_francais>.xlsx",
   "title": "<titre du document>",
+  "theme": { "accent": "<hex 6 sans #>" },
   "sheets": [
     {
       "name": "<nom d'onglet explicite>",
@@ -43,6 +44,9 @@ le classeur, selon ce schéma :
     }
   ]
 }
+DESIGN : déduis "theme.accent" (couleur des en-têtes/totaux) de la DEMANDE. Couleur citée → hex
+(bleu=2563EB, violet=7C3AED, rouge=DC2626, orange=EA580C, turquoise=0D9488, vert=0B6E4F,
+gris/corporate=334155, noir=111827). Aucune couleur précisée → "0B6E4F".
 RÈGLES :
 - Les valeurs de "rows" suivent l'ordre des "columns".
 - Montants → type "currency_dz". Pourcentages (0..1 ou 0..100) → "percent". Dates → "date"
@@ -130,11 +134,24 @@ export function normSpec(spec) {
 
 // ── Rendu ExcelJS (toutes les règles de style §4) ─────────────────
 const FMT = { currency_dz: '#,##0 "DA"', number: '#,##0', percent: '0.0%', date: 'DD/MM/YYYY' };
-const HEADER_FILL = 'FF0B6E4F';  // vert foncé professionnel
-const TITLE_FILL  = 'FFEAF4EF';  // vert très clair
-const BAND_FILL   = 'FFF6F8F7';  // gris/vert très léger
 const THIN = { style: 'thin', color: { argb: 'FFD9D9D9' } };
 const BORDER = { top: THIN, bottom: THIN, left: THIN, right: THIN };
+
+// Couleurs d'en-tête/total dérivées du thème demandé (accent + teintes claires).
+function normHex(h, fb) { const m = /^#?([0-9a-fA-F]{6})$/.exec(String(h || '').trim()); return m ? m[1].toUpperCase() : fb; }
+function mixHex(a, b, t) {
+  const pa = [0, 2, 4].map(i => parseInt(a.slice(i, i + 2), 16));
+  const pb = [0, 2, 4].map(i => parseInt(b.slice(i, i + 2), 16));
+  return pa.map((v, i) => Math.round(v + (pb[i] - v) * t).toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+function xlsxPalette(theme) {
+  const accent = normHex(theme && theme.accent, '0B6E4F');
+  return {
+    HEADER_FILL: 'FF' + accent,                          // en-têtes : accent plein
+    TITLE_FILL:  'FF' + mixHex(accent, 'FFFFFF', 0.88),   // titre/total : teinte très claire
+    BAND_FILL:   'FF' + mixHex(accent, 'FFFFFF', 0.95),   // bandes alternées : teinte ténue
+  };
+}
 
 function parseDate(v) {
   if (v instanceof Date) return v;
@@ -149,6 +166,7 @@ function parseDate(v) {
 export function buildWorkbook(spec) {
   const wb = new ExcelJS.Workbook();
   wb.creator = 'DinarGPT';
+  const { HEADER_FILL, TITLE_FILL, BAND_FILL } = xlsxPalette(spec.theme);
 
   for (const sh of spec.sheets) {
     const cols = Array.isArray(sh.columns) ? sh.columns : [];
