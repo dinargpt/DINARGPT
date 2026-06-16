@@ -186,6 +186,13 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 .ai-body{flex:1;min-width:0}
 .ai-name{font-size:12px;font-weight:600;color:var(--ai-color);margin-bottom:5px;transition:color .3s;opacity:.85}
 .ai-text{font-size:15.5px;line-height:1.72;color:#ececec;word-wrap:break-word}
+/* Bloc « Réflexion » (modèles reasoning) — repliable */
+.ai-think{margin:0 0 12px;border:1px solid var(--border);border-radius:10px;background:rgba(255,255,255,.025);overflow:hidden}
+.ai-think>summary{cursor:pointer;list-style:none;padding:9px 13px;font-size:12.5px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:7px;user-select:none}
+.ai-think>summary::-webkit-details-marker{display:none}
+.ai-think>summary i{color:var(--ai-color);font-size:14px}
+.ai-think[open]>summary{border-bottom:1px solid var(--border)}
+.ai-think-body{padding:11px 14px;font-size:13px;line-height:1.6;color:var(--muted);white-space:pre-wrap;max-height:300px;overflow-y:auto}
 .ai-text p{margin-bottom:14px}.ai-text p:last-child{margin-bottom:0}
 .ai-text h1,.ai-text h2,.ai-text h3{font-weight:600;margin:20px 0 9px;color:#fff;line-height:1.3}
 .ai-text h1{font-size:22px}.ai-text h2{font-size:18.5px}.ai-text h3{font-size:16px}
@@ -507,6 +514,13 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 .modal-btn.primary:hover{opacity:.85}
 .modal-btn.secondary{background:var(--input-bg);border:1px solid var(--border);color:var(--white)}
 .modal-btn.secondary:hover{background:var(--hover);border-color:var(--ai-color)}
+/* Modale Personnalisation */
+.pz-box{max-width:520px;width:calc(100vw - 40px);max-height:88vh;overflow-y:auto}
+.pz-sub{font-size:13.5px;color:var(--muted);line-height:1.6;margin-bottom:18px}
+.pz-label{display:block;font-size:13px;font-weight:600;color:var(--white);margin:14px 0 6px}
+.pz-ta{width:100%;box-sizing:border-box;background:var(--input-bg);border:1px solid var(--border);border-radius:11px;padding:10px 13px;color:#ececec;font-size:14px;font-family:inherit;line-height:1.55;resize:vertical;min-height:64px;transition:border-color .12s}
+.pz-ta:focus{outline:none;border-color:var(--ai-color)}
+.pz-ta::placeholder{color:var(--muted)}
 
 /* ATTACH MENU */
 .attach-btn{width:36px;height:36px;border-radius:9px;flex-shrink:0;background:var(--hover);border:1px solid var(--border);cursor:pointer;color:var(--muted);display:flex;align-items:center;justify-content:center;font-size:20px;transition:all .12s;position:relative}
@@ -840,7 +854,10 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
           <div class="sb-uemail" id="sbEmail">—</div>
           <div class="sb-uplbl" id="sbPlan">—</div>
         </div>
-        <button class="sb-ulogout" onclick="doLogout()" title="Déconnexion">
+        <button class="sb-ulogout" onclick="event.stopPropagation();openPersonalize()" title="Personnalisation">
+          <i class="ti ti-adjustments-horizontal" style="font-size:16px"></i>
+        </button>
+        <button class="sb-ulogout" onclick="event.stopPropagation();doLogout()" title="Déconnexion">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6 2H3a1 1 0 00-1 1v10a1 1 0 001 1h3M11 11l3-3-3-3M14 8H6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </button>
@@ -1005,6 +1022,24 @@ Voulez-vous vraiment désactiver le Mode Auto ?</div>
   </div>
 </div>
 
+<!-- Personnalisation : instructions perso (#3) + mémoire (#10) -->
+<div class="modal-overlay" id="personalizeModal">
+  <div class="modal-box pz-box">
+    <div class="modal-title">Personnalisation</div>
+    <div class="pz-sub">DinarGPT s'adaptera à toi dans toutes tes conversations.</div>
+    <label class="pz-label">À propos de toi</label>
+    <textarea id="pzAbout" class="pz-ta" maxlength="1500" placeholder="Ex : Je m'appelle Adil, je gère une PME à Alger dans l'import-export."></textarea>
+    <label class="pz-label">Comment veux-tu que DinarGPT réponde&nbsp;?</label>
+    <textarea id="pzStyle" class="pz-ta" maxlength="1500" placeholder="Ex : Sois concis, ton professionnel, en français, avec des exemples concrets."></textarea>
+    <label class="pz-label">Mémoire — choses à retenir</label>
+    <textarea id="pzMemory" class="pz-ta" maxlength="1500" placeholder="Ex : Mon entreprise s'appelle MEHECO. Je préfère recevoir des tableaux Excel."></textarea>
+    <div class="modal-actions">
+      <button class="modal-btn secondary" onclick="closePersonalize()">Annuler</button>
+      <button class="modal-btn primary" onclick="savePersonalize()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
 
 <script>
 // ════════════════════════════════════════════════════════════════
@@ -1139,6 +1174,32 @@ function setSending(on){
 // Clic sur le bouton : envoie, ou interrompt si une génération est en cours.
 function onSendBtn(){ if(busy && chatAbort) stopGeneration(); else sendMsg(); }
 function stopGeneration(){ if(chatAbort){ try{ chatAbort.abort(); }catch(_){} } }
+
+// ── Personnalisation (#3 instructions + #10 mémoire) — stockée en local ──
+// (par appareil pour l'instant ; envoyée au serveur et injectée dans le
+// system prompt de /api/chat à chaque message).
+function getPersonalization(){
+  return {
+    about:  localStorage.getItem('dinargpt_pz_about')  || '',
+    style:  localStorage.getItem('dinargpt_pz_style')  || '',
+    memory: localStorage.getItem('dinargpt_pz_memory') || '',
+  };
+}
+function openPersonalize(){
+  const p=getPersonalization();
+  document.getElementById('pzAbout').value=p.about;
+  document.getElementById('pzStyle').value=p.style;
+  document.getElementById('pzMemory').value=p.memory;
+  document.getElementById('personalizeModal').classList.add('show');
+}
+function closePersonalize(){ document.getElementById('personalizeModal').classList.remove('show'); }
+function savePersonalize(){
+  localStorage.setItem('dinargpt_pz_about',  document.getElementById('pzAbout').value.trim().slice(0,1500));
+  localStorage.setItem('dinargpt_pz_style',  document.getElementById('pzStyle').value.trim().slice(0,1500));
+  localStorage.setItem('dinargpt_pz_memory', document.getElementById('pzMemory').value.trim().slice(0,1500));
+  closePersonalize();
+  showToast('✓ Personnalisation enregistrée — appliquée à tes prochains messages.');
+}
 
 // ── Token Supabase pour authentifier les appels à /api/* ──
 async function authHeaders() {
@@ -1844,6 +1905,21 @@ async function sendMsg() {
 // ════════════════════════════════════════════════════════════════
 // AI CALL
 // ════════════════════════════════════════════════════════════════
+// Retire les balises <think>…</think> (raisonnement inline de certains modèles)
+// du texte de RÉPONSE — le raisonnement est affiché à part (bloc repliable).
+function stripThink(s){
+  return String(s)
+    .replace(/<think>[\s\S]*?<\/think>/gi, '')
+    .replace(/<think>[\s\S]*$/i, '')
+    .trim();
+}
+// Extrait le raisonnement inline (<think>…</think>) du flux, ouvert ou fermé.
+function extractThink(s){
+  const op = s.indexOf('<think>');
+  if (op === -1) return '';
+  const cl = s.indexOf('</think>');
+  return cl === -1 ? s.slice(op + 7) : s.slice(op + 7, cl);
+}
 async function callAI(userText) {
   busy=true; chatAbort=new AbortController(); setSending(true);
   const d=AI[curBrand]||AI.chatgpt;   // branding de la réponse = moteur sélectionné dans l'EngineBar
@@ -1901,6 +1977,7 @@ async function callAI(userText) {
         forceModel,
         agentPrompt,
         webSearch: webSearchEnabled,
+        personalization: getPersonalization(),
       })
     });
 
@@ -1936,6 +2013,19 @@ async function callAI(userText) {
     let reply='';
     let buffer='';
     let aborted=false;
+    let thinkAcc='';           // raisonnement (delta.reasoning_content)
+    let thinkEl=null;          // bloc repliable "Réflexion" (créé à la 1re occurrence)
+
+    // Affiche/maj le bloc de raisonnement au-dessus de la réponse.
+    const renderThink=(txt)=>{
+      if(!txt.trim())return;
+      if(!thinkEl){
+        thinkEl=document.createElement('details'); thinkEl.className='ai-think';
+        thinkEl.innerHTML='<summary><i class="ti ti-bulb"></i> Réflexion</summary><div class="ai-think-body"></div>';
+        body.insertBefore(thinkEl, textDiv);
+      }
+      thinkEl.querySelector('.ai-think-body').textContent=txt.trim();
+    };
 
     try {
       while(true){
@@ -1954,16 +2044,24 @@ async function callAI(userText) {
             if(data==='[DONE]')continue;
             try{
               const parsed=JSON.parse(data);
-              const token=parsed.choices?.[0]?.delta?.content||'';
-              if(token){
-                reply+=token;
+              const delta=parsed.choices?.[0]?.delta||{};
+              // Raisonnement (modèles reasoning : DeepSeek R1…) — champ dédié.
+              const rtok=delta.reasoning_content||delta.reasoning||'';
+              if(rtok) thinkAcc+=rtok;
+              const token=delta.content||'';
+              if(token) reply+=token;
+              if(token||rtok){
+                // Raisonnement inline éventuel (<think>…</think>) → bloc séparé.
+                const inlineThink=extractThink(reply);
+                renderThink(thinkAcc + (thinkAcc && inlineThink ? '\n' : '') + inlineThink);
+                const answer=stripThink(reply);
                 if (d === AI.claude && allowArtifact && looksLikeArtifactInProgress(reply)) {
                   // Évite d'injecter du HTML/SVG brut (mi-flux) dans le chat (§1/§5) :
                   // un indicateur léger le temps que la génération se termine.
                   // Artifacts = exclusif Claude, cf. renderAiContent.
                   textDiv.innerHTML = '<div class="artifact-generating"><i class="ti ti-sparkles"></i> Génération de l\'aperçu…</div>';
                 } else {
-                  marked.setOptions({breaks:true,gfm:true});textDiv.innerHTML=marked.parse(reply);
+                  marked.setOptions({breaks:true,gfm:true});textDiv.innerHTML=marked.parse(answer);
                 }
                 scrollBot();
               }
@@ -1986,11 +2084,15 @@ async function callAI(userText) {
       if(data!=='[DONE]'){
         try{
           const parsed=JSON.parse(data);
-          const token=parsed.choices?.[0]?.delta?.content||'';
-          if(token){reply+=token;}
+          const delta=parsed.choices?.[0]?.delta||{};
+          if(delta.reasoning_content||delta.reasoning) thinkAcc+=(delta.reasoning_content||delta.reasoning);
+          if(delta.content){reply+=delta.content;}
         }catch(e){}
       }
     }
+    // Raisonnement final figé (inline + champ dédié) ; la réponse exclut <think>.
+    renderThink(thinkAcc + (thinkAcc && extractThink(reply) ? '\n' : '') + extractThink(reply));
+    reply = stripThink(reply);
 
     // Rendu final : texte normal + carte compacte si artifact détecté (§1/§2)
     // Artifacts = exclusif Claude (cf. renderAiContent) ET désactivés quand

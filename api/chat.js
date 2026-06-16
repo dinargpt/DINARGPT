@@ -36,7 +36,7 @@ export default async function handler(req) {
   // — Corps —
   let body;
   try { body = await req.json(); } catch { return json(400, { error: 'JSON invalide' }); }
-  const { messages = [], aiChoice = 'deepseek', agentPrompt = '', forceModel = null, webSearch = false } = body;
+  const { messages = [], aiChoice = 'deepseek', agentPrompt = '', forceModel = null, webSearch = false, personalization = null } = body;
   if (!Array.isArray(messages) || messages.length === 0) {
     return json(400, { error: 'messages requis' });
   }
@@ -112,9 +112,24 @@ export default async function handler(req) {
     }
   }
 
+  // — Personnalisation utilisateur (#3 instructions + #10 mémoire) —
+  // Texte fourni par l'utilisateur → injecté en contexte système. Borné en taille.
+  let personalContext = null;
+  if (personalization && typeof personalization === 'object') {
+    const about = String(personalization.about || '').slice(0, 1500).trim();
+    const style = String(personalization.style || '').slice(0, 1500).trim();
+    const memory = String(personalization.memory || '').slice(0, 1500).trim();
+    const parts = [];
+    if (about) parts.push("À PROPOS DE L'UTILISATEUR :\n" + about);
+    if (style) parts.push('STYLE DE RÉPONSE SOUHAITÉ (respecte-le) :\n' + style);
+    if (memory) parts.push('À RETENIR (mémoire utilisateur) :\n' + memory);
+    if (parts.length) personalContext = parts.join('\n\n');
+  }
+
   // — System prompt (composé côté serveur) —
   const systemContent = (agentPrompt ? String(agentPrompt).slice(0, 4000) + ' ' : '') + GLOBAL_SYSTEM_PROMPT;
   const upstreamMessages = [{ role: 'system', content: systemContent }];
+  if (personalContext) upstreamMessages.push({ role: 'system', content: personalContext });
   if (searchContext) upstreamMessages.push({ role: 'system', content: searchContext });
   upstreamMessages.push(...messages);
 
