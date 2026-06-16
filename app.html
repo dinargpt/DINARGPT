@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover">
 <title>DinarGPT</title>
+<!-- Thème (anti-FOUC : appliqué avant le rendu) -->
+<script>(function(){try{var p=localStorage.getItem('dinargpt_theme')||'dark';var m=(p==='auto')?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):(p==='light'?'light':'dark');document.documentElement.setAttribute('data-theme',m);}catch(e){}})();</script>
 <!-- PWA : app installable -->
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#0a0a0a">
@@ -31,8 +33,19 @@ html,body{height:100%;overflow:hidden}
   --white:#ececec;--muted:#8e8ea0;--muted2:#6e6e80;
   --ai-color:#10a37f;--ai-soft:rgba(16,163,127,.12);--ai-brd:rgba(16,163,127,.3);
   --red:#ef4444;--orange:#f97316;--brand-red:#cc0000;
+  --overlay:var(--overlay);  /* survols/séparateurs subtils */
+  --menu-bg:#2b2b2b;                 /* surface du menu + */
   --fb:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;
 }
+/* ══ THÈME CLAIR (override des variables) ══ */
+[data-theme="light"]{
+  --bg:#ffffff;--sidebar:#f7f7f8;--hover:#ececef;
+  --input-bg:#f3f3f5;--border:#e4e4ea;
+  --white:#1f1f24;--muted:#6b6b7b;--muted2:#9b9bab;
+  --overlay:rgba(0,0,0,.05);--menu-bg:#ffffff;
+}
+[data-theme="light"] .composer-menu{border-color:var(--border);box-shadow:0 16px 48px rgba(0,0,0,.14)}
+[data-theme="light"] .ai-think{background:rgba(0,0,0,.025)}
 body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-smoothing:antialiased}
 [dir="rtl"] body{font-family:'Cairo','Inter',sans-serif}
 
@@ -42,12 +55,12 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 @keyframes blink{0%,60%,100%{opacity:.25;transform:scale(.85)}30%{opacity:1;transform:scale(1)}}
 
 /* ══ LAYOUT ══ */
-.layout{display:flex;height:100vh}
+.layout{display:flex;height:100vh;height:100dvh}
 
 /* ══ SIDEBAR ══ */
 .sb{
   width:256px;min-width:256px;background:var(--sidebar);
-  display:flex;flex-direction:column;height:100vh;
+  display:flex;flex-direction:column;height:100vh;height:100dvh;
   transition:width .25s,min-width .25s;overflow:hidden;
   flex-shrink:0;position:relative;z-index:20;
 }
@@ -106,7 +119,7 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 .sb-hactions{display:flex;align-items:center;gap:1px;flex-shrink:0}
 .sb-hbtn{opacity:0;background:none;border:none;cursor:pointer;color:var(--muted);font-size:13px;padding:3px 4px;border-radius:4px;flex-shrink:0;transition:all .12s;display:inline-flex}
 .sb-hitem:hover .sb-hbtn,.sb-hitem.active .sb-hbtn{opacity:1}
-.sb-hbtn:hover{color:var(--white);background:rgba(255,255,255,.08)}
+.sb-hbtn:hover{color:var(--white);background:var(--overlay)}
 .sb-hdel:hover{color:var(--red);background:rgba(239,68,68,.1)}
 /* Champ de recherche des conversations */
 .sb-search{display:flex;align-items:center;gap:7px;margin:2px 10px 6px;padding:7px 11px;border-radius:9px;background:var(--input-bg,rgba(255,255,255,.04));border:1px solid var(--border)}
@@ -133,7 +146,7 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 .sb-ulogout:hover{color:var(--red);background:rgba(239,68,68,.1)}
 
 /* ══ MAIN ══ */
-.main{flex:1;display:flex;flex-direction:column;height:100vh;overflow:hidden;min-width:0}
+.main{flex:1;display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;min-width:0}
 
 /* ── DESKTOP TOPBAR (toujours visible) ── */
 /* ── HEADER UNIQUE (logo + IA + actions) ── */
@@ -185,20 +198,20 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 .msg-row{animation:msgIn .25s ease;padding:16px 0}
 .msg-row.user{display:flex;justify-content:flex-end;align-items:center;gap:4px}
 .msg-row.ai{display:flex;gap:13px;align-items:flex-start}
-.user-bubble{background:var(--input-bg);border-radius:20px 20px 5px 20px;padding:11px 17px;max-width:75%;font-size:15.5px;line-height:1.65;color:#ececec;word-wrap:break-word}
+.user-bubble{background:var(--input-bg);border-radius:20px 20px 5px 20px;padding:11px 17px;max-width:75%;font-size:15.5px;line-height:1.65;color:var(--white);word-wrap:break-word}
 /* Éditer un message utilisateur (façon ChatGPT) */
 .user-edit-btn{opacity:0;background:none;border:none;color:var(--muted);cursor:pointer;padding:6px;border-radius:7px;transition:all .12s;font-size:15px;display:inline-flex;order:-1}
 .msg-row.user:hover .user-edit-btn{opacity:1}
-.user-edit-btn:hover{color:var(--white);background:rgba(255,255,255,.07)}
+.user-edit-btn:hover{color:var(--white);background:var(--overlay)}
 .user-edit{display:flex;flex-direction:column;gap:8px;width:100%;max-width:75%}
-.user-edit-ta{width:100%;background:var(--input-bg);border:1px solid var(--ai-color);border-radius:14px;padding:11px 15px;color:#ececec;font-size:15.5px;font-family:inherit;resize:none;line-height:1.6;min-height:44px;box-sizing:border-box}
+.user-edit-ta{width:100%;background:var(--input-bg);border:1px solid var(--ai-color);border-radius:14px;padding:11px 15px;color:var(--white);font-size:15.5px;font-family:inherit;resize:none;line-height:1.6;min-height:44px;box-sizing:border-box}
 .user-edit-actions{display:flex;gap:8px;justify-content:flex-end}
 .user-edit-actions button{padding:7px 16px;border-radius:9px;border:1px solid var(--border);background:transparent;color:var(--white);cursor:pointer;font-size:13px;font-family:inherit;transition:all .12s}
 .user-edit-actions button.primary{background:var(--ai-color);border-color:var(--ai-color);color:#04201a;font-weight:600}
 .ai-avatar{width:30px;height:30px;border-radius:8px;flex-shrink:0;background:#fff;border:1.5px solid var(--ai-color);display:flex;align-items:center;justify-content:center;margin-top:1px;transition:border-color .3s}
 .ai-body{flex:1;min-width:0}
 .ai-name{font-size:12px;font-weight:600;color:var(--ai-color);margin-bottom:5px;transition:color .3s;opacity:.85}
-.ai-text{font-size:15.5px;line-height:1.72;color:#ececec;word-wrap:break-word}
+.ai-text{font-size:15.5px;line-height:1.72;color:var(--white);word-wrap:break-word}
 /* Bloc « Réflexion » (modèles reasoning) — repliable */
 .ai-think{margin:0 0 12px;border:1px solid var(--border);border-radius:10px;background:rgba(255,255,255,.025);overflow:hidden}
 .ai-think>summary{cursor:pointer;list-style:none;padding:9px 13px;font-size:12.5px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:7px;user-select:none}
@@ -211,8 +224,9 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 .ai-text h1{font-size:22px}.ai-text h2{font-size:18.5px}.ai-text h3{font-size:16px}
 .ai-text ul,.ai-text ol{padding-left:24px;margin:10px 0}
 .ai-text li{margin-bottom:7px;line-height:1.7}
-.ai-text code{font-family:'JetBrains Mono','Fira Code',monospace;font-size:13.5px;background:rgba(255,255,255,.08);border:1px solid var(--border);border-radius:5px;padding:2px 6px;color:#e2e8f0}
+.ai-text code{font-family:'JetBrains Mono','Fira Code',monospace;font-size:13.5px;background:var(--overlay);border:1px solid var(--border);border-radius:5px;padding:2px 6px;color:var(--white)}
 .ai-text pre{background:#1a1a2e;border:1px solid var(--border);border-radius:10px;margin:12px 0;overflow:hidden}
+.ai-text pre code{color:#e2e8f0}  /* bloc de code : reste clair sur fond sombre (les 2 thèmes) */
 .code-hdr{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border-bottom:1px solid var(--border);font-size:12px;color:var(--muted)}
 .code-hdr button{background:none;border:none;color:var(--muted);cursor:pointer;font-size:12px;font-family:var(--fb);transition:color .12s}
 .code-hdr button:hover{color:var(--white)}
@@ -233,7 +247,7 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 .ai-text hr{border:none;border-top:1px solid var(--border);margin:16px 0}
 .ai-actions{display:flex;align-items:center;gap:1px;margin-top:10px;flex-wrap:wrap}
 .ai-act{background:none;border:none;padding:7px;font-size:16px;color:var(--muted);cursor:pointer;transition:color .12s,background .12s;display:inline-flex;align-items:center;justify-content:center;border-radius:7px;line-height:1}
-.ai-act:hover{color:var(--white);background:rgba(255,255,255,.07)}
+.ai-act:hover{color:var(--white);background:var(--overlay)}
 .ai-act.active{color:var(--ai-color)}
 .ai-act-sep{width:1px;height:18px;background:var(--border);margin:0 6px;flex-shrink:0}
 .ai-continue{margin-top:11px;display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:9px;border:1px solid var(--border);background:var(--input-bg);color:var(--white);font-size:13px;cursor:pointer;font-family:var(--fb);transition:all .12s}
@@ -341,7 +355,7 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 /* Menu "+" — popover compact façon ChatGPT */
 .composer-menu{
   display:none;position:absolute;bottom:calc(100% + 10px);left:0;
-  background:#2b2b2b;border:1px solid rgba(255,255,255,.09);
+  background:var(--menu-bg);border:1px solid var(--border);
   border-radius:16px;width:296px;max-height:460px;
   overflow-y:auto;box-shadow:0 16px 48px rgba(0,0,0,.5);
   z-index:150;animation:menuSlideUp .16s ease;flex-direction:column;
@@ -360,7 +374,7 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
   font-size:16px;padding:3px;display:flex;align-items:center;
   border-radius:6px;transition:color .12s,background .12s;flex-shrink:0;
 }
-.composer-menu-back:hover{color:var(--white);background:rgba(255,255,255,.08)}
+.composer-menu-back:hover{color:var(--white);background:var(--overlay)}
 
 .composer-menu-group{display:flex;flex-direction:column;gap:1px}
 
@@ -370,14 +384,14 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
   color:var(--white);font-family:var(--fb);text-align:left;
   transition:background .12s;width:100%;
 }
-.composer-menu-item:hover:not(:disabled){background:rgba(255,255,255,.07)}
+.composer-menu-item:hover:not(:disabled){background:var(--overlay)}
 .composer-menu-ico{font-size:19px;flex-shrink:0;color:var(--white);opacity:.9;width:22px;text-align:center}
 .composer-menu-name{flex:1;min-width:0;font-size:14px;font-weight:450;color:var(--white);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .composer-menu-arrow{font-size:16px;color:var(--muted);flex-shrink:0;opacity:.7}
 
 .composer-menu-badge{
   font-size:10.5px;font-weight:600;letter-spacing:.2px;
-  background:rgba(255,255,255,.08);color:var(--muted);
+  background:var(--overlay);color:var(--muted);
   padding:3px 9px;border-radius:99px;flex-shrink:0;
 }
 
@@ -386,7 +400,7 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 .composer-menu-item-disabled .composer-menu-name{color:var(--muted)}
 
 .composer-menu-divider{
-  height:1px;background:rgba(255,255,255,.08);margin:6px 8px;
+  height:1px;background:var(--overlay);margin:6px 8px;
 }
 
 /* Textarea dans Composer */
@@ -552,7 +566,7 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 .pz-box{max-width:520px;width:calc(100vw - 40px);max-height:88vh;overflow-y:auto}
 .pz-sub{font-size:13.5px;color:var(--muted);line-height:1.6;margin-bottom:18px}
 .pz-label{display:block;font-size:13px;font-weight:600;color:var(--white);margin:14px 0 6px}
-.pz-ta{width:100%;box-sizing:border-box;background:var(--input-bg);border:1px solid var(--border);border-radius:11px;padding:10px 13px;color:#ececec;font-size:14px;font-family:inherit;line-height:1.55;resize:vertical;min-height:64px;transition:border-color .12s}
+.pz-ta{width:100%;box-sizing:border-box;background:var(--input-bg);border:1px solid var(--border);border-radius:11px;padding:10px 13px;color:var(--white);font-size:14px;font-family:inherit;line-height:1.55;resize:vertical;min-height:64px;transition:border-color .12s}
 .pz-ta:focus{outline:none;border-color:var(--ai-color)}
 .pz-ta::placeholder{color:var(--muted)}
 /* Palette de commandes */
@@ -594,7 +608,7 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 /* ══ ARTIFACT PANEL (RIGHT SIDEBAR) ══ */
 .artifact-panel {
   width:0;min-width:0;background:var(--sidebar);
-  display:flex;flex-direction:column;height:100vh;
+  display:flex;flex-direction:column;height:100vh;height:100dvh;
   transition:width .25s,min-width .25s;overflow:hidden;
   flex-shrink:0;position:relative;z-index:15;
   border-left:1px solid var(--border);
@@ -851,6 +865,15 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
   .eng{padding:7px 12px}
   .cmp-btn span,.cmp-btn{font-size:12px}
   .menu{width:220px}
+
+  /* Zones sûres (encoche / barre d'accueil iOS) */
+  .chat-header{padding-top:calc(8px + env(safe-area-inset-top))}
+  .input-wrap{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+  .composer-menu{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+  .sb,.artifact-panel{padding-top:env(safe-area-inset-top)}
+  /* Cibles tactiles plus confortables */
+  .composer-icon-btn{width:34px;height:34px}
+  .sb-hbtn,.ai-act{padding:8px}
 }
 @media(max-width:560px){
   /* logo trop serré → icône seule, place aux pastilles scrollables */
@@ -1252,6 +1275,12 @@ function savePersonalize(){
   showToast('✓ Personnalisation enregistrée — appliquée à tes prochains messages.');
 }
 
+// ── Thème de couleur (clair / sombre / système) ──
+function resolveColorMode(p){ return p==='auto' ? (matchMedia('(prefers-color-scheme: light)').matches?'light':'dark') : (p==='light'?'light':'dark'); }
+function applyColorTheme(){ const p=localStorage.getItem('dinargpt_theme')||'dark'; document.documentElement.setAttribute('data-theme', resolveColorMode(p)); }
+function setColorTheme(p){ localStorage.setItem('dinargpt_theme', p); applyColorTheme(); showToast(p==='light'?'☀️ Thème clair activé.':p==='dark'?'🌙 Thème sombre activé.':'🖥️ Thème système activé.'); }
+try{ matchMedia('(prefers-color-scheme: light)').addEventListener('change', ()=>{ if((localStorage.getItem('dinargpt_theme')||'dark')==='auto') applyColorTheme(); }); }catch(_){}
+
 // ── Langue de l'interface (FR / AR / EN) — applique aussi la direction RTL ──
 function setLang(code){
   localStorage.setItem('dinargpt_lang', code);
@@ -1351,6 +1380,9 @@ function paletteCommands(){
     { icon:'ti-link',                   label:'Partager la conversation (lien)',       run:()=>shareConversation() },
     { icon:'ti-world',                  label:(webSearchEnabled?'Désactiver':'Activer')+' la recherche Web', run:()=>toggleWebSearch() },
     { icon:'ti-bolt',                   label:'Basculer le Mode Auto',                 run:()=>{ const t=document.getElementById('autoModeToggle'); if(t) t.click(); } },
+    { icon:'ti-sun',                    label:'Thème clair',                           run:()=>setColorTheme('light') },
+    { icon:'ti-moon',                   label:'Thème sombre',                          run:()=>setColorTheme('dark') },
+    { icon:'ti-device-desktop',         label:'Thème système (auto)',                  run:()=>setColorTheme('auto') },
     { icon:'ti-language',               label:'Langue : Français',                     run:()=>setLang('fr') },
     { icon:'ti-language',               label:'اللغة : العربية',                        run:()=>setLang('ar') },
     { icon:'ti-language',               label:'Language: English',                     run:()=>setLang('en') },
