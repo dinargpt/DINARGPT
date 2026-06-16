@@ -13,6 +13,7 @@ import { AIMLAPI_BASE, classifyTier, pickModel, isPremiumModel, hasVision, isAll
 import { getBearer, getUser } from '../lib/auth.mjs';
 import { checkPremium, incrPremium } from '../lib/quota.mjs';
 import { apiKey, GLOBAL_SYSTEM_PROMPT } from '../lib/aimlapi.mjs';
+import { tavilySearch, buildSearchContext } from '../lib/webSearch.mjs';
 
 export const config = { runtime: 'edge' };
 
@@ -35,7 +36,7 @@ export default async function handler(req) {
   // — Corps —
   let body;
   try { body = await req.json(); } catch { return json(400, { error: 'JSON invalide' }); }
-  const { messages = [], aiChoice = 'deepseek', agentPrompt = '', forceModel = null } = body;
+  const { messages = [], aiChoice = 'deepseek', agentPrompt = '', forceModel = null, webSearch = false } = body;
   if (!Array.isArray(messages) || messages.length === 0) {
     return json(400, { error: 'messages requis' });
   }
@@ -94,9 +95,28 @@ export default async function handler(req) {
     }
   }
 
+  // — Recherche Web (Tavily) optionnelle —
+  // Si activée par l'utilisateur ET clé configurée : on cherche sur la
+  // dernière question, puis on injecte les résultats en contexte système
+  // (le modèle répond en citant les sources). Best-effort : si la recherche
+  // échoue ou n'est pas configurée, on poursuit le chat normalement.
+  let searchContext = null;
+  let webSearchUsed = false;
+  if (webSearch && lastText) {
+    try {
+      const results = await tavilySearch(lastText, { maxResults: 5 });
+      searchContext = buildSearchContext(lastText, results);
+      webSearchUsed = !!searchContext;
+    } catch (e) {
+      console.log('[chat] recherche web échouée', String(e.message || e).slice(0, 200));
+    }
+  }
+
   // — System prompt (composé côté serveur) —
   const systemContent = (agentPrompt ? String(agentPrompt).slice(0, 4000) + ' ' : '') + GLOBAL_SYSTEM_PROMPT;
-  const upstreamMessages = [{ role: 'system', content: systemContent }, ...messages];
+  const upstreamMessages = [{ role: 'system', content: systemContent }];
+  if (searchContext) upstreamMessages.push({ role: 'system', content: searchContext });
+  upstreamMessages.push(...messages);
 
   // — Appel AI/ML API (streaming) —
   let upstream;
@@ -126,6 +146,7 @@ export default async function handler(req) {
       Connection: 'keep-alive',
       'X-DinarGPT-Model': model,
       'X-DinarGPT-Degraded': degraded ? '1' : '0',
+      'X-DinarGPT-WebSearch': webSearchUsed ? '1' : '0',
     },
   });
 }

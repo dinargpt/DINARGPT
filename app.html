@@ -1028,30 +1028,32 @@ function getPlusMenuOptions(brandKey){
     real.push({ key:'artifacts', label:'Artifacts — page web ou app', icon:'ti-code', enabled:true, action:'insertArtifactPrompt()' });
   }
 
+  // Recherche Web (Tavily, côté serveur) — fonctionnalité RÉELLE, commune à
+  // toutes les IA (la recherche est faite par DinarGPT puis injectée). C'est
+  // un TOGGLE : le badge "Activé" reflète l'état courant.
+  real.push({ key:'web', label:'Recherche sur le Web', icon:'ti-world', enabled:true,
+    action:'toggleWebSearch()', badge: webSearchEnabled ? 'Activé' : undefined });
+
   // ── Groupe 2 — placeholders "Bientôt" adaptés à la marque (tous désactivés) ──
   // Aucune route serveur ni logique branchée pour ces fonctions → honnêtement
-  // "Bientôt", non cliquables (recherche Web/approfondie, fichiers récents).
+  // "Bientôt", non cliquables (recherche approfondie, fichiers récents).
   const soon = {
     chatgpt: [
       { key:'recent', label:'Fichiers récents',        icon:'ti-history',    enabled:false, badge:'Bientôt' },
-      { key:'web',    label:'Recherche sur le Web',    icon:'ti-world',      enabled:false, badge:'Bientôt' },
       { key:'deep',   label:'Recherche approfondie',   icon:'ti-microscope', enabled:false, badge:'Bientôt' },
       { key:'more',   label:'Plus',                    icon:'ti-dots',       enabled:false, badge:'Bientôt' },
     ],
     claude: [
-      { key:'recent', label:'Fichiers récents',     icon:'ti-history', enabled:false, badge:'Bientôt' },
-      { key:'web',    label:'Recherche sur le Web', icon:'ti-world',   enabled:false, badge:'Bientôt' },
-      { key:'more',   label:'Plus',                 icon:'ti-dots',    enabled:false, badge:'Bientôt' },
+      { key:'recent', label:'Fichiers récents', icon:'ti-history', enabled:false, badge:'Bientôt' },
+      { key:'more',   label:'Plus',             icon:'ti-dots',    enabled:false, badge:'Bientôt' },
     ],
     gemini: [
-      { key:'recent', label:'Fichiers récents',     icon:'ti-history', enabled:false, badge:'Bientôt' },
-      { key:'web',    label:'Recherche sur le Web', icon:'ti-world',   enabled:false, badge:'Bientôt' },
-      { key:'more',   label:'Plus',                 icon:'ti-dots',    enabled:false, badge:'Bientôt' },
+      { key:'recent', label:'Fichiers récents', icon:'ti-history', enabled:false, badge:'Bientôt' },
+      { key:'more',   label:'Plus',             icon:'ti-dots',    enabled:false, badge:'Bientôt' },
     ],
     deepseek: [
-      { key:'recent', label:'Fichiers récents',     icon:'ti-history', enabled:false, badge:'Bientôt' },
-      { key:'web',    label:'Recherche sur le Web', icon:'ti-world',   enabled:false, badge:'Bientôt' },
-      { key:'more',   label:'Plus',                 icon:'ti-dots',    enabled:false, badge:'Bientôt' },
+      { key:'recent', label:'Fichiers récents', icon:'ti-history', enabled:false, badge:'Bientôt' },
+      { key:'more',   label:'Plus',             icon:'ti-dots',    enabled:false, badge:'Bientôt' },
     ],
   };
 
@@ -1074,6 +1076,9 @@ let curTierId = localStorage.getItem('dinargpt_tier')  || null;
 
 // ── Mode Auto — état (activé par défaut) ──
 let autoModeEnabled = localStorage.getItem('dinargpt_auto_mode') !== 'false'; // true par défaut
+
+// ── Recherche Web — état (désactivé par défaut) ──
+let webSearchEnabled = localStorage.getItem('dinargpt_web_search') === '1';
 
 // ── Token Supabase pour authentifier les appels à /api/* ──
 async function authHeaders() {
@@ -1280,6 +1285,17 @@ function primeImagePrompt(){
   autoH(ta); ta.focus();
   // place le curseur à la fin
   const len=ta.value.length; try{ ta.setSelectionRange(len,len); }catch(_){}
+}
+
+// Active/désactive la Recherche Web (Tavily côté serveur). Persistant.
+// Tant qu'il est ON, chaque message lance une recherche et l'IA cite ses sources.
+function toggleWebSearch(){
+  webSearchEnabled = !webSearchEnabled;
+  localStorage.setItem('dinargpt_web_search', webSearchEnabled ? '1' : '0');
+  renderComposerMenu(); // met à jour le badge "Activé"
+  showToast(webSearchEnabled
+    ? '🌐 Recherche Web activée — tes prochains messages chercheront sur le Web et citeront les sources.'
+    : 'Recherche Web désactivée.');
 }
 
 function handleDisabledOption(label, badge){
@@ -1784,6 +1800,7 @@ async function callAI(userText) {
         aiChoice,
         forceModel,
         agentPrompt,
+        webSearch: webSearchEnabled,
       })
     });
 
