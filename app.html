@@ -934,6 +934,9 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
           <div class="sb-uemail" id="sbEmail">—</div>
           <div class="sb-uplbl" id="sbPlan">—</div>
         </div>
+        <button class="sb-ulogout" id="themeBtn" onclick="event.stopPropagation();toggleColorTheme()" title="Changer de thème">
+          <i class="ti ti-sun" style="font-size:16px"></i>
+        </button>
         <button class="sb-ulogout" onclick="event.stopPropagation();openPersonalize()" title="Personnalisation">
           <i class="ti ti-adjustments-horizontal" style="font-size:16px"></i>
         </button>
@@ -1292,7 +1295,18 @@ function setTextSize(k){ localStorage.setItem('dinargpt_textsize', k); applyText
 // ── Thème de couleur (clair / sombre / système) ──
 function resolveColorMode(p){ return p==='auto' ? (matchMedia('(prefers-color-scheme: light)').matches?'light':'dark') : (p==='light'?'light':'dark'); }
 function applyColorTheme(){ const p=localStorage.getItem('dinargpt_theme')||'dark'; document.documentElement.setAttribute('data-theme', resolveColorMode(p)); }
-function setColorTheme(p){ localStorage.setItem('dinargpt_theme', p); applyColorTheme(); showToast(p==='light'?'☀️ Thème clair activé.':p==='dark'?'🌙 Thème sombre activé.':'🖥️ Thème système activé.'); }
+function setColorTheme(p){ localStorage.setItem('dinargpt_theme', p); applyColorTheme(); updateThemeBtn(); showToast(p==='light'?'☀️ Thème clair activé.':p==='dark'?'🌙 Thème sombre activé.':'🖥️ Thème système activé.'); }
+// Bouton soleil/lune : bascule clair ⇄ sombre en un clic.
+function toggleColorTheme(){
+  const isDark=(document.documentElement.getAttribute('data-theme')||'dark')!=='light';
+  setColorTheme(isDark?'light':'dark');
+}
+function updateThemeBtn(){
+  const b=document.getElementById('themeBtn'); if(!b)return;
+  const isDark=(document.documentElement.getAttribute('data-theme')||'dark')!=='light';
+  b.innerHTML='<i class="ti '+(isDark?'ti-sun':'ti-moon-stars')+'" style="font-size:16px"></i>';
+  b.title=isDark?'Passer en thème clair':'Passer en thème sombre';
+}
 try{ matchMedia('(prefers-color-scheme: light)').addEventListener('change', ()=>{ if((localStorage.getItem('dinargpt_theme')||'dark')==='auto') applyColorTheme(); }); }catch(_){}
 
 // ── Langue de l'interface (FR / AR / EN) — applique aussi la direction RTL ──
@@ -1949,6 +1963,7 @@ async function boot() {
   if(cs) cs.addEventListener('scroll', updateScrollBtn, { passive:true });
   try{ if(typeof applyLangDir==='function') applyLangDir(); }catch(_){}  // applique la langue/RTL sauvegardée
   try{ applyTextSize(); }catch(_){}                                      // taille de texte sauvegardée
+  try{ updateThemeBtn(); }catch(_){}                                     // icône soleil/lune selon le thème
   setupPasteAndDrop();
   await loadConvs();
   showWelcome();
