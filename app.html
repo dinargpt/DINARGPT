@@ -1297,6 +1297,34 @@ async function exportConversationPdf(){
   }catch(_){ showToast("Échec de l'export PDF."); }
 }
 
+// ── Partage par lien (auto-contenu) : la conversation est encodée+compressée
+// dans le fragment # du lien → page statique share.html (aucun serveur/SQL,
+// rien n'est stocké, le contenu n'est jamais envoyé au serveur). ──
+function b64urlEncode(bytes){
+  let s=''; for(let i=0;i<bytes.length;i++) s+=String.fromCharCode(bytes[i]);
+  return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+async function shareConversation(){
+  if(!msgs.length){ showToast('Aucune conversation à partager.'); return; }
+  const title=(convs.find(c=>c.id===activeConv)?.title)||'Conversation DinarGPT';
+  const payload={ t:title, m: msgs.filter(m=>typeof m.content==='string').map(m=>({ r:m.role==='assistant'?'a':'u', c:m.content })) };
+  const json=JSON.stringify(payload);
+  let encoded;
+  try{
+    if('CompressionStream' in window){
+      const cs=new CompressionStream('gzip');
+      const buf=new Uint8Array(await new Response(new Blob([new TextEncoder().encode(json)]).stream().pipeThrough(cs)).arrayBuffer());
+      encoded='1.'+b64urlEncode(buf);
+    } else {
+      encoded='0.'+b64urlEncode(new TextEncoder().encode(json));
+    }
+  }catch(_){ encoded='0.'+b64urlEncode(new TextEncoder().encode(json)); }
+  const url=location.origin+'/share.html#'+encoded;
+  if(url.length>12000){ showToast('Conversation trop longue pour un lien. Exporte-la en PDF/Markdown à la place.'); return; }
+  try{ await navigator.clipboard.writeText(url); showToast('🔗 Lien de partage copié ! (lecture seule, lien auto-contenu)'); }
+  catch(_){ prompt('Copie ce lien de partage (lecture seule) :', url); }
+}
+
 // ── PWA : service worker + invite d'installation ──
 let deferredInstallPrompt = null;
 if ('serviceWorker' in navigator) {
@@ -1320,6 +1348,7 @@ function paletteCommands(){
     { icon:'ti-download',               label:"Installer l'application",               run:()=>triggerInstall() },
     { icon:'ti-file-export',            label:'Exporter la conversation (Markdown)',   run:()=>exportConversationMd() },
     { icon:'ti-file-type-pdf',          label:'Exporter la conversation (PDF)',        run:()=>exportConversationPdf() },
+    { icon:'ti-link',                   label:'Partager la conversation (lien)',       run:()=>shareConversation() },
     { icon:'ti-world',                  label:(webSearchEnabled?'Désactiver':'Activer')+' la recherche Web', run:()=>toggleWebSearch() },
     { icon:'ti-bolt',                   label:'Basculer le Mode Auto',                 run:()=>{ const t=document.getElementById('autoModeToggle'); if(t) t.click(); } },
     { icon:'ti-language',               label:'Langue : Français',                     run:()=>setLang('fr') },
