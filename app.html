@@ -33,8 +33,9 @@ html,body{height:100%;overflow:hidden}
   --white:#ececec;--muted:#8e8ea0;--muted2:#6e6e80;
   --ai-color:#10a37f;--ai-soft:rgba(16,163,127,.12);--ai-brd:rgba(16,163,127,.3);
   --red:#ef4444;--orange:#f97316;--brand-red:#cc0000;
-  --overlay:var(--overlay);  /* survols/séparateurs subtils */
+  --overlay:rgba(255,255,255,.07);   /* survols/séparateurs subtils */
   --menu-bg:#2b2b2b;                 /* surface du menu + */
+  --msg-size:15.5px;                 /* taille du texte des messages (réglable) */
   --fb:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;
 }
 /* ══ THÈME CLAIR (override des variables) ══ */
@@ -53,6 +54,14 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes msgIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes blink{0%,60%,100%{opacity:.25;transform:scale(.85)}30%{opacity:1;transform:scale(1)}}
+@keyframes caretBlink{50%{opacity:0}}
+@keyframes skelShine{0%{background-position:100% 0}100%{background-position:-100% 0}}
+/* Curseur de frappe pendant le streaming */
+.ai-text.streaming::after{content:'';display:inline-block;width:7px;height:1.02em;background:var(--ai-color);border-radius:2px;margin-left:3px;vertical-align:text-bottom;animation:caretBlink 1s steps(2,start) infinite}
+/* Squelettes de chargement */
+.skel{background:linear-gradient(90deg,var(--overlay) 25%,rgba(140,140,160,.18) 37%,var(--overlay) 63%);background-size:400% 100%;animation:skelShine 1.4s ease infinite;border-radius:8px}
+.skel-row{height:13px;margin:11px 12px;border-radius:7px}
+.skel-msg{height:54px;margin:18px 0;border-radius:14px}
 
 /* ══ LAYOUT ══ */
 .layout{display:flex;height:100vh;height:100dvh}
@@ -198,7 +207,7 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 .msg-row{animation:msgIn .25s ease;padding:16px 0}
 .msg-row.user{display:flex;justify-content:flex-end;align-items:center;gap:4px}
 .msg-row.ai{display:flex;gap:13px;align-items:flex-start}
-.user-bubble{background:var(--input-bg);border-radius:20px 20px 5px 20px;padding:11px 17px;max-width:75%;font-size:15.5px;line-height:1.65;color:var(--white);word-wrap:break-word}
+.user-bubble{background:var(--input-bg);border-radius:20px 20px 5px 20px;padding:11px 17px;max-width:75%;font-size:var(--msg-size);line-height:1.65;color:var(--white);word-wrap:break-word}
 /* Éditer un message utilisateur (façon ChatGPT) */
 .user-edit-btn{opacity:0;background:none;border:none;color:var(--muted);cursor:pointer;padding:6px;border-radius:7px;transition:all .12s;font-size:15px;display:inline-flex;order:-1}
 .msg-row.user:hover .user-edit-btn{opacity:1}
@@ -211,7 +220,7 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 .ai-avatar{width:30px;height:30px;border-radius:8px;flex-shrink:0;background:#fff;border:1.5px solid var(--ai-color);display:flex;align-items:center;justify-content:center;margin-top:1px;transition:border-color .3s}
 .ai-body{flex:1;min-width:0}
 .ai-name{font-size:12px;font-weight:600;color:var(--ai-color);margin-bottom:5px;transition:color .3s;opacity:.85}
-.ai-text{font-size:15.5px;line-height:1.72;color:var(--white);word-wrap:break-word}
+.ai-text{font-size:var(--msg-size);line-height:1.72;color:var(--white);word-wrap:break-word}
 /* Bloc « Réflexion » (modèles reasoning) — repliable */
 .ai-think{margin:0 0 12px;border:1px solid var(--border);border-radius:10px;background:rgba(255,255,255,.025);overflow:hidden}
 .ai-think>summary{cursor:pointer;list-style:none;padding:9px 13px;font-size:12.5px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:7px;user-select:none}
@@ -1275,6 +1284,11 @@ function savePersonalize(){
   showToast('✓ Personnalisation enregistrée — appliquée à tes prochains messages.');
 }
 
+// ── Taille du texte des messages (compact / normal / confort) ──
+const TEXT_SIZES = { compact:'14px', normal:'15.5px', confort:'17.5px' };
+function applyTextSize(){ const k=localStorage.getItem('dinargpt_textsize')||'normal'; document.documentElement.style.setProperty('--msg-size', TEXT_SIZES[k]||TEXT_SIZES.normal); }
+function setTextSize(k){ localStorage.setItem('dinargpt_textsize', k); applyTextSize(); showToast('Taille du texte : '+k+'.'); }
+
 // ── Thème de couleur (clair / sombre / système) ──
 function resolveColorMode(p){ return p==='auto' ? (matchMedia('(prefers-color-scheme: light)').matches?'light':'dark') : (p==='light'?'light':'dark'); }
 function applyColorTheme(){ const p=localStorage.getItem('dinargpt_theme')||'dark'; document.documentElement.setAttribute('data-theme', resolveColorMode(p)); }
@@ -1383,6 +1397,9 @@ function paletteCommands(){
     { icon:'ti-sun',                    label:'Thème clair',                           run:()=>setColorTheme('light') },
     { icon:'ti-moon',                   label:'Thème sombre',                          run:()=>setColorTheme('dark') },
     { icon:'ti-device-desktop',         label:'Thème système (auto)',                  run:()=>setColorTheme('auto') },
+    { icon:'ti-text-size',              label:'Texte : compact',                       run:()=>setTextSize('compact') },
+    { icon:'ti-text-size',              label:'Texte : normal',                        run:()=>setTextSize('normal') },
+    { icon:'ti-text-size',              label:'Texte : confort',                       run:()=>setTextSize('confort') },
     { icon:'ti-language',               label:'Langue : Français',                     run:()=>setLang('fr') },
     { icon:'ti-language',               label:'اللغة : العربية',                        run:()=>setLang('ar') },
     { icon:'ti-language',               label:'Language: English',                     run:()=>setLang('en') },
@@ -1931,6 +1948,7 @@ async function boot() {
   const cs=document.getElementById('chatScroll');
   if(cs) cs.addEventListener('scroll', updateScrollBtn, { passive:true });
   try{ if(typeof applyLangDir==='function') applyLangDir(); }catch(_){}  // applique la langue/RTL sauvegardée
+  try{ applyTextSize(); }catch(_){}                                      // taille de texte sauvegardée
   setupPasteAndDrop();
   await loadConvs();
   showWelcome();
@@ -1976,11 +1994,37 @@ function renderSb() {
 // ════════════════════════════════════════════════════════════════
 // CONVERSATIONS
 // ════════════════════════════════════════════════════════════════
+function renderSbSkeleton(){
+  const el=document.getElementById('sbHlist'); if(!el)return;
+  el.innerHTML=['72%','90%','60%','84%','68%','78%'].map(w=>`<div class="skel skel-row" style="width:${w}"></div>`).join('');
+}
+function showConvSkeleton(){
+  const cc=document.getElementById('chatContent'); if(!cc)return;
+  setEmpty(false);
+  cc.innerHTML='<div class="msgs-wrap" style="max-width:820px;margin:0 auto;width:100%">'
+    +'<div class="skel skel-msg" style="width:52%;margin-left:auto"></div>'
+    +'<div class="skel skel-msg" style="width:92%;height:96px"></div>'
+    +'<div class="skel skel-msg" style="width:46%;margin-left:auto"></div>'
+    +'<div class="skel skel-msg" style="width:86%;height:78px"></div></div>';
+}
 async function loadConvs() {
+  renderSbSkeleton();
   const {data}=await SB.from('conversations').select('id,title,updated_at').eq('user_id',user.id).order('updated_at',{ascending:false}).limit(40);
   convs=data||[]; renderConvList();
 }
 
+// Tranche de date pour le regroupement de la sidebar.
+function dateBucket(iso){
+  const d = new Date(iso); if (isNaN(d.getTime())) return "Aujourd'hui";
+  const now = new Date();
+  const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const t = d.getTime();
+  if (t >= startToday) return "Aujourd'hui";
+  if (t >= startToday - 86400000) return 'Hier';
+  if (t >= startToday - 7 * 86400000) return '7 derniers jours';
+  if (t >= startToday - 30 * 86400000) return '30 derniers jours';
+  return 'Plus ancien';
+}
 function convItemHTML(c, archivedView){
   const pinned = pinnedSet.has(c.id);
   return `<div class="sb-hitem ${c.id===activeConv?'active':''}" onclick="loadConv('${c.id}')">
@@ -2014,8 +2058,14 @@ function renderConvList() {
     const pinned=list.filter(c=>pinnedSet.has(c.id));
     const others=list.filter(c=>!pinnedSet.has(c.id));
     let html='';
-    if(pinned.length){ html+='<div class="sb-grouplbl">📌 Épinglées</div>'+pinned.map(c=>convItemHTML(c,false)).join(''); if(others.length) html+='<div class="sb-grouplbl">Récentes</div>'; }
-    html+=others.map(c=>convItemHTML(c,false)).join('');
+    if(pinned.length) html+='<div class="sb-grouplbl">📌 Épinglées</div>'+pinned.map(c=>convItemHTML(c,false)).join('');
+    // Regroupement par date (façon ChatGPT) — convs déjà triées par récence.
+    let bucket=null;
+    for(const c of others){
+      const b=dateBucket(c.updated_at);
+      if(b!==bucket){ html+='<div class="sb-grouplbl">'+b+'</div>'; bucket=b; }
+      html+=convItemHTML(c,false);
+    }
     el.innerHTML=html;
   }
   if(archivedSet.size){
@@ -2042,6 +2092,7 @@ async function renameConv(e,id){
 
 async function loadConv(id) {
   activeConv=id; renderConvList();
+  showConvSkeleton();
   const {data}=await SB.from('messages').select('*').eq('conversation_id',id).order('created_at',{ascending:true});
   msgs=(data||[]).map(m=>({role:m.role,content:m.content}));
   renderAllMsgs();
@@ -2140,6 +2191,7 @@ async function sendMsg() {
   attachments.filter(a => a.type === 'office').forEach(a => appendFileAnalyzedCard(a));
   if(!activeConv)await createConv(text);
   await saveMsgDB('user',text);
+  touchConv();   // remonte la conversation (récence → groupe "Aujourd'hui")
 
   // IMAGE-À-IMAGE : uniquement si UNE seule pièce jointe = image + intention créative.
   if (attachments.length === 1 && attachments[0].type === 'image' && wantsImageEditFromAttachment(text)) {
@@ -2261,7 +2313,7 @@ async function callAI(userText, brandOverride) {
     const avatarDiv=document.createElement('div');avatarDiv.className='ai-avatar';avatarDiv.style.borderColor=d.color;avatarDiv.innerHTML=d.logo;
     const body=document.createElement('div');body.className='ai-body';body.style.paddingTop='1px';
     const nameDiv=document.createElement('div');nameDiv.className='ai-name';nameDiv.style.color=d.color;nameDiv.textContent='DinarGPT';
-    const textDiv=document.createElement('div');textDiv.className='ai-text';textDiv.dir='auto';
+    const textDiv=document.createElement('div');textDiv.className='ai-text streaming';textDiv.dir='auto';
     body.appendChild(nameDiv);body.appendChild(textDiv);
     row.appendChild(avatarDiv);row.appendChild(body);
     wrap.appendChild(row);
@@ -2335,6 +2387,7 @@ async function callAI(userText, brandOverride) {
       else throw streamErr;
     }
 
+    textDiv.classList.remove('streaming');   // fin du streaming → on retire le curseur
     // Stop immédiat sans aucun contenu → on retire la bulle vide.
     if (aborted && !reply.trim()) { row.remove(); return; }
 
@@ -2606,6 +2659,14 @@ async function createConv(text) {
   const title=text.substring(0,55);
   const {data,error}=await SB.from('conversations').insert({user_id:user.id,title,ai_choice:member.ai_choice}).select().single();
   if(!error&&data){activeConv=data.id;convs.unshift(data);renderConvList();}
+}
+// Remonte la conversation active en tête + bucket "Aujourd'hui" (récence).
+async function touchConv(){
+  if(!activeConv) return;
+  const nowIso=new Date().toISOString();
+  const c=convs.find(x=>x.id===activeConv);
+  if(c){ c.updated_at=nowIso; convs=[c, ...convs.filter(x=>x.id!==activeConv)]; renderConvList(); }
+  try{ await SB.from('conversations').update({updated_at:nowIso}).eq('id',activeConv); }catch(_){}
 }
 // Titre intelligent : repli immédiat (début du message) puis titre court
 // généré par l'IA (/api/title) une fois la 1re réponse disponible.
