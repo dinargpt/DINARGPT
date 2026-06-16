@@ -113,6 +113,12 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 .sb-search i{font-size:15px;color:var(--muted);flex-shrink:0}
 .sb-search input{flex:1;background:none;border:none;outline:none;color:var(--white);font-size:13px;font-family:inherit;min-width:0}
 .sb-search input::placeholder{color:var(--muted)}
+/* Épingler / archiver */
+.sb-grouplbl{padding:9px 12px 3px;font-size:10.5px;font-weight:600;color:var(--muted2);text-transform:uppercase;letter-spacing:.04em}
+.sb-pinmark{font-size:12px;color:var(--ai-color);flex-shrink:0;margin-right:-2px}
+.sb-archtoggle{display:flex;align-items:center;gap:7px;width:calc(100% - 16px);margin:8px;padding:8px 11px;border-radius:8px;border:1px solid var(--border);background:none;color:var(--muted);font-size:12.5px;font-family:var(--fb);cursor:pointer;transition:all .12s}
+.sb-archtoggle:hover{color:var(--white);border-color:var(--ai-color)}
+.sb-archtoggle i{font-size:15px}
 .sb-hempty{text-align:center;padding:20px 12px;font-size:13px;color:var(--muted);line-height:1.7}
 
 /* Footer */
@@ -211,6 +217,13 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 .code-hdr button{background:none;border:none;color:var(--muted);cursor:pointer;font-size:12px;font-family:var(--fb);transition:color .12s}
 .code-hdr button:hover{color:var(--white)}
 .ai-text pre code{display:block;padding:15px;font-size:13.5px;background:none;border:none;overflow-x:auto;line-height:1.65;color:#e2e8f0}
+.code-hdr-actions{display:flex;align-items:center;gap:12px}
+.code-hdr-actions i{font-size:15px}
+/* Numéros de ligne + retour à la ligne (toggle) */
+.ai-text pre.numbered code{counter-reset:cl;padding-left:0}
+.ai-text pre.numbered code .cl{counter-increment:cl;display:block;position:relative;padding:0 16px 0 3.4em;min-height:1.2em}
+.ai-text pre.numbered code .cl::before{content:counter(cl);position:absolute;left:0;width:2.5em;text-align:right;color:#566;opacity:.65;user-select:none;font-size:12px}
+.ai-text pre.wrap code .cl{white-space:pre-wrap;word-break:break-word}
 .ai-text blockquote{border-left:3px solid var(--ai-color);padding-left:14px;color:var(--muted);margin:10px 0;font-style:italic}
 .ai-text table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14.5px}
 .ai-text th,.ai-text td{padding:8px 12px;border:1px solid var(--border);text-align:left}
@@ -954,7 +967,7 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
           </div>
 
           <!-- Textarea dans la Composer Bar -->
-          <textarea class="input-ta composer-ta" id="inputTA" placeholder="Demandez à DinarGPT de créer, analyser ou résumer…" rows="1" onkeydown="onKey(event)" oninput="autoH(this)"></textarea>
+          <textarea class="input-ta composer-ta" id="inputTA" dir="auto" placeholder="Demandez à DinarGPT de créer, analyser ou résumer…" rows="1" onkeydown="onKey(event)" oninput="autoH(this)"></textarea>
 
           <!-- Secondary Actions (photo, micro) -->
           <div class="composer-secondary-actions">
@@ -1193,6 +1206,13 @@ let autoModeEnabled = localStorage.getItem('dinargpt_auto_mode') !== 'false'; //
 // ── Recherche Web — état (désactivé par défaut) ──
 let webSearchEnabled = localStorage.getItem('dinargpt_web_search') === '1';
 
+// ── Conversations épinglées / archivées (local, par appareil) ──
+let pinnedSet   = new Set(JSON.parse(localStorage.getItem('dinargpt_pinned')   || '[]'));
+let archivedSet = new Set(JSON.parse(localStorage.getItem('dinargpt_archived') || '[]'));
+let showArchived = false;
+function savePins(){ localStorage.setItem('dinargpt_pinned', JSON.stringify([...pinnedSet])); }
+function saveArchives(){ localStorage.setItem('dinargpt_archived', JSON.stringify([...archivedSet])); }
+
 // ── Bouton Stop — interruption de la génération en cours ──
 let chatAbort = null;                       // AbortController du streaming actif
 const SEND_ICON = '<svg width="16" height="16" viewBox="0 0 15 15" fill="none"><path d="M1 7.5h13M8.5 2l5.5 5.5L8.5 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -1236,6 +1256,51 @@ function savePersonalize(){
   showToast('✓ Personnalisation enregistrée — appliquée à tes prochains messages.');
 }
 
+// ── Langue de l'interface (FR / AR / EN) — applique aussi la direction RTL ──
+function setLang(code){
+  localStorage.setItem('dinargpt_lang', code);
+  try{ if(typeof applyLangDir==='function') applyLangDir(); }catch(_){}
+  showToast(code==='ar' ? 'تم ضبط اللغة على العربية (الاتجاه من اليمين لليسار).'
+    : code==='en' ? 'Language set to English.' : 'Langue : Français.');
+}
+
+// ── Export de la conversation (Markdown client + PDF via /api/docgen) ──
+function conversationToMarkdown(){
+  if(!msgs.length) return '';
+  const title=(convs.find(c=>c.id===activeConv)?.title)||'Conversation DinarGPT';
+  let md='# '+title+'\n\n';
+  for(const m of msgs){
+    if(typeof m.content!=='string') continue;
+    md += (m.role==='user'?'**Vous :**\n\n':'**DinarGPT :**\n\n') + m.content + '\n\n---\n\n';
+  }
+  return md;
+}
+function slugify(s){ return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'conversation'; }
+function downloadBytes(bytes, name, mime){
+  const blob=new Blob([bytes],{type:mime||'application/octet-stream'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
+}
+function exportConversationMd(){
+  const md=conversationToMarkdown();
+  if(!md){ showToast('Aucune conversation à exporter.'); return; }
+  const title=(convs.find(c=>c.id===activeConv)?.title)||'conversation';
+  downloadBytes(new TextEncoder().encode(md), slugify(title)+'.md', 'text/markdown;charset=utf-8');
+}
+async function exportConversationPdf(){
+  const md=conversationToMarkdown();
+  if(!md){ showToast('Aucune conversation à exporter.'); return; }
+  showToast('Génération du PDF…');
+  try{
+    const res=await fetch('/api/docgen',{ method:'POST', headers:await authHeaders(),
+      body:JSON.stringify({ format:'pdf', prompt:'Mets en forme cette conversation en PDF lisible', content:md }) });
+    if(!res.ok){ const e=await res.json().catch(()=>({})); showToast(e.error||"Échec de l'export PDF."); return; }
+    const d=await res.json();
+    const bin=atob(d.file_base64||''); const bytes=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+    downloadBytes(bytes, d.file_name||'conversation.pdf', d.mime_type||'application/pdf');
+  }catch(_){ showToast("Échec de l'export PDF."); }
+}
+
 // ── PWA : service worker + invite d'installation ──
 let deferredInstallPrompt = null;
 if ('serviceWorker' in navigator) {
@@ -1257,8 +1322,13 @@ function paletteCommands(){
     { icon:'ti-search',                 label:'Rechercher dans les conversations',     run:()=>{ const s=document.getElementById('convSearch'); if(s){ s.focus(); s.select&&s.select(); } } },
     { icon:'ti-adjustments-horizontal', label:'Personnalisation',                      run:()=>openPersonalize() },
     { icon:'ti-download',               label:"Installer l'application",               run:()=>triggerInstall() },
+    { icon:'ti-file-export',            label:'Exporter la conversation (Markdown)',   run:()=>exportConversationMd() },
+    { icon:'ti-file-type-pdf',          label:'Exporter la conversation (PDF)',        run:()=>exportConversationPdf() },
     { icon:'ti-world',                  label:(webSearchEnabled?'Désactiver':'Activer')+' la recherche Web', run:()=>toggleWebSearch() },
     { icon:'ti-bolt',                   label:'Basculer le Mode Auto',                 run:()=>{ const t=document.getElementById('autoModeToggle'); if(t) t.click(); } },
+    { icon:'ti-language',               label:'Langue : Français',                     run:()=>setLang('fr') },
+    { icon:'ti-language',               label:'اللغة : العربية',                        run:()=>setLang('ar') },
+    { icon:'ti-language',               label:'Language: English',                     run:()=>setLang('en') },
   ];
   (typeof CATALOG!=='undefined'?CATALOG:[]).forEach(b=>cmds.push({ icon:'ti-cpu', label:'Modèle : '+b.name, run:()=>setBrand(b.key) }));
   return cmds;
@@ -1803,6 +1873,7 @@ async function boot() {
   renderComposerMenu();                   // Générer le menu + selon le brand initial
   const cs=document.getElementById('chatScroll');
   if(cs) cs.addEventListener('scroll', updateScrollBtn, { passive:true });
+  try{ if(typeof applyLangDir==='function') applyLangDir(); }catch(_){}  // applique la langue/RTL sauvegardée
   setupPasteAndDrop();
   await loadConvs();
   showWelcome();
@@ -1853,21 +1924,52 @@ async function loadConvs() {
   convs=data||[]; renderConvList();
 }
 
-function renderConvList() {
-  const el=document.getElementById('sbHlist');
-  const q=(document.getElementById('convSearch')?.value||'').trim().toLowerCase();
-  const list = q ? convs.filter(c=>String(c.title||'').toLowerCase().includes(q)) : convs;
-  if (!convs.length){el.innerHTML='<div class="sb-hempty">Tes conversations apparaîtront ici 💬</div>';return;}
-  if (!list.length){el.innerHTML='<div class="sb-hempty">Aucun résultat pour « '+esc(q)+' »</div>';return;}
-  el.innerHTML=list.map(c=>`
-    <div class="sb-hitem ${c.id===activeConv?'active':''}" onclick="loadConv('${c.id}')">
+function convItemHTML(c, archivedView){
+  const pinned = pinnedSet.has(c.id);
+  return `<div class="sb-hitem ${c.id===activeConv?'active':''}" onclick="loadConv('${c.id}')">
+      ${pinned && !archivedView ? '<i class="ti ti-pin-filled sb-pinmark"></i>' : ''}
       <span class="sb-htitle">${esc(c.title||'Nouvelle conversation')}</span>
       <span class="sb-hactions">
+        <button class="sb-hbtn" onclick="togglePin(event,'${c.id}')" title="${pinned?'Désépingler':'Épingler'}"><i class="ti ti-pin"></i></button>
         <button class="sb-hbtn" onclick="renameConv(event,'${c.id}')" title="Renommer"><i class="ti ti-pencil"></i></button>
+        <button class="sb-hbtn" onclick="toggleArchive(event,'${c.id}')" title="${archivedView?'Désarchiver':'Archiver'}"><i class="ti ti-archive"></i></button>
         <button class="sb-hbtn sb-hdel" onclick="delConv(event,'${c.id}')" title="Supprimer">✕</button>
       </span>
-    </div>`).join('');
+    </div>`;
 }
+function renderConvList() {
+  const el=document.getElementById('sbHlist');
+  if (!convs.length){el.innerHTML='<div class="sb-hempty">Tes conversations apparaîtront ici 💬</div>';return;}
+  const q=(document.getElementById('convSearch')?.value||'').trim().toLowerCase();
+  let list = q ? convs.filter(c=>String(c.title||'').toLowerCase().includes(q)) : convs.slice();
+
+  // Vue « archivées »
+  if (showArchived){
+    const arch=list.filter(c=>archivedSet.has(c.id));
+    el.innerHTML='<button class="sb-archtoggle" onclick="toggleShowArchived()"><i class="ti ti-arrow-left"></i> Retour aux conversations</button>'
+      + (arch.length ? arch.map(c=>convItemHTML(c,true)).join('') : '<div class="sb-hempty">Aucune conversation archivée</div>');
+    return;
+  }
+
+  list = list.filter(c=>!archivedSet.has(c.id));
+  if (!list.length){ el.innerHTML='<div class="sb-hempty">'+(q?('Aucun résultat pour « '+esc(q)+' »'):'Aucune conversation')+'</div>'; }
+  else {
+    const pinned=list.filter(c=>pinnedSet.has(c.id));
+    const others=list.filter(c=>!pinnedSet.has(c.id));
+    let html='';
+    if(pinned.length){ html+='<div class="sb-grouplbl">📌 Épinglées</div>'+pinned.map(c=>convItemHTML(c,false)).join(''); if(others.length) html+='<div class="sb-grouplbl">Récentes</div>'; }
+    html+=others.map(c=>convItemHTML(c,false)).join('');
+    el.innerHTML=html;
+  }
+  if(archivedSet.size){
+    const b=document.createElement('button'); b.className='sb-archtoggle';
+    b.innerHTML='<i class="ti ti-archive"></i> Archivées ('+archivedSet.size+')';
+    b.onclick=toggleShowArchived; el.appendChild(b);
+  }
+}
+function togglePin(e,id){ e.stopPropagation(); pinnedSet.has(id)?pinnedSet.delete(id):pinnedSet.add(id); savePins(); renderConvList(); }
+function toggleArchive(e,id){ e.stopPropagation(); if(archivedSet.has(id)){archivedSet.delete(id);} else {archivedSet.add(id); pinnedSet.delete(id);} saveArchives(); savePins(); renderConvList(); }
+function toggleShowArchived(){ showArchived=!showArchived; renderConvList(); }
 
 // Renomme une conversation (prompt simple) + persiste en base.
 async function renameConv(e,id){
@@ -1892,6 +1994,7 @@ async function loadConv(id) {
 async function delConv(e,id) {
   e.stopPropagation();
   if(!confirm('Supprimer cette conversation ? Cette action est définitive.')) return;
+  pinnedSet.delete(id); archivedSet.delete(id); savePins(); saveArchives();
   await SB.from('messages').delete().eq('conversation_id',id);
   await SB.from('conversations').delete().eq('id',id);
   convs=convs.filter(c=>c.id!==id);
@@ -2105,7 +2208,7 @@ async function callAI(userText, brandOverride) {
     const avatarDiv=document.createElement('div');avatarDiv.className='ai-avatar';avatarDiv.style.borderColor=d.color;avatarDiv.innerHTML=d.logo;
     const body=document.createElement('div');body.className='ai-body';body.style.paddingTop='1px';
     const nameDiv=document.createElement('div');nameDiv.className='ai-name';nameDiv.style.color=d.color;nameDiv.textContent='DinarGPT';
-    const textDiv=document.createElement('div');textDiv.className='ai-text';
+    const textDiv=document.createElement('div');textDiv.className='ai-text';textDiv.dir='auto';
     body.appendChild(nameDiv);body.appendChild(textDiv);
     row.appendChild(avatarDiv);row.appendChild(body);
     wrap.appendChild(row);
@@ -2203,6 +2306,7 @@ async function callAI(userText, brandOverride) {
     // l'utilisateur demande un fichier bureautique (allowArtifact=false).
     const artifact = renderAiContent(textDiv, reply, allowArtifact);
     if (artifact) openArtifactPanel(artifact);
+    else enhanceCodeBlocks(textDiv);   // entêtes + coloration + numéros de ligne (rendu final)
 
     // Détecter le type de contenu et ajouter boutons
     const actDiv=document.createElement('div');actDiv.className='ai-actions';
@@ -2287,7 +2391,7 @@ async function callAI(userText, brandOverride) {
 // Bulle utilisateur + bouton « modifier » (apparaît au survol).
 function userBubbleHTML(content){
   return '<button class="user-edit-btn" onclick="editUserMsg(this)" title="Modifier le message"><i class="ti ti-pencil"></i></button>'
-    + `<div class="user-bubble">${esc(content).replace(/\n/g,'<br>')}</div>`;
+    + `<div class="user-bubble" dir="auto">${esc(content).replace(/\n/g,'<br>')}</div>`;
 }
 
 // Édition d'un message utilisateur : remplace la bulle par un éditeur. Au renvoi,
@@ -2343,6 +2447,28 @@ async function saveEditUserMsg(btn){
   callAI(newText);
 }
 
+// Améliore les blocs de code : entête (langue + Wrap + Copier), coloration
+// hljs et numéros de ligne. Idempotent (dataset.enhanced). Appliqué au rendu
+// FINAL (live) comme au rechargement.
+function enhanceCodeBlocks(container){
+  if(!container) return;
+  container.querySelectorAll('pre code').forEach(code=>{
+    const pre=code.parentElement; if(!pre || pre.dataset.enhanced) return; pre.dataset.enhanced='1';
+    const lang=(code.className.replace('language-','').split(' ')[0])||'code';
+    try{ hljs.highlightElement(code); }catch(e){}
+    // Numéros de ligne (chaque ligne dans un span).
+    const lines=code.innerHTML.replace(/\n$/,'').split('\n');
+    code.innerHTML=lines.map(l=>'<span class="cl">'+(l.length?l:' ')+'</span>').join('\n');
+    pre.classList.add('numbered');
+    const hdr=document.createElement('div'); hdr.className='code-hdr';
+    hdr.innerHTML='<span>'+esc(lang)+'</span><span class="code-hdr-actions">'
+      +'<button onclick="toggleWrap(this)" title="Retour à la ligne"><i class="ti ti-text-wrap"></i></button>'
+      +'<button onclick="copyCode(this)">Copier</button></span>';
+    pre.insertBefore(hdr, code);
+  });
+}
+function toggleWrap(btn){ const pre=btn.closest('pre'); if(pre) pre.classList.toggle('wrap'); }
+
 function appendMsg(role,content,d) {
   const wrap=document.getElementById('msgsWrap');if(!wrap)return null;
   const ai=d||(AI[member.ai_choice]||AI.chatgpt);
@@ -2355,18 +2481,12 @@ function appendMsg(role,content,d) {
       <div class="ai-avatar" style="border-color:${ai.color}">${ai.logo}</div>
       <div class="ai-body">
         <div class="ai-name" style="color:${ai.color}">DinarGPT</div>
-        <div class="ai-text"></div>
+        <div class="ai-text" dir="auto"></div>
         <div class="ai-actions" data-content="${esc(content)}">${actionIconsHTML()}</div>
       </div>`;
     // Artifacts disponibles pour toutes les IA (cf. renderAiContent)
     artifact = renderAiContent(row.querySelector('.ai-text'), content, true);
-    row.querySelectorAll('pre code').forEach(el=>{
-      const pre=el.parentElement;
-      const lang=el.className.replace('language-','').split(' ')[0]||'code';
-      const hdr=document.createElement('div');hdr.className='code-hdr';
-      hdr.innerHTML=`<span>${lang}</span><button onclick="copyCode(this)">Copier</button>`;
-      pre.insertBefore(hdr,el);try{ hljs.highlightElement(el); }catch(e){}
-    });
+    enhanceCodeBlocks(row);
   }
   wrap.appendChild(row);scrollBot();
   return artifact;
