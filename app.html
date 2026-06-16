@@ -216,6 +216,14 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 .ai-act:hover{color:var(--white);background:rgba(255,255,255,.07)}
 .ai-act.active{color:var(--ai-color)}
 .ai-act-sep{width:1px;height:18px;background:var(--border);margin:0 6px;flex-shrink:0}
+.ai-continue{margin-top:11px;display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:9px;border:1px solid var(--border);background:var(--input-bg);color:var(--white);font-size:13px;cursor:pointer;font-family:var(--fb);transition:all .12s}
+.ai-continue:hover{border-color:var(--ai-color)}
+.ai-continue i{font-size:15px;color:var(--ai-color)}
+/* Menu « régénérer avec… » */
+.regen-menu{position:fixed;z-index:200;background:var(--bg);border:1px solid var(--border);border-radius:11px;padding:5px;box-shadow:0 10px 30px rgba(0,0,0,.45);min-width:176px;animation:fadeIn .12s}
+.regen-menu button{display:flex;align-items:center;gap:9px;width:100%;background:none;border:none;color:var(--white);font-size:13.5px;font-family:var(--fb);padding:8px 11px;border-radius:7px;cursor:pointer;text-align:left;transition:background .12s}
+.regen-menu button:hover{background:var(--hover)}
+.regen-menu .rdot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
 .ai-copy{background:none;border:none;cursor:pointer}/* alias legacy */
 .ai-dl-excel{background:none;border:1px solid rgba(16,163,127,.4);border-radius:4px;padding:3px 10px;font-size:11px;color:rgba(16,163,127,.9);cursor:pointer;transition:all .12s;font-family:var(--fb);font-weight:500}
 .ai-dl-excel:hover{background:rgba(16,163,127,.08);border-color:rgba(16,163,127,.6)}
@@ -275,6 +283,12 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 }
 .scroll-bottom-btn.show{display:flex}
 .scroll-bottom-btn:hover{border-color:var(--ai-color);transform:translateX(-50%) translateY(-2px)}
+/* Glisser-déposer un fichier */
+.chat-area{position:relative}
+.drop-overlay{position:absolute;inset:0;z-index:120;display:none;align-items:center;justify-content:center;background:rgba(10,10,12,.78);backdrop-filter:blur(2px);pointer-events:none}
+.drop-overlay.show{display:flex}
+.drop-inner{display:flex;flex-direction:column;align-items:center;gap:12px;color:#fff;border:2px dashed var(--ai-color);border-radius:18px;padding:36px 52px;font-size:15px;font-weight:500}
+.drop-inner i{font-size:38px;color:var(--ai-color)}
 
 /* Composer Wrapper - Premium Layout */
 .composer-wrapper{
@@ -1097,14 +1111,9 @@ function getPlusMenuOptions(brandKey){
     { key:'image', label:'Créer une image', icon:'ti-sparkles', enabled:true, action:'primeImagePrompt()' },
   ];
 
-  // Artifacts = fonctionnalité RÉELLE mais EXCLUSIVE Claude (cf. renderAiContent
-  // → `isClaude ? detectArtifact()` et le rendu gardé par `d === AI.claude`).
-  // → Claude : option ACTIVE (amorce le prompt → vrai aperçu dans le panneau).
-  // → Autres moteurs : ABSENTE (pas de "Bientôt" : ça n'arrivera pas sur eux,
-  //   ce serait trompeur).
-  if (brandKey === 'claude') {
-    real.push({ key:'artifacts', label:'Artifacts — page web ou app', icon:'ti-code', enabled:true, action:'insertArtifactPrompt()' });
-  }
+  // Artifacts = disponibles pour TOUTES les IA (aperçu HTML/SVG live dans le
+  // panneau de droite). On amorce le prompt ; detectArtifact gère le rendu.
+  real.push({ key:'artifacts', label:'Artifacts — page web ou app', icon:'ti-code', enabled:true, action:'insertArtifactPrompt()' });
 
   // Recherche Web (Tavily, côté serveur) — fonctionnalité RÉELLE, commune à
   // toutes les IA (la recherche est faite par DinarGPT puis injectée). C'est
@@ -1707,6 +1716,7 @@ async function boot() {
   renderComposerMenu();                   // Générer le menu + selon le brand initial
   const cs=document.getElementById('chatScroll');
   if(cs) cs.addEventListener('scroll', updateScrollBtn, { passive:true });
+  setupPasteAndDrop();
   await loadConvs();
   showWelcome();
 }
@@ -1920,9 +1930,10 @@ function extractThink(s){
   const cl = s.indexOf('</think>');
   return cl === -1 ? s.slice(op + 7) : s.slice(op + 7, cl);
 }
-async function callAI(userText) {
+async function callAI(userText, brandOverride) {
   busy=true; chatAbort=new AbortController(); setSending(true);
-  const d=AI[curBrand]||AI.chatgpt;   // branding de la réponse = moteur sélectionné dans l'EngineBar
+  const brand = brandOverride || curBrand;
+  const d=AI[brand]||AI.chatgpt;      // branding de la réponse (marque imposée si régénération)
 
   // Agent actif ? (le system prompt global est ajouté côté serveur)
   let agentPrompt = '';
@@ -1958,13 +1969,17 @@ async function callAI(userText) {
     removeAttachment(); // reset pièce jointe après envoi
 
     // ── Mode Auto : routage intelligent (simple=DeepSeek, complexe=marque user) ──
-    let aiChoice = effectiveAiChoice();
-    let forceModel = effectiveForceModel();
-    let autoModeResolution = null;
-
-    autoModeResolution = resolveModelForAutoMode(curBrand, userText);
-    aiChoice = autoModeResolution.resolvedBrand;
-    forceModel = autoModeResolution.resolvedTierId;
+    let aiChoice, forceModel, autoModeResolution = null;
+    if (brandOverride) {
+      // Régénération avec une marque imposée → le serveur choisit le modèle adapté.
+      aiChoice = brandOverride; forceModel = null;
+    } else {
+      aiChoice = effectiveAiChoice();
+      forceModel = effectiveForceModel();
+      autoModeResolution = resolveModelForAutoMode(curBrand, userText);
+      aiChoice = autoModeResolution.resolvedBrand;
+      forceModel = autoModeResolution.resolvedTierId;
+    }
 
     // Appel au PROXY SERVEUR (aucune clé côté client)
     const res = await fetch(DINARGPT_CONFIG.endpoints.chat, {
@@ -2015,6 +2030,7 @@ async function callAI(userText) {
     let aborted=false;
     let thinkAcc='';           // raisonnement (delta.reasoning_content)
     let thinkEl=null;          // bloc repliable "Réflexion" (créé à la 1re occurrence)
+    let finishReason='';       // 'length' => réponse coupée (bouton Continuer)
 
     // Affiche/maj le bloc de raisonnement au-dessus de la réponse.
     const renderThink=(txt)=>{
@@ -2045,6 +2061,7 @@ async function callAI(userText) {
             try{
               const parsed=JSON.parse(data);
               const delta=parsed.choices?.[0]?.delta||{};
+              if(parsed.choices?.[0]?.finish_reason) finishReason=parsed.choices[0].finish_reason;
               // Raisonnement (modèles reasoning : DeepSeek R1…) — champ dédié.
               const rtok=delta.reasoning_content||delta.reasoning||'';
               if(rtok) thinkAcc+=rtok;
@@ -2055,7 +2072,7 @@ async function callAI(userText) {
                 const inlineThink=extractThink(reply);
                 renderThink(thinkAcc + (thinkAcc && inlineThink ? '\n' : '') + inlineThink);
                 const answer=stripThink(reply);
-                if (d === AI.claude && allowArtifact && looksLikeArtifactInProgress(reply)) {
+                if (allowArtifact && looksLikeArtifactInProgress(reply)) {
                   // Évite d'injecter du HTML/SVG brut (mi-flux) dans le chat (§1/§5) :
                   // un indicateur léger le temps que la génération se termine.
                   // Artifacts = exclusif Claude, cf. renderAiContent.
@@ -2095,9 +2112,9 @@ async function callAI(userText) {
     reply = stripThink(reply);
 
     // Rendu final : texte normal + carte compacte si artifact détecté (§1/§2)
-    // Artifacts = exclusif Claude (cf. renderAiContent) ET désactivés quand
+    // Artifacts disponibles pour TOUTES les IA ; désactivés seulement quand
     // l'utilisateur demande un fichier bureautique (allowArtifact=false).
-    const artifact = renderAiContent(textDiv, reply, d === AI.claude && allowArtifact);
+    const artifact = renderAiContent(textDiv, reply, allowArtifact);
     if (artifact) openArtifactPanel(artifact);
 
     // Détecter le type de contenu et ajouter boutons
@@ -2124,6 +2141,15 @@ async function callAI(userText) {
     body.appendChild(actDiv);
     // Attacher les événements download
     attachDownloadEvents(actDiv, reply);
+
+    // Réponse coupée par la limite de tokens → bouton « Continuer » (façon ChatGPT).
+    if (finishReason === 'length' && !aborted && reply.trim()) {
+      const cont=document.createElement('button');
+      cont.className='ai-continue';
+      cont.innerHTML='<i class="ti ti-player-track-next"></i> Continuer';
+      cont.onclick=()=>{ cont.remove(); continueLast(); };
+      body.appendChild(cont);
+    }
 
     // Auto-génération : si l'utilisateur a clairement demandé un fichier (et
     // pas une page web), on produit directement la carte fichier
@@ -2245,8 +2271,8 @@ function appendMsg(role,content,d) {
         <div class="ai-text"></div>
         <div class="ai-actions" data-content="${esc(content)}">${actionIconsHTML()}</div>
       </div>`;
-    // Artifacts = exclusif Claude (cf. renderAiContent)
-    artifact = renderAiContent(row.querySelector('.ai-text'), content, ai === AI.claude);
+    // Artifacts disponibles pour toutes les IA (cf. renderAiContent)
+    artifact = renderAiContent(row.querySelector('.ai-text'), content, true);
     row.querySelectorAll('pre code').forEach(el=>{
       const pre=el.parentElement;
       const lang=el.className.replace('language-','').split(' ')[0]||'code';
@@ -2437,9 +2463,17 @@ function copyTxt(btn){
 function actionIconsHTML(){
   return '<button class="ai-act ai-copy" onclick="copyTxt(this)" title="Copier"><i class="ti ti-copy"></i></button>'
     + '<button class="ai-act ai-speak" onclick="speakMsg(this)" title="Lire à voix haute"><i class="ti ti-volume"></i></button>'
-    + '<button class="ai-act" onclick="regenLast(this)" title="Régénérer la réponse"><i class="ti ti-refresh"></i></button>'
+    + '<button class="ai-act" onclick="openRegenMenu(this)" title="Régénérer (choisir le modèle)"><i class="ti ti-refresh"></i></button>'
     + '<button class="ai-act ai-rate" onclick="rateMsg(this,1)" title="Bonne réponse"><i class="ti ti-thumb-up"></i></button>'
     + '<button class="ai-act ai-rate" onclick="rateMsg(this,-1)" title="Réponse à améliorer"><i class="ti ti-thumb-down"></i></button>';
+}
+
+// Reprend une réponse coupée (limite de tokens) là où elle s'est arrêtée.
+function continueLast(){
+  if(busy) return;
+  const instr="Continue ta réponse précédente EXACTEMENT là où tu t'es arrêté, sans répéter ce qui précède ni te resaluer.";
+  msgs.push({role:'user', content:instr});   // contexte (invisible, non sauvegardé)
+  callAI(instr);
 }
 
 // Lecture à voix haute (Web Speech Synthesis) — pendant de la dictée (micro).
@@ -2469,6 +2503,32 @@ function regenLast(){
   const lastUser = [...msgs].reverse().find(m => m.role === 'user');
   if (!lastUser || typeof lastUser.content !== 'string') return;
   callAI(lastUser.content);
+}
+
+// Menu « régénérer avec… » : même modèle ou une autre IA (GPT/Claude/Gemini/DeepSeek).
+function openRegenMenu(btn){
+  if(busy) return;
+  closeRegenMenu();
+  const items=[['','Même modèle'],['chatgpt','GPT'],['claude','Claude'],['gemini','Gemini'],['deepseek','DeepSeek']];
+  const menu=document.createElement('div'); menu.className='regen-menu'; menu.id='regenMenu';
+  menu.innerHTML=items.map(([k,label])=>{
+    const col = k ? ((AI[k]&&AI[k].color)||'#888') : 'var(--muted)';
+    return `<button onclick="regenWith('${k}')"><span class="rdot" style="background:${col}"></span>${label}</button>`;
+  }).join('');
+  document.body.appendChild(menu);
+  const r=btn.getBoundingClientRect();
+  let left=r.left, top=r.bottom+6;
+  menu.style.left=Math.min(left, window.innerWidth-190)+'px'; menu.style.top=top+'px';
+  setTimeout(()=>document.addEventListener('click',closeRegenOutside),0);
+}
+function closeRegenMenu(){ const m=document.getElementById('regenMenu'); if(m)m.remove(); document.removeEventListener('click',closeRegenOutside); }
+function closeRegenOutside(e){ const m=document.getElementById('regenMenu'); if(m && !m.contains(e.target)) closeRegenMenu(); }
+function regenWith(brand){
+  closeRegenMenu();
+  if(busy) return;
+  const lastUser=[...msgs].reverse().find(m=>m.role==='user' && typeof m.content==='string');
+  if(!lastUser) return;
+  callAI(lastUser.content, brand || undefined);
 }
 
 // Notation 👍/👎 : retour visuel local (feedback optimiste, sans appel API).
@@ -2908,6 +2968,50 @@ function triggerUpload(type) {
     console.log('[upload] input trouvé ?', !!input, inputId);
     if (input) input.click();
   }, 50);
+}
+
+// Ingestion d'un fichier brut (coller / glisser-déposer) → réutilise
+// handleFileSelect via un input synthétique, en devinant le type.
+// Coller une image (presse-papier) + glisser-déposer un fichier dans le chat.
+function setupPasteAndDrop(){
+  const ta=document.getElementById('inputTA');
+  if(ta){
+    ta.addEventListener('paste', e=>{
+      const items=(e.clipboardData&&e.clipboardData.items)||[];
+      for(const it of items){
+        if(it.type && it.type.startsWith('image/')){
+          const f=it.getAsFile();
+          if(f){ e.preventDefault(); ingestFile(f); return; }
+        }
+      }
+    });
+  }
+  const zone=document.querySelector('.chat-area')||document.body;
+  let overlay=document.getElementById('dropOverlay');
+  if(!overlay){
+    overlay=document.createElement('div'); overlay.id='dropOverlay'; overlay.className='drop-overlay';
+    overlay.innerHTML='<div class="drop-inner"><i class="ti ti-upload"></i><span>Dépose ton fichier ici</span></div>';
+    zone.appendChild(overlay);
+  }
+  let dragDepth=0;
+  window.addEventListener('dragenter', e=>{ if(e.dataTransfer&&Array.from(e.dataTransfer.types||[]).includes('Files')){ dragDepth++; overlay.classList.add('show'); } });
+  window.addEventListener('dragover', e=>{ if(overlay.classList.contains('show')) e.preventDefault(); });
+  window.addEventListener('dragleave', ()=>{ dragDepth=Math.max(0,dragDepth-1); if(!dragDepth) overlay.classList.remove('show'); });
+  window.addEventListener('drop', e=>{
+    if(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length){ e.preventDefault(); ingestFile(e.dataTransfer.files[0]); }
+    dragDepth=0; overlay.classList.remove('show');
+  });
+}
+
+function ingestFile(file){
+  if(!file) return;
+  const ext=(file.name.split('.').pop()||'').toLowerCase();
+  let type;
+  if((file.type||'').startsWith('image/')) type='image';
+  else if(ext==='pdf') type='pdf';
+  else if(['xlsx','xls','csv','docx','pptx'].includes(ext)) type='office';
+  else type='file';
+  handleFileSelect({ files:[file], value:'' }, type);
 }
 
 async function handleFileSelect(input, type) {
@@ -3365,13 +3469,13 @@ function buildArtifactCard(artifact) {
 // Rendu central du contenu IA : si un artifact est détecté, affiche le texte
 // d'accompagnement (s'il y en a) + une carte compacte, au lieu du gros bloc
 // brut (§1/§2). Sinon, rendu markdown classique inchangé (§3).
-// Artifacts = fonctionnalité exclusive Claude (`isClaude`) : pour les autres
-// moteurs, on ne tente même pas la détection et on garde le rendu markdown
-// classique (comportement d'origine, inchangé).
+// Artifacts disponibles pour TOUTES les IA : on tente la détection dès que
+// `allowArtifact` est vrai (désactivé uniquement quand l'utilisateur demande
+// un fichier bureautique). detectArtifact ne déclenche que sur du vrai HTML/SVG.
 // Retourne l'artifact créé (ou null si aucun détecté).
-function renderAiContent(textDiv, content, isClaude) {
+function renderAiContent(textDiv, content, allowArtifact) {
   marked.setOptions({breaks:true,gfm:true});
-  const detected = isClaude ? detectArtifact(content) : null;
+  const detected = allowArtifact ? detectArtifact(content) : null;
 
   if (detected) {
     const displayText = content.replace(detected.rawMatch, '').trim();
