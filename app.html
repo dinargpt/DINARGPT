@@ -96,9 +96,16 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 .sb-hitem.active{background:var(--hover);border-color:var(--border)}
 .sb-htitle{flex:1;font-size:13.5px;color:rgba(236,236,236,.8);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sb-hitem.active .sb-htitle{color:var(--white)}
-.sb-hdel{opacity:0;background:none;border:none;cursor:pointer;color:var(--muted);font-size:13px;padding:2px 4px;border-radius:4px;flex-shrink:0;transition:all .12s}
-.sb-hitem:hover .sb-hdel{opacity:1}
+.sb-hactions{display:flex;align-items:center;gap:1px;flex-shrink:0}
+.sb-hbtn{opacity:0;background:none;border:none;cursor:pointer;color:var(--muted);font-size:13px;padding:3px 4px;border-radius:4px;flex-shrink:0;transition:all .12s;display:inline-flex}
+.sb-hitem:hover .sb-hbtn,.sb-hitem.active .sb-hbtn{opacity:1}
+.sb-hbtn:hover{color:var(--white);background:rgba(255,255,255,.08)}
 .sb-hdel:hover{color:var(--red);background:rgba(239,68,68,.1)}
+/* Champ de recherche des conversations */
+.sb-search{display:flex;align-items:center;gap:7px;margin:2px 10px 6px;padding:7px 11px;border-radius:9px;background:var(--input-bg,rgba(255,255,255,.04));border:1px solid var(--border)}
+.sb-search i{font-size:15px;color:var(--muted);flex-shrink:0}
+.sb-search input{flex:1;background:none;border:none;outline:none;color:var(--white);font-size:13px;font-family:inherit;min-width:0}
+.sb-search input::placeholder{color:var(--muted)}
 .sb-hempty{text-align:center;padding:20px 12px;font-size:13px;color:var(--muted);line-height:1.7}
 
 /* Footer */
@@ -163,9 +170,18 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 /* MESSAGES */
 .msgs-wrap{width:100%;max-width:820px;margin:0 auto;padding:34px 28px 16px;display:flex;flex-direction:column}
 .msg-row{animation:msgIn .25s ease;padding:16px 0}
-.msg-row.user{display:flex;justify-content:flex-end}
+.msg-row.user{display:flex;justify-content:flex-end;align-items:center;gap:4px}
 .msg-row.ai{display:flex;gap:13px;align-items:flex-start}
 .user-bubble{background:var(--input-bg);border-radius:20px 20px 5px 20px;padding:11px 17px;max-width:75%;font-size:15.5px;line-height:1.65;color:#ececec;word-wrap:break-word}
+/* Éditer un message utilisateur (façon ChatGPT) */
+.user-edit-btn{opacity:0;background:none;border:none;color:var(--muted);cursor:pointer;padding:6px;border-radius:7px;transition:all .12s;font-size:15px;display:inline-flex;order:-1}
+.msg-row.user:hover .user-edit-btn{opacity:1}
+.user-edit-btn:hover{color:var(--white);background:rgba(255,255,255,.07)}
+.user-edit{display:flex;flex-direction:column;gap:8px;width:100%;max-width:75%}
+.user-edit-ta{width:100%;background:var(--input-bg);border:1px solid var(--ai-color);border-radius:14px;padding:11px 15px;color:#ececec;font-size:15.5px;font-family:inherit;resize:none;line-height:1.6;min-height:44px;box-sizing:border-box}
+.user-edit-actions{display:flex;gap:8px;justify-content:flex-end}
+.user-edit-actions button{padding:7px 16px;border-radius:9px;border:1px solid var(--border);background:transparent;color:var(--white);cursor:pointer;font-size:13px;font-family:inherit;transition:all .12s}
+.user-edit-actions button.primary{background:var(--ai-color);border-color:var(--ai-color);color:#04201a;font-weight:600}
 .ai-avatar{width:30px;height:30px;border-radius:8px;flex-shrink:0;background:#fff;border:1.5px solid var(--ai-color);display:flex;align-items:center;justify-content:center;margin-top:1px;transition:border-color .3s}
 .ai-body{flex:1;min-width:0}
 .ai-name{font-size:12px;font-weight:600;color:var(--ai-color);margin-bottom:5px;transition:color .3s;opacity:.85}
@@ -811,6 +827,10 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
     </button>
 
     <div class="sb-hlbl">Conversations</div>
+    <div class="sb-search">
+      <i class="ti ti-search"></i>
+      <input type="text" id="convSearch" placeholder="Rechercher…" oninput="renderConvList()" autocomplete="off">
+    </div>
     <div class="sb-hlist" id="sbHlist"><div class="sb-hempty">Tes conversations apparaîtront ici 💬</div></div>
 
     <div class="sb-foot">
@@ -1677,12 +1697,30 @@ async function loadConvs() {
 
 function renderConvList() {
   const el=document.getElementById('sbHlist');
+  const q=(document.getElementById('convSearch')?.value||'').trim().toLowerCase();
+  const list = q ? convs.filter(c=>String(c.title||'').toLowerCase().includes(q)) : convs;
   if (!convs.length){el.innerHTML='<div class="sb-hempty">Tes conversations apparaîtront ici 💬</div>';return;}
-  el.innerHTML=convs.map(c=>`
+  if (!list.length){el.innerHTML='<div class="sb-hempty">Aucun résultat pour « '+esc(q)+' »</div>';return;}
+  el.innerHTML=list.map(c=>`
     <div class="sb-hitem ${c.id===activeConv?'active':''}" onclick="loadConv('${c.id}')">
       <span class="sb-htitle">${esc(c.title||'Nouvelle conversation')}</span>
-      <button class="sb-hdel" onclick="delConv(event,'${c.id}')">✕</button>
+      <span class="sb-hactions">
+        <button class="sb-hbtn" onclick="renameConv(event,'${c.id}')" title="Renommer"><i class="ti ti-pencil"></i></button>
+        <button class="sb-hbtn sb-hdel" onclick="delConv(event,'${c.id}')" title="Supprimer">✕</button>
+      </span>
     </div>`).join('');
+}
+
+// Renomme une conversation (prompt simple) + persiste en base.
+async function renameConv(e,id){
+  e.stopPropagation();
+  const c=convs.find(x=>x.id===id);
+  const cur=c?c.title:'';
+  const name=prompt('Renommer la conversation :', cur||'');
+  if(name===null) return;                 // annulé
+  const title=name.trim().slice(0,80) || cur || 'Nouvelle conversation';
+  await SB.from('conversations').update({title}).eq('id',id);
+  if(c){ c.title=title; renderConvList(); }
 }
 
 async function loadConv(id) {
@@ -2031,13 +2069,72 @@ async function callAI(userText) {
 // ════════════════════════════════════════════════════════════════
 // DOM
 // ════════════════════════════════════════════════════════════════
+// Bulle utilisateur + bouton « modifier » (apparaît au survol).
+function userBubbleHTML(content){
+  return '<button class="user-edit-btn" onclick="editUserMsg(this)" title="Modifier le message"><i class="ti ti-pencil"></i></button>'
+    + `<div class="user-bubble">${esc(content).replace(/\n/g,'<br>')}</div>`;
+}
+
+// Édition d'un message utilisateur : remplace la bulle par un éditeur. Au renvoi,
+// on tronque l'historique à partir de ce message et on relance la réponse
+// (façon ChatGPT). L'historique en base est reconstruit tronqué, dans l'ordre.
+function msgRowIndex(row){
+  const wrap=document.getElementById('msgsWrap'); if(!wrap)return -1;
+  const rows=Array.from(wrap.querySelectorAll('.msg-row')).filter(r=>r.querySelector('.user-bubble')||r.querySelector('.ai-body'));
+  return rows.indexOf(row);
+}
+function editUserMsg(btn){
+  if(busy) return;
+  const row=btn.closest('.msg-row');
+  const idx=msgRowIndex(row);
+  if(idx<0) return;
+  const original=(msgs[idx]&&msgs[idx].content)||'';
+  row.dataset.idx=idx;
+  row.innerHTML=`<div class="user-edit">
+      <textarea class="user-edit-ta" rows="1"></textarea>
+      <div class="user-edit-actions">
+        <button onclick="cancelEditUserMsg(this)">Annuler</button>
+        <button class="primary" onclick="saveEditUserMsg(this)">Envoyer</button>
+      </div></div>`;
+  const ta=row.querySelector('.user-edit-ta'); ta.value=original; autoH(ta); ta.focus();
+  try{ ta.setSelectionRange(original.length,original.length); }catch(_){}
+}
+function cancelEditUserMsg(btn){
+  const row=btn.closest('.msg-row');
+  const idx=parseInt(row.dataset.idx,10);
+  row.innerHTML=userBubbleHTML((msgs[idx]&&msgs[idx].content)||'');
+}
+async function saveEditUserMsg(btn){
+  if(busy) return;
+  const row=btn.closest('.msg-row');
+  const idx=parseInt(row.dataset.idx,10);
+  const newText=(row.querySelector('.user-edit-ta').value||'').trim();
+  if(!newText){ row.querySelector('.user-edit-ta').focus(); return; }
+  // 1) tronque l'historique client à idx (retire l'ancien message + la suite)
+  msgs=msgs.slice(0,idx);
+  // 2) retire la bulle éditée et tout ce qui suit dans le DOM
+  let n=row; const rm=[]; while(n){ rm.push(n); n=n.nextElementSibling; } rm.forEach(x=>x.remove());
+  // 3) reconstruit la conversation en base (tronquée), dans l'ordre
+  if(activeConv){
+    try{
+      await SB.from('messages').delete().eq('conversation_id',activeConv);
+      for(const m of msgs){ await SB.from('messages').insert({conversation_id:activeConv,user_id:user.id,role:m.role,content:m.content}); }
+      await SB.from('messages').insert({conversation_id:activeConv,user_id:user.id,role:'user',content:newText});
+    }catch(_){}
+  }
+  // 4) renvoie le message édité (callAI sauvegarde la nouvelle réponse)
+  msgs.push({role:'user',content:newText});
+  appendMsg('user',newText);
+  callAI(newText);
+}
+
 function appendMsg(role,content,d) {
   const wrap=document.getElementById('msgsWrap');if(!wrap)return null;
   const ai=d||(AI[member.ai_choice]||AI.chatgpt);
   const row=document.createElement('div');row.className='msg-row '+role;
   let artifact=null;
   if(role==='user'){
-    row.innerHTML=`<div class="user-bubble">${esc(content).replace(/\n/g,'<br>')}</div>`;
+    row.innerHTML=userBubbleHTML(content);
   } else {
     row.innerHTML=`
       <div class="ai-avatar" style="border-color:${ai.color}">${ai.logo}</div>
