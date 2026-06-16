@@ -1,0 +1,16 @@
+{
+  "name": "DinarGPT",
+  "short_name": "DinarGPT",
+  "description": "Assistant IA multi-modèles (GPT, Claude, Gemini, DeepSeek) — génération de texte, images et fichiers.",
+  "start_url": "/app.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0a0a0a",
+  "theme_color": "#0a0a0a",
+  "lang": "fr",
+  "dir": "auto",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
