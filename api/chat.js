@@ -9,10 +9,10 @@
 // • Relaie le flux SSE tel quel au navigateur.
 // ════════════════════════════════════════════════════════════════
 
-import { AIMLAPI_BASE, classifyTier, pickModel, isPremiumModel, hasVision, isAllowedModel, limitsForPlan, isModelAllowedForPlan, isVisionCapable } from '../lib/models.mjs';
+import { AIMLAPI_BASE, MODELS, classifyTier, pickModel, isPremiumModel, hasVision, isAllowedModel, limitsForPlan, isModelAllowedForPlan, isVisionCapable } from '../lib/models.mjs';
 import { getBearer, getUser } from '../lib/auth.mjs';
 import { checkPremium, incrPremium } from '../lib/quota.mjs';
-import { apiKey, GLOBAL_SYSTEM_PROMPT } from '../lib/aimlapi.mjs';
+import { apiKey, GLOBAL_SYSTEM_PROMPT, chatComplete } from '../lib/aimlapi.mjs';
 import { tavilySearch, buildSearchContext } from '../lib/webSearch.mjs';
 
 export const config = { runtime: 'edge' };
@@ -22,6 +22,35 @@ function json(status, obj, extraHeaders = {}) {
     status,
     headers: { 'Content-Type': 'application/json', ...extraHeaders },
   });
+}
+
+// ── Titre de conversation intelligent ──────────────────────────────
+// Fusionné dans /api/chat (intent:'title') pour rester sous la limite de
+// 12 fonctions serverless du plan. Modèle rapide/éco, sortie courte.
+function cleanTitle(s) {
+  return String(s || '')
+    .replace(/^\s*(titre\s*:?\s*)/i, '')
+    .replace(/^["'«»\s]+|["'«».\s]+$/g, '')
+    .replace(/\s+/g, ' ').slice(0, 60).trim();
+}
+async function handleTitle(body) {
+  const userMessage = String(body.userMessage || '').slice(0, 1500).trim();
+  const aiMessage = String(body.aiMessage || '').slice(0, 1500).trim();
+  const fallback = cleanTitle(userMessage) || 'Nouvelle conversation';
+  if (!userMessage) return json(200, { title: fallback });
+  try {
+    const out = await chatComplete({
+      model: MODELS.fast_default,
+      max_tokens: 24,
+      messages: [
+        { role: 'system', content: 'Tu génères un TITRE très court (3 à 6 mots max) résumant le sujet d\'une conversation, dans la langue du message, sans guillemets, sans ponctuation finale, sans emoji. Réponds UNIQUEMENT par le titre.' },
+        { role: 'user', content: `Message de l'utilisateur :\n${userMessage}\n\nDébut de réponse :\n${aiMessage}\n\nTitre court :` },
+      ],
+    });
+    return json(200, { title: cleanTitle(out) || fallback });
+  } catch (e) {
+    return json(200, { title: fallback });
+  }
 }
 
 export default async function handler(req) {
@@ -36,6 +65,10 @@ export default async function handler(req) {
   // — Corps —
   let body;
   try { body = await req.json(); } catch { return json(400, { error: 'JSON invalide' }); }
+
+  // Génération de titre (court-circuite le flux de chat).
+  if (body && body.intent === 'title') return await handleTitle(body);
+
   const { messages = [], aiChoice = 'deepseek', agentPrompt = '', forceModel = null, webSearch = false, personalization = null } = body;
   if (!Array.isArray(messages) || messages.length === 0) {
     return json(400, { error: 'messages requis' });

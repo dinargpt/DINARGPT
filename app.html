@@ -2330,10 +2330,10 @@ async function updateTitle(userText, aiText) {
 
   let title = fallback;
   try {
-    const res = await fetch('/api/title', {
+    const res = await fetch(DINARGPT_CONFIG.endpoints.chat, {
       method: 'POST',
       headers: await authHeaders(),
-      body: JSON.stringify({ userMessage: userText, aiMessage: aiText || '' }),
+      body: JSON.stringify({ intent: 'title', userMessage: userText, aiMessage: aiText || '' }),
     });
     if (res.ok) { const d = await res.json(); if (d && d.title) title = d.title; }
   } catch (_) { /* on garde le repli */ }
