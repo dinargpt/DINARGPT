@@ -580,10 +580,13 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 .attach-item-name{font-size:13px;font-weight:600;color:var(--white)}
 .attach-item-desc{font-size:11px;color:var(--muted);margin-top:1px}
 /* Preview attachement */
-.attachment-preview{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--hover);border:1px solid var(--border);border-radius:10px;margin:0 20px 8px;max-width:820px;margin-left:auto;margin-right:auto}
-.att-prev-icon{font-size:20px;flex-shrink:0}
-.att-prev-name{font-size:12px;color:var(--white);font-weight:500;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.att-prev-type{font-size:10px;color:var(--muted);margin-top:2px}
+/* Aperçu multi-pièces jointes : rangée de puces */
+.attachment-preview{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:0 auto 8px;max-width:820px;padding:0 20px}
+.att-chip{display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--hover);border:1px solid var(--border);border-radius:10px;max-width:260px}
+.att-chip-meta{min-width:0;flex:1}
+.att-prev-icon{font-size:18px;flex-shrink:0}
+.att-prev-name{font-size:12px;color:var(--white);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.att-prev-type{font-size:10px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .att-prev-img{max-height:120px;border-radius:8px;object-fit:cover}
 .att-prev-remove{background:none;border:none;cursor:pointer;color:var(--muted);font-size:14px;padding:4px;border-radius:4px;transition:color .12s}
 .att-prev-remove:hover{color:var(--red)}
@@ -944,14 +947,7 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
       </button>
       <div class="input-inner">
         <!-- Attachment preview -->
-        <div id="attachPreview" style="display:none" class="attachment-preview">
-          <span class="att-prev-icon" id="attIcon">📎</span>
-          <div style="flex:1;min-width:0">
-            <div class="att-prev-name" id="attName">Fichier</div>
-            <div class="att-prev-type" id="attType">—</div>
-          </div>
-          <button class="att-prev-remove" onclick="removeAttachment()">✕</button>
-        </div>
+        <div id="attachPreview" style="display:none" class="attachment-preview"></div>
 
         <!-- Composer Bar Premium -->
         <div class="composer-wrapper">
@@ -2049,8 +2045,8 @@ function quickSend(t){document.getElementById('inputTA').value=t;sendMsg();}
 
 async function sendMsg() {
   if(busy)return;
-  if (currentAttachment && currentAttachment.type === 'office' && currentAttachment.extracting) {
-    alert('Analyse du fichier en cours, patiente quelques secondes…');
+  if (attachments.some(a => a.type === 'office' && a.extracting)) {
+    alert('Analyse du/des fichier(s) en cours, patiente quelques secondes…');
     return;
   }
   if(micOn) stopMic();                 // §5 : arrêter la dictée avant d'envoyer
@@ -2064,18 +2060,14 @@ async function sendMsg() {
     document.getElementById('chatContent').innerHTML='<div class="msgs-wrap" id="msgsWrap"></div>';
   }
 
-  // Étape 2/4 : fichier joint inexploitable (extraction échouée ou 0
-  // contenu utilisable, ex. PDF scanné) → on bloque AVANT d'envoyer à
-  // l'IA et on l'affiche clairement à l'utilisateur.
-  if (currentAttachment && currentAttachment.type === 'office') {
-    const ex = currentAttachment.extracted;
-    if (currentAttachment.extractError || !hasUsableExtractedContent(ex)) {
-      ta.value = text; autoH(ta);
-      appendErr("⚠️ Impossible d'analyser ce fichier. Essaie un autre format ou un fichier non scanné.");
-      removeAttachment();
-      scrollBot();
-      return;
-    }
+  // Documents bureautiques inexploitables (extraction échouée / 0 contenu,
+  // ex. PDF scanné) : on les RETIRE avec un avertissement, sans bloquer les
+  // autres pièces jointes ni le message.
+  const badDocs = attachments.filter(a => a.type === 'office' && (a.extractError || !hasUsableExtractedContent(a.extracted)));
+  if (badDocs.length) {
+    badDocs.forEach(a => { attachments = attachments.filter(x => x !== a); });
+    showAttachPreview();
+    showToast("⚠️ Fichier(s) non analysable(s) ignoré(s) : " + badDocs.map(a => a.name).join(', '));
   }
 
   const isEco=member.messages_restants<=0;
@@ -2083,18 +2075,18 @@ async function sendMsg() {
 
   msgs.push({role:'user',content:text});
   appendMsg('user',text);
-  // Étape 3 : confirmation visible dans la conversation que le fichier a été lu.
-  if (currentAttachment && currentAttachment.type === 'office') appendFileAnalyzedCard(currentAttachment);
+  // Étape 3 : carte "fichier analysé" pour chaque document joint.
+  attachments.filter(a => a.type === 'office').forEach(a => appendFileAnalyzedCard(a));
   if(!activeConv)await createConv(text);
   await saveMsgDB('user',text);
-  // Routage IMAGE → route dédiée /api/image (résultat = vraie image affichée
-  // + téléchargeable), au lieu d'une réponse texte sans visuel.
-  if (currentAttachment && currentAttachment.type === 'image' && wantsImageEditFromAttachment(text)) {
-    // Image jointe + intention créative → IMAGE-À-IMAGE (transformation).
-    const srcDataUri = 'data:' + (currentAttachment.mimeType || 'image/png') + ';base64,' + currentAttachment.data;
+
+  // IMAGE-À-IMAGE : uniquement si UNE seule pièce jointe = image + intention créative.
+  if (attachments.length === 1 && attachments[0].type === 'image' && wantsImageEditFromAttachment(text)) {
+    const a = attachments[0];
+    const srcDataUri = 'data:' + (a.mimeType || 'image/png') + ';base64,' + a.data;
     removeAttachment();
     await generateImageInChat(text, srcDataUri);
-  } else if (!currentAttachment && wantsImageGeneration(text)) {
+  } else if (!attachments.length && wantsImageGeneration(text)) {
     // Pas de pièce jointe → texte-à-image.
     await generateImageInChat(text);
   } else {
@@ -3155,7 +3147,11 @@ async function downloadPPT(btn) { return generateServerFile(btn, 'ppt', '🎨 Po
 // ATTACHMENT SYSTEM
 // ════════════════════════════════════════════════════════════════
 
-let currentAttachment = null; // { type, data, name, mimeType }
+// Pièces jointes MULTIPLES. Chaque item : { _id, type, data, mimeType, name,
+// size?, ext?, extracting?, extracted?, extractError?, _file?, preview? }.
+let attachments = [];
+let _attId = 0;
+function addAttachment(att){ att._id = ++_attId; attachments.push(att); showAttachPreview(); return att; }
 
 function triggerUpload(type) {
   // BUG FIX: l'ancien code référençait #attachMenu (supprimé lors de la
@@ -3240,14 +3236,13 @@ async function handleFileSelect(input, type) {
   if (type === 'image') {
     reader.onload = (e) => {
       const base64 = e.target.result.split(',')[1];
-      currentAttachment = {
+      addAttachment({
         type: 'image',
         data: base64,
         mimeType: file.type || 'image/jpeg',
         name: file.name,
         preview: e.target.result
-      };
-      showAttachPreview();
+      });
     };
     reader.readAsDataURL(file);
 
@@ -3277,7 +3272,7 @@ async function handleFileSelect(input, type) {
     if (file.size > BASE64_MAX) {
       // Gros fichier → chemin Blob. Pas de lecture base64 : on garde le File
       // brut, l'upload se fait dans analyzeOfficeAttachment().
-      currentAttachment = {
+      const att = addAttachment({
         type: 'office',
         _file: file,            // référence brute → upload Blob
         mimeType: file.type || 'application/octet-stream',
@@ -3287,15 +3282,14 @@ async function handleFileSelect(input, type) {
         extracting: true,
         extracted: null,
         extractError: null,
-      };
-      showAttachPreview();
-      analyzeOfficeAttachment(currentAttachment);
+      });
+      analyzeOfficeAttachment(att);
       return;
     }
 
     reader.onload = (e) => {
       const base64 = e.target.result.split(',')[1];
-      currentAttachment = {
+      const att = addAttachment({
         type: 'office',
         data: base64,
         mimeType: file.type || 'application/octet-stream',
@@ -3305,22 +3299,20 @@ async function handleFileSelect(input, type) {
         extracting: true,
         extracted: null,
         extractError: null,
-      };
-      showAttachPreview();
-      analyzeOfficeAttachment(currentAttachment);
+      });
+      analyzeOfficeAttachment(att);
     };
     reader.readAsDataURL(file);
 
   } else {
     // Fichier texte
     reader.onload = (e) => {
-      currentAttachment = {
+      addAttachment({
         type: 'text',
         data: e.target.result,
         mimeType: file.type || 'text/plain',
         name: file.name
-      };
-      showAttachPreview();
+      });
     };
     reader.readAsText(file);
   }
@@ -3379,7 +3371,7 @@ async function analyzeOfficeAttachment(att) {
       throw new Error(msg);
     }
     const result = await res.json();
-    if (currentAttachment === att) {
+    if (attachments.includes(att)) {
       att.extracted = result;
       att.extracting = false;
       const charsCount = (result.content && result.content.length) || result.meta?.charCount || 0;
@@ -3388,7 +3380,7 @@ async function analyzeOfficeAttachment(att) {
     }
   } catch (err) {
     console.log('[file] extract error', String(err.message || err));
-    if (currentAttachment === att) {
+    if (attachments.includes(att)) {
       att.extracting = false;
       att.extractError = String(err.message || err);
       showAttachPreview();
@@ -3433,88 +3425,84 @@ function appendFileAnalyzedCard(att) {
   wrap.appendChild(el);
 }
 
+// Aperçu MULTI-pièces jointes : une puce par fichier (icône, nom, statut, ✕).
 function showAttachPreview() {
   const prev = document.getElementById('attachPreview');
-  const icon = document.getElementById('attIcon');
-  const name = document.getElementById('attName');
-  const type = document.getElementById('attType');
+  if (!prev) return;
+  if (!attachments.length) { prev.style.display = 'none'; prev.innerHTML = ''; return; }
 
   const icons = { image:'🖼️', pdf:'📄', text:'📎' };
-  const types = { image:'Image', pdf:'Document PDF', text:'Fichier texte' };
+  const officeIcons = { xlsx:'📊', xls:'📊', csv:'📊', docx:'📝', pptx:'🎨', pdf:'📄' };
+  const officeTypes = { xlsx:'Excel', xls:'Excel (.xls)', csv:'CSV', docx:'Word', pptx:'PowerPoint', pdf:'PDF' };
 
-  if (currentAttachment.type === 'office') {
-    const officeIcons = { xlsx:'📊', xls:'📊', csv:'📊', docx:'📝', pptx:'🎨', pdf:'📄' };
-    const officeTypes = { xlsx:'Excel', xls:'Excel (.xls)', csv:'CSV', docx:'Word', pptx:'PowerPoint', pdf:'PDF' };
-    const sizeKb = Math.max(1, Math.round(currentAttachment.size / 1024));
-    let status = 'Analyse en cours…';
-    if (currentAttachment.extracted) status = currentAttachment.extracted.summary || 'Analysé';
-    else if (currentAttachment.extractError) status = '⚠️ ' + currentAttachment.extractError;
-    icon.textContent = officeIcons[currentAttachment.ext] || '📎';
-    name.textContent = currentAttachment.name;
-    type.textContent = (officeTypes[currentAttachment.ext] || 'Fichier') + ' · ' + sizeKb + ' Ko · ' + status;
-  } else {
-    icon.textContent = icons[currentAttachment.type] || '📎';
-    name.textContent = currentAttachment.name;
-    type.textContent = types[currentAttachment.type] || 'Fichier';
-  }
-
+  prev.innerHTML = attachments.map(a => {
+    let icon, sub;
+    if (a.type === 'office') {
+      const sizeKb = Math.max(1, Math.round((a.size || 0) / 1024));
+      let status = 'Analyse en cours…';
+      if (a.extracted) status = a.extracted.summary || 'Analysé';
+      else if (a.extractError) status = '⚠️ ' + a.extractError;
+      icon = officeIcons[a.ext] || '📎';
+      sub = (officeTypes[a.ext] || 'Fichier') + ' · ' + sizeKb + ' Ko · ' + status;
+    } else {
+      icon = icons[a.type] || '📎';
+      sub = a.type === 'image' ? 'Image' : (a.type === 'text' ? 'Fichier texte' : 'Fichier');
+    }
+    return `<div class="att-chip">
+        <span class="att-prev-icon">${icon}</span>
+        <div class="att-chip-meta"><div class="att-prev-name">${esc(a.name)}</div><div class="att-prev-type">${esc(sub)}</div></div>
+        <button class="att-prev-remove" onclick="removeAttachment(${a._id})" title="Retirer">✕</button>
+      </div>`;
+  }).join('');
   prev.style.display = 'flex';
-
-  // Focus sur le textarea
   document.getElementById('inputTA').focus();
 }
 
-function removeAttachment() {
-  currentAttachment = null;
-  document.getElementById('attachPreview').style.display = 'none';
+// Sans argument → vide TOUTES les pièces jointes (après envoi / switch IA).
+// Avec un id → retire une seule puce.
+function removeAttachment(id) {
+  if (id === undefined) attachments = [];
+  else attachments = attachments.filter(a => a._id !== id);
+  showAttachPreview();
 }
 
-// ── Construire les messages API avec attachment ──
+// ── Construire les messages API avec les pièces jointes (multiples) ──
 function buildApiMessages(msgs) {
   const apiMsgs = msgs.map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: m.content }));
+  if (!attachments.length) return apiMsgs;
 
-  if (!currentAttachment) return apiMsgs;
-
-  // Remplacer le dernier message user avec le contenu enrichi
   const lastIdx = apiMsgs.length - 1;
-  if (apiMsgs[lastIdx].role !== 'user') return apiMsgs;
-
+  if (lastIdx < 0 || apiMsgs[lastIdx].role !== 'user') return apiMsgs;
   const userText = apiMsgs[lastIdx].content;
 
-  if (currentAttachment.type === 'image') {
-    // Vision — texte AVANT image (requis par OpenRouter)
-    apiMsgs[lastIdx] = {
-      role: 'user',
-      content: [
-        { type: 'text', text: userText || 'Analyse cette image et décris ce que tu vois en détail.' },
-        {
-          type: 'image_url',
-          image_url: {
-            url: 'data:' + currentAttachment.mimeType + ';base64,' + currentAttachment.data,
-            detail: 'high'
-          }
-        }
-      ]
-    };
-  } else if (currentAttachment.type === 'office') {
-    // Excel/CSV/PDF/Word/PowerPoint — contenu déjà extrait par /api/files/extract
-    const ex = currentAttachment.extracted;
-    let fileBlock;
-    if (ex && !ex.error) {
-      fileBlock = 'Fichier: ' + currentAttachment.name + ' (' + ex.type + ')\nRésumé: ' + ex.summary +
-        (ex.content ? '\n\nContenu extrait:\n' + ex.content : '');
+  const images = attachments.filter(a => a.type === 'image');
+  const docs   = attachments.filter(a => a.type !== 'image');
+
+  // Bloc texte : message utilisateur + contenu extrait de chaque document.
+  let textPart = userText || '';
+  for (const a of docs) {
+    let block;
+    if (a.type === 'office') {
+      const ex = a.extracted;
+      block = (ex && !ex.error)
+        ? 'Fichier: ' + a.name + ' (' + ex.type + ')\nRésumé: ' + ex.summary + (ex.content ? '\n\nContenu extrait:\n' + ex.content : '')
+        : 'Fichier: ' + a.name + ' — analyse indisponible' + (a.extractError ? ' (' + a.extractError + ')' : '') + '.';
     } else {
-      fileBlock = 'Fichier: ' + currentAttachment.name + ' — analyse indisponible' +
-        (currentAttachment.extractError ? ' (' + currentAttachment.extractError + ')' : '') + '.';
+      block = 'Fichier: ' + a.name + '\n```\n' + String(a.data || '').substring(0, 12000) + '\n```';
     }
-    apiMsgs[lastIdx].content = (userText ? userText + '\n\n' : 'Analyse ce fichier :\n\n') + fileBlock;
-  } else {
-    // Fichier texte — insérer directement dans le message
-    const fileContent = currentAttachment.data.substring(0, 12000);
-    apiMsgs[lastIdx].content = (userText ? userText + '\n\n' : 'Analyse ce fichier:\n\n') +
-      'Fichier: ' + currentAttachment.name + '\n```\n' + fileContent + '\n```';
+    textPart += (textPart ? '\n\n' : '') + block;
   }
 
+  if (images.length) {
+    // Vision — texte AVANT les images (requis par l'API). Plusieurs images OK.
+    const content = [{ type: 'text', text: textPart || (images.length > 1 ? 'Analyse ces images en détail.' : 'Analyse cette image et décris ce que tu vois en détail.') }];
+    for (const im of images) {
+      content.push({ type: 'image_url', image_url: { url: 'data:' + im.mimeType + ';base64,' + im.data, detail: 'high' } });
+    }
+    apiMsgs[lastIdx] = { role: 'user', content };
+  } else {
+    apiMsgs[lastIdx].content = textPart || (docs.length ? 'Analyse ce fichier :' : apiMsgs[lastIdx].content);
+  }
   return apiMsgs;
 }
 
