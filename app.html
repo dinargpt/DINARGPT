@@ -1284,18 +1284,18 @@ function savePersonalize(){
   localStorage.setItem('dinargpt_pz_style',  document.getElementById('pzStyle').value.trim().slice(0,1500));
   localStorage.setItem('dinargpt_pz_memory', document.getElementById('pzMemory').value.trim().slice(0,1500));
   closePersonalize();
-  showToast('✓ Personnalisation enregistrée — appliquée à tes prochains messages.');
+  showToast(t('ts_saved'));
 }
 
 // ── Taille du texte des messages (compact / normal / confort) ──
 const TEXT_SIZES = { compact:'14px', normal:'15.5px', confort:'17.5px' };
 function applyTextSize(){ const k=localStorage.getItem('dinargpt_textsize')||'normal'; document.documentElement.style.setProperty('--msg-size', TEXT_SIZES[k]||TEXT_SIZES.normal); }
-function setTextSize(k){ localStorage.setItem('dinargpt_textsize', k); applyTextSize(); showToast('Taille du texte : '+k+'.'); }
+function setTextSize(k){ localStorage.setItem('dinargpt_textsize', k); applyTextSize(); showToast(t('ts_textsize')); }
 
 // ── Thème de couleur (clair / sombre / système) ──
 function resolveColorMode(p){ return p==='auto' ? (matchMedia('(prefers-color-scheme: light)').matches?'light':'dark') : (p==='light'?'light':'dark'); }
 function applyColorTheme(){ const p=localStorage.getItem('dinargpt_theme')||'dark'; document.documentElement.setAttribute('data-theme', resolveColorMode(p)); }
-function setColorTheme(p){ localStorage.setItem('dinargpt_theme', p); applyColorTheme(); updateThemeBtn(); showToast(p==='light'?'☀️ Thème clair activé.':p==='dark'?'🌙 Thème sombre activé.':'🖥️ Thème système activé.'); }
+function setColorTheme(p){ localStorage.setItem('dinargpt_theme', p); applyColorTheme(); updateThemeBtn(); showToast(p==='light'?t('ts_theme_light'):p==='dark'?t('ts_theme_dark'):t('ts_theme_auto')); }
 // Bouton soleil/lune : bascule clair ⇄ sombre en un clic.
 function toggleColorTheme(){
   const isDark=(document.documentElement.getAttribute('data-theme')||'dark')!=='light';
@@ -1346,22 +1346,22 @@ function downloadBytes(bytes, name, mime){
 }
 function exportConversationMd(){
   const md=conversationToMarkdown();
-  if(!md){ showToast('Aucune conversation à exporter.'); return; }
+  if(!md){ showToast(t('ts_no_export')); return; }
   const title=(convs.find(c=>c.id===activeConv)?.title)||'conversation';
   downloadBytes(new TextEncoder().encode(md), slugify(title)+'.md', 'text/markdown;charset=utf-8');
 }
 async function exportConversationPdf(){
   const md=conversationToMarkdown();
-  if(!md){ showToast('Aucune conversation à exporter.'); return; }
-  showToast('Génération du PDF…');
+  if(!md){ showToast(t('ts_no_export')); return; }
+  showToast(t('ts_pdf_gen'));
   try{
     const res=await fetch('/api/docgen',{ method:'POST', headers:await authHeaders(),
       body:JSON.stringify({ format:'pdf', prompt:'Mets en forme cette conversation en PDF lisible', content:md }) });
-    if(!res.ok){ const e=await res.json().catch(()=>({})); showToast(e.error||"Échec de l'export PDF."); return; }
+    if(!res.ok){ const e=await res.json().catch(()=>({})); showToast(e.error||t('ts_pdf_fail')); return; }
     const d=await res.json();
     const bin=atob(d.file_base64||''); const bytes=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
     downloadBytes(bytes, d.file_name||'conversation.pdf', d.mime_type||'application/pdf');
-  }catch(_){ showToast("Échec de l'export PDF."); }
+  }catch(_){ showToast(t('ts_pdf_fail')); }
 }
 
 // ── Partage par lien (auto-contenu) : la conversation est encodée+compressée
@@ -1372,7 +1372,7 @@ function b64urlEncode(bytes){
   return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 }
 async function shareConversation(){
-  if(!msgs.length){ showToast('Aucune conversation à partager.'); return; }
+  if(!msgs.length){ showToast(t('ts_no_share')); return; }
   const title=(convs.find(c=>c.id===activeConv)?.title)||'Conversation DinarGPT';
   const payload={ t:title, m: msgs.filter(m=>typeof m.content==='string').map(m=>({ r:m.role==='assistant'?'a':'u', c:m.content })) };
   const json=JSON.stringify(payload);
@@ -1387,8 +1387,8 @@ async function shareConversation(){
     }
   }catch(_){ encoded='0.'+b64urlEncode(new TextEncoder().encode(json)); }
   const url=location.origin+'/share.html#'+encoded;
-  if(url.length>12000){ showToast('Conversation trop longue pour un lien. Exporte-la en PDF/Markdown à la place.'); return; }
-  try{ await navigator.clipboard.writeText(url); showToast('🔗 Lien de partage copié ! (lecture seule, lien auto-contenu)'); }
+  if(url.length>12000){ showToast(t('ts_share_long')); return; }
+  try{ await navigator.clipboard.writeText(url); showToast(t('ts_share_copied')); }
   catch(_){ prompt('Copie ce lien de partage (lecture seule) :', url); }
 }
 
@@ -1399,7 +1399,7 @@ if ('serviceWorker' in navigator) {
 }
 window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); deferredInstallPrompt=e; });
 async function triggerInstall(){
-  if(!deferredInstallPrompt){ showToast("Installation indisponible ici (app déjà installée, ou via le menu « Partager → Ajouter à l'écran d'accueil » sur iOS)."); return; }
+  if(!deferredInstallPrompt){ showToast(t('ts_install_na')); return; }
   deferredInstallPrompt.prompt();
   try{ await deferredInstallPrompt.userChoice; }catch(_){}
   deferredInstallPrompt=null;
@@ -1678,9 +1678,7 @@ function toggleWebSearch(){
   webSearchEnabled = !webSearchEnabled;
   localStorage.setItem('dinargpt_web_search', webSearchEnabled ? '1' : '0');
   renderComposerMenu(); // met à jour le badge "Activé"
-  showToast(webSearchEnabled
-    ? '🌐 Recherche Web activée — tes prochains messages chercheront sur le Web et citeront les sources.'
-    : 'Recherche Web désactivée.');
+  showToast(webSearchEnabled ? t('ts_web_on') : t('ts_web_off'));
 }
 
 function handleDisabledOption(label, badge){
@@ -2010,10 +2008,10 @@ function renderSb() {
   document.getElementById('warnCta').style.background = d.color;
   if (m.messages_restants<=0) {
     wb.className='warnbar show red';
-    wt.textContent='⚡ Mode économique activé — Recharge pour retrouver tes modèles premium';
+    wt.textContent=t('warn_eco');
   } else if (pctU>=DINARGPT_CONFIG.thresholds.warningAt) {
     wb.className='warnbar show yellow';
-    wt.textContent='⚠️ '+Math.round(pctU*100)+'% de ton forfait consommé';
+    wt.textContent=t('warn_pct').replace('{n}', Math.round(pctU*100));
   } else { wb.className='warnbar'; }
 }
 
@@ -2206,7 +2204,7 @@ async function sendMsg() {
   if (badDocs.length) {
     badDocs.forEach(a => { attachments = attachments.filter(x => x !== a); });
     showAttachPreview();
-    showToast("⚠️ Fichier(s) non analysable(s) ignoré(s) : " + badDocs.map(a => a.name).join(', '));
+    showToast(t('ts_files_ignored').replace('{f}', badDocs.map(a => a.name).join(', ')));
   }
 
   const isEco=member.messages_restants<=0;
@@ -2641,7 +2639,7 @@ function appendErr(msg) {
 
 function addEcoBar() {
   const el=document.createElement('div');el.className='eco-wrap';
-  el.innerHTML=`<div class="eco-inner">⚡ Mode économique actif — <button class="eco-btn" onclick="doRecharge()">Recharger pour retrouver ton IA →</button></div>`;
+  el.innerHTML=`<div class="eco-inner">${t('bar_eco')}<button class="eco-btn" onclick="doRecharge()">${t('bar_eco_btn')}</button></div>`;
   document.getElementById('chatContent').appendChild(el);scrollBot();
 }
 
@@ -2650,7 +2648,7 @@ let quotaNotified=false;
 function addQuotaBar() {
   if(quotaNotified) return; quotaNotified=true;
   const el=document.createElement('div');el.className='eco-wrap';
-  el.innerHTML=`<div class="eco-inner">⚡ Quota premium du jour atteint — réponse en mode rapide (DeepSeek). <button class="eco-btn" onclick="doRecharge()">Passer à un palier supérieur →</button></div>`;
+  el.innerHTML=`<div class="eco-inner">${t('bar_quota')}<button class="eco-btn" onclick="doRecharge()">${t('bar_upgrade_btn')}</button></div>`;
   const wrap=document.getElementById('msgsWrap')||document.getElementById('chatContent');
   wrap.appendChild(el);scrollBot();
 }
@@ -2659,7 +2657,7 @@ function addQuotaBar() {
 function appendUpgrade(msg) {
   const wrap=document.getElementById('msgsWrap')||document.getElementById('chatContent');
   const el=document.createElement('div');el.className='eco-wrap';
-  el.innerHTML=`<div class="eco-inner">🔒 ${esc(msg)} <button class="eco-btn" onclick="doRecharge()">Passer à un palier supérieur →</button></div>`;
+  el.innerHTML=`<div class="eco-inner">🔒 ${esc(msg)} <button class="eco-btn" onclick="doRecharge()">${t('bar_upgrade_btn')}</button></div>`;
   wrap.appendChild(el);scrollBot();
 }
 
@@ -2829,7 +2827,7 @@ function continueLast(){
 let speakingBtn = null;
 function speakMsg(btn){
   const synth = window.speechSynthesis;
-  if(!synth){ showToast('Lecture vocale non supportée par ce navigateur.'); return; }
+  if(!synth){ showToast(t('ts_tts_na')); return; }
   const wasActive = (speakingBtn === btn);
   synth.cancel();
   if(speakingBtn){ speakingBtn.classList.remove('active'); speakingBtn=null; }
