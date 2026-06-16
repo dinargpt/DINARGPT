@@ -917,13 +917,13 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
       <div class="sb-newbtn-ico" id="sbNewIco">
         <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M6.5 1v11M1 6.5h11" stroke="white" stroke-width="1.8" stroke-linecap="round"/></svg>
       </div>
-      Nouvelle conversation
+      <span data-i18n="new_chat">Nouvelle conversation</span>
     </button>
 
-    <div class="sb-hlbl">Conversations</div>
+    <div class="sb-hlbl" data-i18n="sb_conversations">Conversations</div>
     <div class="sb-search">
       <i class="ti ti-search"></i>
-      <input type="text" id="convSearch" placeholder="Rechercher…" oninput="renderConvList()" autocomplete="off">
+      <input type="text" id="convSearch" data-i18n-ph="sb_search_ph" placeholder="Rechercher…" oninput="renderConvList()" autocomplete="off">
     </div>
     <div class="sb-hlist" id="sbHlist"><div class="sb-hempty">Tes conversations apparaîtront ici 💬</div></div>
 
@@ -937,10 +937,10 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
         <button class="sb-ulogout" id="themeBtn" onclick="event.stopPropagation();toggleColorTheme()" title="Changer de thème">
           <i class="ti ti-sun" style="font-size:16px"></i>
         </button>
-        <button class="sb-ulogout" onclick="event.stopPropagation();openPersonalize()" title="Personnalisation">
+        <button class="sb-ulogout" onclick="event.stopPropagation();openPersonalize()" data-i18n-title="ttl_settings" title="Personnalisation">
           <i class="ti ti-adjustments-horizontal" style="font-size:16px"></i>
         </button>
-        <button class="sb-ulogout" onclick="event.stopPropagation();doLogout()" title="Déconnexion">
+        <button class="sb-ulogout" onclick="event.stopPropagation();doLogout()" data-i18n-title="logout" title="Déconnexion">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6 2H3a1 1 0 00-1 1v10a1 1 0 001 1h3M11 11l3-3-3-3M14 8H6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </button>
@@ -962,13 +962,13 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
       <div class="engines" id="enginesBar"></div>
       <div class="header-right">
         <button class="cmp-btn" disabled title="Comparaison multi-IA — bientôt (Pro / Expert)"><i class="ti ti-columns"></i><span class="lbl">Comparer</span></button>
-        <button class="hd-new" onclick="newChat()" title="Nouvelle conversation"><svg width="15" height="15" viewBox="0 0 17 17" fill="none"><path d="M8.5 1v15M1 8.5h15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="lbl">Nouveau</span></button>
+        <button class="hd-new" onclick="newChat()" data-i18n-title="ttl_new" title="Nouvelle conversation"><svg width="15" height="15" viewBox="0 0 17 17" fill="none"><path d="M8.5 1v15M1 8.5h15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="lbl" data-i18n="sb_new">Nouveau</span></button>
       </div>
     </header>
 
     <div class="warnbar" id="warnbar">
       <span id="warnTxt"></span>
-      <button class="warnbar-cta" id="warnCta" onclick="doRecharge()">Recharger →</button>
+      <button class="warnbar-cta" id="warnCta" data-i18n="ttl_recharge" onclick="doRecharge()">Recharger →</button>
     </div>
 
     <div class="chat-area">
@@ -977,7 +977,7 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
     </div>
 
     <div class="input-wrap">
-      <button class="scroll-bottom-btn" id="scrollBottomBtn" onclick="scrollBot()" title="Descendre en bas" aria-label="Descendre en bas">
+      <button class="scroll-bottom-btn" id="scrollBottomBtn" onclick="scrollBot()" data-i18n-title="ttl_scrollbottom" title="Descendre en bas" aria-label="Descendre en bas">
         <i class="ti ti-arrow-down"></i>
       </button>
       <div class="input-inner">
@@ -987,7 +987,7 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
         <!-- Composer Bar Premium -->
         <div class="composer-wrapper">
           <!-- Bouton + Principal (entry point) -->
-          <button class="composer-plus-btn" id="composerPlusBtn" onclick="toggleComposerMenu(event)" title="Options d'ajout" aria-label="Ajouter du contenu">
+          <button class="composer-plus-btn" id="composerPlusBtn" onclick="toggleComposerMenu(event)" data-i18n-title="ttl_plus" title="Options d'ajout" aria-label="Ajouter du contenu">
             <i class="ti ti-plus"></i>
           </button>
 
@@ -998,14 +998,14 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
           </div>
 
           <!-- Textarea dans la Composer Bar -->
-          <textarea class="input-ta composer-ta" id="inputTA" dir="auto" placeholder="Demandez à DinarGPT de créer, analyser ou résumer…" rows="1" onkeydown="onKey(event)" oninput="autoH(this)"></textarea>
+          <textarea class="input-ta composer-ta" id="inputTA" dir="auto" data-i18n-ph="composer_ph" placeholder="Demandez à DinarGPT de créer, analyser ou résumer…" rows="1" onkeydown="onKey(event)" oninput="autoH(this)"></textarea>
 
           <!-- Secondary Actions (photo, micro) -->
           <div class="composer-secondary-actions">
             <button class="composer-icon-btn" id="btnPhoto" onclick="triggerUpload('image')" title="Ajouter une photo" aria-label="Ajouter une photo">
               <i class="ti ti-photo"></i>
             </button>
-            <button class="composer-icon-btn" id="btnMic" onclick="toggleMic()" title="Dicter" aria-label="Dicter au micro">
+            <button class="composer-icon-btn" id="btnMic" onclick="toggleMic()" data-i18n-title="ttl_mic" title="Dicter" aria-label="Dicter au micro">
               <i class="ti ti-microphone"></i>
             </button>
           </div>
@@ -1019,14 +1019,14 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
           </div>
 
           <!-- Send Button (Premium) -->
-          <button class="composer-send-btn" id="sendBtn" onclick="onSendBtn()" title="Envoyer" aria-label="Envoyer">
+          <button class="composer-send-btn" id="sendBtn" onclick="onSendBtn()" data-i18n-title="ttl_send" title="Envoyer" aria-label="Envoyer">
             <svg width="16" height="16" viewBox="0 0 15 15" fill="none"><path d="M1 7.5h13M8.5 2l5.5 5.5L8.5 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
         </div>
 
         <!-- Mode Auto Toggle (above composer) -->
         <button class="auto-mode-toggle on" id="autoModeToggle" onclick="toggleAutoMode(event)" title="Mode Auto : sélection intelligente du modèle">
-          <i class="ti ti-zap"></i><span>Mode Auto</span>
+          <i class="ti ti-zap"></i><span data-i18n="auto_mode">Mode Auto</span>
         </button>
 
         <!-- Inputs fichiers cachés -->
@@ -1101,17 +1101,17 @@ Voulez-vous vraiment désactiver le Mode Auto ?</div>
 <!-- Personnalisation : instructions perso (#3) + mémoire (#10) -->
 <div class="modal-overlay" id="personalizeModal">
   <div class="modal-box pz-box">
-    <div class="modal-title">Personnalisation</div>
-    <div class="pz-sub">DinarGPT s'adaptera à toi dans toutes tes conversations.</div>
-    <label class="pz-label">À propos de toi</label>
+    <div class="modal-title" data-i18n="pz_title">Personnalisation</div>
+    <div class="pz-sub" data-i18n="pz_sub">DinarGPT s'adaptera à toi dans toutes tes conversations.</div>
+    <label class="pz-label" data-i18n="pz_about">À propos de toi</label>
     <textarea id="pzAbout" class="pz-ta" maxlength="1500" placeholder="Ex : Je m'appelle Adil, je gère une PME à Alger dans l'import-export."></textarea>
-    <label class="pz-label">Comment veux-tu que DinarGPT réponde&nbsp;?</label>
+    <label class="pz-label" data-i18n="pz_style">Comment veux-tu que DinarGPT réponde&nbsp;?</label>
     <textarea id="pzStyle" class="pz-ta" maxlength="1500" placeholder="Ex : Sois concis, ton professionnel, en français, avec des exemples concrets."></textarea>
-    <label class="pz-label">Mémoire — choses à retenir</label>
+    <label class="pz-label" data-i18n="pz_memory">Mémoire — choses à retenir</label>
     <textarea id="pzMemory" class="pz-ta" maxlength="1500" placeholder="Ex : Mon entreprise s'appelle MEHECO. Je préfère recevoir des tableaux Excel."></textarea>
     <div class="modal-actions">
-      <button class="modal-btn secondary" onclick="closePersonalize()">Annuler</button>
-      <button class="modal-btn primary" onclick="savePersonalize()">Enregistrer</button>
+      <button class="modal-btn secondary" data-i18n="cancel" onclick="closePersonalize()">Annuler</button>
+      <button class="modal-btn primary" data-i18n="save" onclick="savePersonalize()">Enregistrer</button>
     </div>
   </div>
 </div>
@@ -1119,7 +1119,7 @@ Voulez-vous vraiment désactiver le Mode Auto ?</div>
 <!-- Palette de commandes (Ctrl/Cmd+K) -->
 <div class="modal-overlay palette-overlay" id="cmdPalette" onclick="if(event.target===this)closePalette()">
   <div class="palette-box">
-    <div class="palette-search"><i class="ti ti-search"></i><input id="paletteInput" placeholder="Tape une commande…" autocomplete="off" oninput="renderPalette()" onkeydown="paletteKey(event)"></div>
+    <div class="palette-search"><i class="ti ti-search"></i><input id="paletteInput" data-i18n-ph="palette_ph" placeholder="Tape une commande…" autocomplete="off" oninput="renderPalette()" onkeydown="paletteKey(event)"></div>
     <div class="palette-list" id="paletteList"></div>
   </div>
 </div>
@@ -1176,41 +1176,41 @@ function getPlusMenuOptions(brandKey){
   // passent (extraits en texte). Le sous-menu "Ajouter des fichiers" grise
   // alors l'option "Images" (cf. openFileTypeMenu).
   const real = [
-    { key:'files', label: vision ? 'Ajouter des photos et fichiers' : 'Ajouter des fichiers',
+    { key:'files', label: vision ? t('m_files_photos') : t('m_files'),
       icon:'ti-photo', enabled:true, action:'openFileTypeMenu()', arrow:true },
-    { key:'image', label:'Créer une image', icon:'ti-sparkles', enabled:true, action:'primeImagePrompt()' },
+    { key:'image', label:t('m_image'), icon:'ti-sparkles', enabled:true, action:'primeImagePrompt()' },
   ];
 
   // Artifacts = disponibles pour TOUTES les IA (aperçu HTML/SVG live dans le
   // panneau de droite). On amorce le prompt ; detectArtifact gère le rendu.
-  real.push({ key:'artifacts', label:'Artifacts — page web ou app', icon:'ti-code', enabled:true, action:'insertArtifactPrompt()' });
+  real.push({ key:'artifacts', label:t('m_artifacts'), icon:'ti-code', enabled:true, action:'insertArtifactPrompt()' });
 
   // Recherche Web (Tavily, côté serveur) — fonctionnalité RÉELLE, commune à
   // toutes les IA (la recherche est faite par DinarGPT puis injectée). C'est
   // un TOGGLE : le badge "Activé" reflète l'état courant.
-  real.push({ key:'web', label:'Recherche sur le Web', icon:'ti-world', enabled:true,
-    action:'toggleWebSearch()', badge: webSearchEnabled ? 'Activé' : undefined });
+  real.push({ key:'web', label:t('m_web'), icon:'ti-world', enabled:true,
+    action:'toggleWebSearch()', badge: webSearchEnabled ? t('badge_on') : undefined });
 
   // ── Groupe 2 — placeholders "Bientôt" adaptés à la marque (tous désactivés) ──
   // Aucune route serveur ni logique branchée pour ces fonctions → honnêtement
   // "Bientôt", non cliquables (recherche approfondie, fichiers récents).
   const soon = {
     chatgpt: [
-      { key:'recent', label:'Fichiers récents',        icon:'ti-history',    enabled:false, badge:'Bientôt' },
-      { key:'deep',   label:'Recherche approfondie',   icon:'ti-microscope', enabled:false, badge:'Bientôt' },
-      { key:'more',   label:'Plus',                    icon:'ti-dots',       enabled:false, badge:'Bientôt' },
+      { key:'recent', label:t('m_recent'), icon:'ti-history',    enabled:false, badge:t('badge_soon') },
+      { key:'deep',   label:t('m_deep'),   icon:'ti-microscope', enabled:false, badge:t('badge_soon') },
+      { key:'more',   label:t('m_more'),   icon:'ti-dots',       enabled:false, badge:t('badge_soon') },
     ],
     claude: [
-      { key:'recent', label:'Fichiers récents', icon:'ti-history', enabled:false, badge:'Bientôt' },
-      { key:'more',   label:'Plus',             icon:'ti-dots',    enabled:false, badge:'Bientôt' },
+      { key:'recent', label:t('m_recent'), icon:'ti-history', enabled:false, badge:t('badge_soon') },
+      { key:'more',   label:t('m_more'),   icon:'ti-dots',    enabled:false, badge:t('badge_soon') },
     ],
     gemini: [
-      { key:'recent', label:'Fichiers récents', icon:'ti-history', enabled:false, badge:'Bientôt' },
-      { key:'more',   label:'Plus',             icon:'ti-dots',    enabled:false, badge:'Bientôt' },
+      { key:'recent', label:t('m_recent'), icon:'ti-history', enabled:false, badge:t('badge_soon') },
+      { key:'more',   label:t('m_more'),   icon:'ti-dots',    enabled:false, badge:t('badge_soon') },
     ],
     deepseek: [
-      { key:'recent', label:'Fichiers récents', icon:'ti-history', enabled:false, badge:'Bientôt' },
-      { key:'more',   label:'Plus',             icon:'ti-dots',    enabled:false, badge:'Bientôt' },
+      { key:'recent', label:t('m_recent'), icon:'ti-history', enabled:false, badge:t('badge_soon') },
+      { key:'more',   label:t('m_more'),   icon:'ti-dots',    enabled:false, badge:t('badge_soon') },
     ],
   };
 
@@ -1313,8 +1313,18 @@ try{ matchMedia('(prefers-color-scheme: light)').addEventListener('change', ()=>
 function setLang(code){
   localStorage.setItem('dinargpt_lang', code);
   try{ if(typeof applyLangDir==='function') applyLangDir(); }catch(_){}
-  showToast(code==='ar' ? 'تم ضبط اللغة على العربية (الاتجاه من اليمين لليسار).'
-    : code==='en' ? 'Language set to English.' : 'Langue : Français.');
+  applyI18n();
+  showToast(code==='ar' ? 'تم ضبط اللغة على العربية.' : code==='en' ? 'Language set to English.' : 'Langue : Français.');
+}
+// Applique les traductions au chrome statique + re-rend les parties dynamiques.
+function applyI18n(){
+  document.querySelectorAll('[data-i18n]').forEach(el=>{ el.textContent=t(el.getAttribute('data-i18n')); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el=>{ el.setAttribute('placeholder', t(el.getAttribute('data-i18n-ph'))); });
+  document.querySelectorAll('[data-i18n-title]').forEach(el=>{ el.title=t(el.getAttribute('data-i18n-title')); });
+  try{ renderComposerMenu(); }catch(_){}
+  try{ renderConvList(); }catch(_){}
+  try{ if(document.querySelector('.welcome')) showWelcome(); }catch(_){}
+  try{ if(typeof member!=='undefined' && member) renderSb(); }catch(_){}
 }
 
 // ── Export de la conversation (Markdown client + PDF via /api/docgen) ──
@@ -1399,26 +1409,26 @@ async function triggerInstall(){
 let paletteSel = 0;
 function paletteCommands(){
   const cmds = [
-    { icon:'ti-plus',                   label:'Nouvelle conversation',                 run:()=>newChat() },
-    { icon:'ti-search',                 label:'Rechercher dans les conversations',     run:()=>{ const s=document.getElementById('convSearch'); if(s){ s.focus(); s.select&&s.select(); } } },
-    { icon:'ti-adjustments-horizontal', label:'Personnalisation',                      run:()=>openPersonalize() },
-    { icon:'ti-download',               label:"Installer l'application",               run:()=>triggerInstall() },
-    { icon:'ti-file-export',            label:'Exporter la conversation (Markdown)',   run:()=>exportConversationMd() },
-    { icon:'ti-file-type-pdf',          label:'Exporter la conversation (PDF)',        run:()=>exportConversationPdf() },
-    { icon:'ti-link',                   label:'Partager la conversation (lien)',       run:()=>shareConversation() },
-    { icon:'ti-world',                  label:(webSearchEnabled?'Désactiver':'Activer')+' la recherche Web', run:()=>toggleWebSearch() },
-    { icon:'ti-bolt',                   label:'Basculer le Mode Auto',                 run:()=>{ const t=document.getElementById('autoModeToggle'); if(t) t.click(); } },
-    { icon:'ti-sun',                    label:'Thème clair',                           run:()=>setColorTheme('light') },
-    { icon:'ti-moon',                   label:'Thème sombre',                          run:()=>setColorTheme('dark') },
-    { icon:'ti-device-desktop',         label:'Thème système (auto)',                  run:()=>setColorTheme('auto') },
-    { icon:'ti-text-size',              label:'Texte : compact',                       run:()=>setTextSize('compact') },
-    { icon:'ti-text-size',              label:'Texte : normal',                        run:()=>setTextSize('normal') },
-    { icon:'ti-text-size',              label:'Texte : confort',                       run:()=>setTextSize('confort') },
-    { icon:'ti-language',               label:'Langue : Français',                     run:()=>setLang('fr') },
-    { icon:'ti-language',               label:'اللغة : العربية',                        run:()=>setLang('ar') },
-    { icon:'ti-language',               label:'Language: English',                     run:()=>setLang('en') },
+    { icon:'ti-plus',                   label:t('p_new'),        run:()=>newChat() },
+    { icon:'ti-search',                 label:t('p_search'),     run:()=>{ const s=document.getElementById('convSearch'); if(s){ s.focus(); s.select&&s.select(); } } },
+    { icon:'ti-adjustments-horizontal', label:t('p_personalize'),run:()=>openPersonalize() },
+    { icon:'ti-download',               label:t('p_install'),    run:()=>triggerInstall() },
+    { icon:'ti-file-export',            label:t('p_export_md'),  run:()=>exportConversationMd() },
+    { icon:'ti-file-type-pdf',          label:t('p_export_pdf'), run:()=>exportConversationPdf() },
+    { icon:'ti-link',                   label:t('p_share'),      run:()=>shareConversation() },
+    { icon:'ti-world',                  label:(webSearchEnabled?t('p_web_off'):t('p_web_on')), run:()=>toggleWebSearch() },
+    { icon:'ti-bolt',                   label:t('p_automode'),   run:()=>{ const el=document.getElementById('autoModeToggle'); if(el) el.click(); } },
+    { icon:'ti-sun',                    label:t('p_theme_light'),run:()=>setColorTheme('light') },
+    { icon:'ti-moon',                   label:t('p_theme_dark'), run:()=>setColorTheme('dark') },
+    { icon:'ti-device-desktop',         label:t('p_theme_auto'), run:()=>setColorTheme('auto') },
+    { icon:'ti-text-size',              label:t('p_text_compact'),run:()=>setTextSize('compact') },
+    { icon:'ti-text-size',              label:t('p_text_normal'), run:()=>setTextSize('normal') },
+    { icon:'ti-text-size',              label:t('p_text_confort'),run:()=>setTextSize('confort') },
+    { icon:'ti-language',               label:t('p_lang_fr'),    run:()=>setLang('fr') },
+    { icon:'ti-language',               label:t('p_lang_ar'),    run:()=>setLang('ar') },
+    { icon:'ti-language',               label:t('p_lang_en'),    run:()=>setLang('en') },
   ];
-  (typeof CATALOG!=='undefined'?CATALOG:[]).forEach(b=>cmds.push({ icon:'ti-cpu', label:'Modèle : '+b.name, run:()=>setBrand(b.key) }));
+  (typeof CATALOG!=='undefined'?CATALOG:[]).forEach(b=>cmds.push({ icon:'ti-cpu', label:t('p_model')+b.name, run:()=>setBrand(b.key) }));
   return cmds;
 }
 function openPalette(){
@@ -1746,14 +1756,14 @@ function openFileTypeMenu(){
   const vision = brandVision(curBrand);
   const opts = [
     vision
-      ? { label:'Images', icon:'ti-photo', enabled:true, action:"triggerUpload('image')" }
-      : { label:'Images', icon:'ti-photo', enabled:false, badge:'Sans vision' },
-    { label:'PDF', icon:'ti-file-text', enabled:true, action:"triggerUpload('pdf')" },
-    { label:'Excel, Word, PowerPoint', icon:'ti-file-spreadsheet', enabled:true, action:"triggerUpload('office')" },
-    { label:'Texte, CSV, JSON, Code', icon:'ti-file-code', enabled:true, action:"triggerUpload('file')" },
+      ? { label:t('f_images'), icon:'ti-photo', enabled:true, action:"triggerUpload('image')" }
+      : { label:t('f_images'), icon:'ti-photo', enabled:false, badge:t('f_novision') },
+    { label:t('f_pdf'), icon:'ti-file-text', enabled:true, action:"triggerUpload('pdf')" },
+    { label:t('f_office'), icon:'ti-file-spreadsheet', enabled:true, action:"triggerUpload('office')" },
+    { label:t('f_text'), icon:'ti-file-code', enabled:true, action:"triggerUpload('file')" },
   ];
 
-  let html='<div class="composer-menu-header"><button class="composer-menu-back" onclick="renderComposerMenu()" title="Retour" aria-label="Retour"><i class="ti ti-arrow-left"></i></button>Ajouter des fichiers</div>';
+  let html='<div class="composer-menu-header"><button class="composer-menu-back" onclick="renderComposerMenu()" title="Retour" aria-label="Retour"><i class="ti ti-arrow-left"></i></button>'+t('f_title')+'</div>';
   html+='<div class="composer-menu-group">';
   opts.forEach(opt=>{ html+=renderComposerMenuOption(opt); });
   html+='</div>';
@@ -1967,6 +1977,7 @@ async function boot() {
   setupPasteAndDrop();
   await loadConvs();
   showWelcome();
+  try{ applyI18n(); }catch(_){}   // traduit le chrome selon la langue sauvegardée
 }
 
 // ════════════════════════════════════════════════════════════════
@@ -2028,52 +2039,52 @@ async function loadConvs() {
   convs=data||[]; renderConvList();
 }
 
-// Tranche de date pour le regroupement de la sidebar.
+// Tranche de date pour le regroupement de la sidebar (renvoie un libellé traduit).
 function dateBucket(iso){
-  const d = new Date(iso); if (isNaN(d.getTime())) return "Aujourd'hui";
+  const d = new Date(iso); if (isNaN(d.getTime())) return t('grp_today');
   const now = new Date();
   const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const t = d.getTime();
-  if (t >= startToday) return "Aujourd'hui";
-  if (t >= startToday - 86400000) return 'Hier';
-  if (t >= startToday - 7 * 86400000) return '7 derniers jours';
-  if (t >= startToday - 30 * 86400000) return '30 derniers jours';
-  return 'Plus ancien';
+  const ts = d.getTime();
+  if (ts >= startToday) return t('grp_today');
+  if (ts >= startToday - 86400000) return t('grp_yesterday');
+  if (ts >= startToday - 7 * 86400000) return t('grp_7days');
+  if (ts >= startToday - 30 * 86400000) return t('grp_30days');
+  return t('grp_older');
 }
 function convItemHTML(c, archivedView){
   const pinned = pinnedSet.has(c.id);
   return `<div class="sb-hitem ${c.id===activeConv?'active':''}" onclick="loadConv('${c.id}')">
       ${pinned && !archivedView ? '<i class="ti ti-pin-filled sb-pinmark"></i>' : ''}
-      <span class="sb-htitle">${esc(c.title||'Nouvelle conversation')}</span>
+      <span class="sb-htitle">${esc(c.title||t('conv_default'))}</span>
       <span class="sb-hactions">
-        <button class="sb-hbtn" onclick="togglePin(event,'${c.id}')" title="${pinned?'Désépingler':'Épingler'}"><i class="ti ti-pin"></i></button>
-        <button class="sb-hbtn" onclick="renameConv(event,'${c.id}')" title="Renommer"><i class="ti ti-pencil"></i></button>
-        <button class="sb-hbtn" onclick="toggleArchive(event,'${c.id}')" title="${archivedView?'Désarchiver':'Archiver'}"><i class="ti ti-archive"></i></button>
-        <button class="sb-hbtn sb-hdel" onclick="delConv(event,'${c.id}')" title="Supprimer">✕</button>
+        <button class="sb-hbtn" onclick="togglePin(event,'${c.id}')" title="${pinned?t('ttl_unpin'):t('ttl_pin')}"><i class="ti ti-pin"></i></button>
+        <button class="sb-hbtn" onclick="renameConv(event,'${c.id}')" title="${t('ttl_rename')}"><i class="ti ti-pencil"></i></button>
+        <button class="sb-hbtn" onclick="toggleArchive(event,'${c.id}')" title="${archivedView?t('ttl_unarchive'):t('ttl_archive')}"><i class="ti ti-archive"></i></button>
+        <button class="sb-hbtn sb-hdel" onclick="delConv(event,'${c.id}')" title="${t('ttl_delete')}">✕</button>
       </span>
     </div>`;
 }
 function renderConvList() {
   const el=document.getElementById('sbHlist');
-  if (!convs.length){el.innerHTML='<div class="sb-hempty">Tes conversations apparaîtront ici 💬</div>';return;}
+  if (!convs.length){el.innerHTML='<div class="sb-hempty">'+t('sb_empty')+'</div>';return;}
   const q=(document.getElementById('convSearch')?.value||'').trim().toLowerCase();
   let list = q ? convs.filter(c=>String(c.title||'').toLowerCase().includes(q)) : convs.slice();
 
   // Vue « archivées »
   if (showArchived){
     const arch=list.filter(c=>archivedSet.has(c.id));
-    el.innerHTML='<button class="sb-archtoggle" onclick="toggleShowArchived()"><i class="ti ti-arrow-left"></i> Retour aux conversations</button>'
-      + (arch.length ? arch.map(c=>convItemHTML(c,true)).join('') : '<div class="sb-hempty">Aucune conversation archivée</div>');
+    el.innerHTML='<button class="sb-archtoggle" onclick="toggleShowArchived()"><i class="ti ti-arrow-left"></i> '+t('arch_back')+'</button>'
+      + (arch.length ? arch.map(c=>convItemHTML(c,true)).join('') : '<div class="sb-hempty">'+t('arch_empty')+'</div>');
     return;
   }
 
   list = list.filter(c=>!archivedSet.has(c.id));
-  if (!list.length){ el.innerHTML='<div class="sb-hempty">'+(q?('Aucun résultat pour « '+esc(q)+' »'):'Aucune conversation')+'</div>'; }
+  if (!list.length){ el.innerHTML='<div class="sb-hempty">'+(q?esc(q):t('sb_empty'))+'</div>'; }
   else {
     const pinned=list.filter(c=>pinnedSet.has(c.id));
     const others=list.filter(c=>!pinnedSet.has(c.id));
     let html='';
-    if(pinned.length) html+='<div class="sb-grouplbl">📌 Épinglées</div>'+pinned.map(c=>convItemHTML(c,false)).join('');
+    if(pinned.length) html+='<div class="sb-grouplbl">'+t('grp_pinned')+'</div>'+pinned.map(c=>convItemHTML(c,false)).join('');
     // Regroupement par date (façon ChatGPT) — convs déjà triées par récence.
     let bucket=null;
     for(const c of others){
@@ -2085,7 +2096,7 @@ function renderConvList() {
   }
   if(archivedSet.size){
     const b=document.createElement('button'); b.className='sb-archtoggle';
-    b.innerHTML='<i class="ti ti-archive"></i> Archivées ('+archivedSet.size+')';
+    b.innerHTML='<i class="ti ti-archive"></i> '+t('arch_view')+' ('+archivedSet.size+')';
     b.onclick=toggleShowArchived; el.appendChild(b);
   }
 }
@@ -2139,21 +2150,22 @@ function setEmpty(v){ const m=document.querySelector('.main'); if(m) m.classList
 
 // Suggestions de démarrage (façon ChatGPT/Claude) — pré-remplissent le composer.
 const WELCOME_SUGGESTIONS = [
-  { icon:'ti-mail',        text:'Rédige un email professionnel de relance client' },
-  { icon:'ti-table',       text:'Crée un tableau Excel de suivi de trésorerie sur 12 mois' },
-  { icon:'ti-language',    text:'Traduis ce texte en arabe et en anglais' },
-  { icon:'ti-bulb',        text:"Donne-moi 5 idées de posts Instagram pour mon business" },
+  { icon:'ti-mail',     key:'sugg_email' },
+  { icon:'ti-table',    key:'sugg_excel' },
+  { icon:'ti-language', key:'sugg_translate' },
+  { icon:'ti-bulb',     key:'sugg_ideas' },
 ];
 function showWelcome() {
-  const chips = WELCOME_SUGGESTIONS.map(s =>
-    `<button class="wlc-chip" onclick="prefillPrompt(this.dataset.t)" data-t="${esc(s.text)}">`
-    + `<i class="ti ${s.icon}"></i><span>${esc(s.text)}</span></button>`
-  ).join('');
+  const chips = WELCOME_SUGGESTIONS.map(s => {
+    const txt = t(s.key);
+    return `<button class="wlc-chip" onclick="prefillPrompt(this.dataset.t)" data-t="${esc(txt)}">`
+      + `<i class="ti ${s.icon}"></i><span>${esc(txt)}</span></button>`;
+  }).join('');
   document.getElementById('chatContent').innerHTML=`
     <div class="welcome">
       <div class="wlc-icon"><i class="ti ti-sparkles" style="font-size:34px;color:var(--ai-color)"></i></div>
-      <div class="wlc-h1">Bonjour, je suis DinarGPT</div>
-      <div class="wlc-sub">Ton assistant Multi-IA. Pose ta question ou choisis un exemple :</div>
+      <div class="wlc-h1">${esc(t('wlc_title'))}</div>
+      <div class="wlc-sub">${esc(t('wlc_sub'))}</div>
       <div class="wlc-chips">${chips}</div>
     </div>`;
   setEmpty(true);
@@ -2458,7 +2470,7 @@ async function callAI(userText, brandOverride) {
     if (finishReason === 'length' && !aborted && reply.trim()) {
       const cont=document.createElement('button');
       cont.className='ai-continue';
-      cont.innerHTML='<i class="ti ti-player-track-next"></i> Continuer';
+      cont.innerHTML='<i class="ti ti-player-track-next"></i> '+t('act_continue');
       cont.onclick=()=>{ cont.remove(); continueLast(); };
       body.appendChild(cont);
     }
@@ -2511,7 +2523,7 @@ async function callAI(userText, brandOverride) {
 // ════════════════════════════════════════════════════════════════
 // Bulle utilisateur + bouton « modifier » (apparaît au survol).
 function userBubbleHTML(content){
-  return '<button class="user-edit-btn" onclick="editUserMsg(this)" title="Modifier le message"><i class="ti ti-pencil"></i></button>'
+  return '<button class="user-edit-btn" onclick="editUserMsg(this)" title="'+t('act_edit')+'"><i class="ti ti-pencil"></i></button>'
     + `<div class="user-bubble" dir="auto">${esc(content).replace(/\n/g,'<br>')}</div>`;
 }
 
@@ -2797,11 +2809,11 @@ function copyTxt(btn){
 // Barre d'actions sous chaque réponse (façon ChatGPT/Claude) :
 // copier · régénérer · bonne réponse · réponse à améliorer.
 function actionIconsHTML(){
-  return '<button class="ai-act ai-copy" onclick="copyTxt(this)" title="Copier"><i class="ti ti-copy"></i></button>'
-    + '<button class="ai-act ai-speak" onclick="speakMsg(this)" title="Lire à voix haute"><i class="ti ti-volume"></i></button>'
-    + '<button class="ai-act" onclick="openRegenMenu(this)" title="Régénérer (choisir le modèle)"><i class="ti ti-refresh"></i></button>'
-    + '<button class="ai-act ai-rate" onclick="rateMsg(this,1)" title="Bonne réponse"><i class="ti ti-thumb-up"></i></button>'
-    + '<button class="ai-act ai-rate" onclick="rateMsg(this,-1)" title="Réponse à améliorer"><i class="ti ti-thumb-down"></i></button>';
+  return '<button class="ai-act ai-copy" onclick="copyTxt(this)" title="'+t('act_copy')+'"><i class="ti ti-copy"></i></button>'
+    + '<button class="ai-act ai-speak" onclick="speakMsg(this)" title="'+t('act_speak')+'"><i class="ti ti-volume"></i></button>'
+    + '<button class="ai-act" onclick="openRegenMenu(this)" title="'+t('act_regen')+'"><i class="ti ti-refresh"></i></button>'
+    + '<button class="ai-act ai-rate" onclick="rateMsg(this,1)" title="'+t('act_good')+'"><i class="ti ti-thumb-up"></i></button>'
+    + '<button class="ai-act ai-rate" onclick="rateMsg(this,-1)" title="'+t('act_bad')+'"><i class="ti ti-thumb-down"></i></button>';
 }
 
 // Reprend une réponse coupée (limite de tokens) là où elle s'est arrêtée.
