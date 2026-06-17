@@ -475,6 +475,8 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
   background:#e5484d;box-shadow:0 2px 8px rgba(229,72,77,.25);
 }
 .composer-send-btn.stopping:hover{box-shadow:0 4px 12px rgba(229,72,77,.35)}
+/* Bouton langue (texte court FR/ع/EN) */
+.sb-lang{font-size:12px;font-weight:700;letter-spacing:.3px}
 
 /* Toast Notification */
 .composer-toast{
@@ -934,7 +936,8 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
           <div class="sb-uemail" id="sbEmail">—</div>
           <div class="sb-uplbl" id="sbPlan">—</div>
         </div>
-        <button class="sb-ulogout" id="themeBtn" onclick="event.stopPropagation();toggleColorTheme()" title="Changer de thème">
+        <button class="sb-ulogout sb-lang" id="langBtn" onclick="event.stopPropagation();cycleLang()" data-i18n-title="ttl_lang" title="Langue / Language / اللغة">FR</button>
+        <button class="sb-ulogout" id="themeBtn" onclick="event.stopPropagation();toggleColorTheme()" data-i18n-title="ttl_theme" title="Changer de thème">
           <i class="ti ti-sun" style="font-size:16px"></i>
         </button>
         <button class="sb-ulogout" onclick="event.stopPropagation();openPersonalize()" data-i18n-title="ttl_settings" title="Personnalisation">
@@ -1305,7 +1308,7 @@ function updateThemeBtn(){
   const b=document.getElementById('themeBtn'); if(!b)return;
   const isDark=(document.documentElement.getAttribute('data-theme')||'dark')!=='light';
   b.innerHTML='<i class="ti '+(isDark?'ti-sun':'ti-moon-stars')+'" style="font-size:16px"></i>';
-  b.title=isDark?'Passer en thème clair':'Passer en thème sombre';
+  b.title=isDark?t('ttl_to_light'):t('ttl_to_dark');
 }
 try{ matchMedia('(prefers-color-scheme: light)').addEventListener('change', ()=>{ if((localStorage.getItem('dinargpt_theme')||'dark')==='auto') applyColorTheme(); }); }catch(_){}
 
@@ -1313,8 +1316,19 @@ try{ matchMedia('(prefers-color-scheme: light)').addEventListener('change', ()=>
 function setLang(code){
   localStorage.setItem('dinargpt_lang', code);
   try{ if(typeof applyLangDir==='function') applyLangDir(); }catch(_){}
-  applyI18n();
+  applyI18n(); updateLangBtn();
   showToast(code==='ar' ? 'تم ضبط اللغة على العربية.' : code==='en' ? 'Language set to English.' : 'Langue : Français.');
+}
+// Bouton langue (pied de sidebar) : défile FR → ع → EN.
+function cycleLang(){
+  const order=['fr','ar','en'];
+  const cur=(typeof getLang==='function'?getLang():'fr');
+  setLang(order[(order.indexOf(cur)+1)%order.length]);
+}
+function updateLangBtn(){
+  const b=document.getElementById('langBtn'); if(!b)return;
+  const l=(typeof getLang==='function'?getLang():'fr');
+  b.textContent = l==='ar' ? 'ع' : (l==='en' ? 'EN' : 'FR');
 }
 // Applique les traductions au chrome statique + re-rend les parties dynamiques.
 function applyI18n(){
@@ -1972,6 +1986,7 @@ async function boot() {
   try{ if(typeof applyLangDir==='function') applyLangDir(); }catch(_){}  // applique la langue/RTL sauvegardée
   try{ applyTextSize(); }catch(_){}                                      // taille de texte sauvegardée
   try{ updateThemeBtn(); }catch(_){}                                     // icône soleil/lune selon le thème
+  try{ updateLangBtn(); }catch(_){}                                      // code langue sur le bouton
   setupPasteAndDrop();
   await loadConvs();
   showWelcome();

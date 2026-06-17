@@ -343,6 +343,7 @@ const DINARGPT_CONFIG = {
       al_too_big_analyze:"Ce fichier fait {s} Mo. La limite d'analyse est de 10 Mo. Compresse le fichier ou copie-colle le texte important.",
       cf_delete:'Supprimer cette conversation ? Cette action est définitive.',
       pr_rename:'Renommer la conversation :',
+      ttl_lang:'Changer de langue', ttl_to_light:'Passer en thème clair', ttl_to_dark:'Passer en thème sombre',
     },
     ar: {
       nav_login: 'تسجيل الدخول',
@@ -423,6 +424,7 @@ const DINARGPT_CONFIG = {
       al_too_big_analyze:'حجم هذا الملف {s} ميغابايت. حد التحليل 10 ميغابايت. اضغط الملف أو انسخ النص المهم.',
       cf_delete:'حذف هذه المحادثة؟ لا يمكن التراجع عن هذا الإجراء.',
       pr_rename:'إعادة تسمية المحادثة:',
+      ttl_lang:'تغيير اللغة', ttl_to_light:'التبديل إلى الوضع الفاتح', ttl_to_dark:'التبديل إلى الوضع الداكن',
     },
     en: {
       nav_login: 'Login',
@@ -503,6 +505,7 @@ const DINARGPT_CONFIG = {
       al_too_big_analyze:'This file is {s} MB. The analysis limit is 10 MB. Compress it or paste the important text.',
       cf_delete:'Delete this conversation? This action is permanent.',
       pr_rename:'Rename conversation:',
+      ttl_lang:'Change language', ttl_to_light:'Switch to light theme', ttl_to_dark:'Switch to dark theme',
     }
   },
 };
