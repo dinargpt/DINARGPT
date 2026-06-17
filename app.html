@@ -2107,7 +2107,7 @@ async function renameConv(e,id){
   e.stopPropagation();
   const c=convs.find(x=>x.id===id);
   const cur=c?c.title:'';
-  const name=prompt('Renommer la conversation :', cur||'');
+  const name=prompt(t('pr_rename'), cur||'');
   if(name===null) return;                 // annulé
   const title=name.trim().slice(0,80) || cur || 'Nouvelle conversation';
   await SB.from('conversations').update({title}).eq('id',id);
@@ -2125,7 +2125,7 @@ async function loadConv(id) {
 
 async function delConv(e,id) {
   e.stopPropagation();
-  if(!confirm('Supprimer cette conversation ? Cette action est définitive.')) return;
+  if(!confirm(t('cf_delete'))) return;
   pinnedSet.delete(id); archivedSet.delete(id); savePins(); saveArchives();
   await SB.from('messages').delete().eq('conversation_id',id);
   await SB.from('conversations').delete().eq('id',id);
@@ -2183,7 +2183,7 @@ function quickSend(t){document.getElementById('inputTA').value=t;sendMsg();}
 async function sendMsg() {
   if(busy)return;
   if (attachments.some(a => a.type === 'office' && a.extracting)) {
-    alert('Analyse du/des fichier(s) en cours, patiente quelques secondes…');
+    alert(t('al_extracting'));
     return;
   }
   if(micOn) stopMic();                 // §5 : arrêter la dictée avant d'envoyer
@@ -3373,7 +3373,7 @@ async function handleFileSelect(input, type) {
 
   const maxSize = 10 * 1024 * 1024; // 10MB
   if (file.size > maxSize) {
-    alert('Fichier trop grand (max 10MB)');
+    alert(t('al_too_big'));
     return;
   }
 
@@ -3401,7 +3401,7 @@ async function handleFileSelect(input, type) {
     const ext = type === 'pdf' ? 'pdf' : (file.name.split('.').pop() || '').toLowerCase();
     const allowedExt = ['xlsx','xls','csv','pdf','docx','pptx'];
     if (!allowedExt.includes(ext)) {
-      alert('Format non supporté. Formats acceptés : ' + allowedExt.join(', ').toUpperCase());
+      alert(t('al_bad_format').replace('{f}', allowedExt.join(', ').toUpperCase()));
       return;
     }
     // Deux chemins selon la taille :
@@ -3412,7 +3412,7 @@ async function handleFileSelect(input, type) {
     const BASE64_MAX = Math.floor(4.3 * 1024 * 1024 * 3 / 4); // ≈ 3,3 Mo bruts
     const BLOB_MAX   = 10 * 1024 * 1024;                       // 10 Mo (= MAX_FILE_SIZE serveur)
     if (file.size > BLOB_MAX) {
-      alert(`Ce fichier fait ${(file.size / 1024 / 1024).toFixed(1)} Mo. La limite d'analyse est de 10 Mo. Compresse le fichier ou copie-colle le texte important.`);
+      alert(t('al_too_big_analyze').replace('{s}', (file.size / 1024 / 1024).toFixed(1)));
       return;
     }
 

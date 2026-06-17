@@ -337,6 +337,12 @@ const DINARGPT_CONFIG = {
       bar_quota:'⚡ Quota premium du jour atteint — réponse en mode rapide (DeepSeek). ', bar_upgrade_btn:'Passer à un palier supérieur →',
       warn_eco:'⚡ Mode économique activé — Recharge pour retrouver tes modèles premium',
       warn_pct:'⚠️ {n}% de ton forfait consommé',
+      al_extracting:'Analyse du/des fichier(s) en cours, patiente quelques secondes…',
+      al_too_big:'Fichier trop grand (max 10 Mo)',
+      al_bad_format:'Format non supporté. Formats acceptés : {f}',
+      al_too_big_analyze:"Ce fichier fait {s} Mo. La limite d'analyse est de 10 Mo. Compresse le fichier ou copie-colle le texte important.",
+      cf_delete:'Supprimer cette conversation ? Cette action est définitive.',
+      pr_rename:'Renommer la conversation :',
     },
     ar: {
       nav_login: 'تسجيل الدخول',
@@ -411,6 +417,12 @@ const DINARGPT_CONFIG = {
       bar_quota:'⚡ تم بلوغ الحصة المميزة اليومية — الرد بالوضع السريع (DeepSeek). ', bar_upgrade_btn:'الترقية إلى باقة أعلى ←',
       warn_eco:'⚡ الوضع الاقتصادي مفعّل — أعد الشحن لاستعادة النماذج المميزة',
       warn_pct:'⚠️ تم استهلاك {n}% من باقتك',
+      al_extracting:'جارٍ تحليل الملف(ات)، انتظر بضع ثوانٍ…',
+      al_too_big:'الملف كبير جداً (الحد الأقصى 10 ميغابايت)',
+      al_bad_format:'صيغة غير مدعومة. الصيغ المقبولة: {f}',
+      al_too_big_analyze:'حجم هذا الملف {s} ميغابايت. حد التحليل 10 ميغابايت. اضغط الملف أو انسخ النص المهم.',
+      cf_delete:'حذف هذه المحادثة؟ لا يمكن التراجع عن هذا الإجراء.',
+      pr_rename:'إعادة تسمية المحادثة:',
     },
     en: {
       nav_login: 'Login',
@@ -485,6 +497,12 @@ const DINARGPT_CONFIG = {
       bar_quota:'⚡ Daily premium quota reached — fast mode (DeepSeek). ', bar_upgrade_btn:'Upgrade to a higher plan →',
       warn_eco:'⚡ Economy mode on — recharge to get your premium models back',
       warn_pct:'⚠️ {n}% of your plan used',
+      al_extracting:'Analyzing file(s), please wait a few seconds…',
+      al_too_big:'File too large (max 10 MB)',
+      al_bad_format:'Unsupported format. Accepted formats: {f}',
+      al_too_big_analyze:'This file is {s} MB. The analysis limit is 10 MB. Compress it or paste the important text.',
+      cf_delete:'Delete this conversation? This action is permanent.',
+      pr_rename:'Rename conversation:',
     }
   },
 };
