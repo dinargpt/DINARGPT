@@ -151,8 +151,9 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 .sb-uinfo{flex:1;min-width:0}
 .sb-uemail{font-size:13px;color:var(--white);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sb-uplbl{font-size:11px;color:var(--muted)}
-.sb-ulogout{background:none;border:none;cursor:pointer;color:var(--muted);padding:4px;border-radius:5px;flex-shrink:0;transition:color .12s,background .12s}
-.sb-ulogout:hover{color:var(--red);background:rgba(239,68,68,.1)}
+.sb-ulogout{background:none;border:none;cursor:pointer;color:var(--muted);padding:6px;border-radius:6px;flex-shrink:0;transition:color .12s,background .12s;min-width:28px;display:inline-flex;align-items:center;justify-content:center}
+.sb-ulogout:hover{color:var(--white);background:var(--overlay)}
+.sb-logout:hover{color:var(--red);background:rgba(239,68,68,.1)}
 
 /* ══ MAIN ══ */
 .main{flex:1;display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;min-width:0}
@@ -885,6 +886,9 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
   /* Cibles tactiles plus confortables */
   .composer-icon-btn{width:34px;height:34px}
   .sb-hbtn,.ai-act{padding:8px}
+  /* Pied de sidebar : 4 boutons + email → resserrer pour éviter le débordement */
+  .sb-urow{gap:6px;padding:8px 8px}
+  .sb-ulogout{padding:7px 6px}
 }
 @media(max-width:560px){
   /* logo trop serré → icône seule, place aux pastilles scrollables */
@@ -943,7 +947,7 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
         <button class="sb-ulogout" onclick="event.stopPropagation();openPersonalize()" data-i18n-title="ttl_settings" title="Personnalisation">
           <i class="ti ti-adjustments-horizontal" style="font-size:16px"></i>
         </button>
-        <button class="sb-ulogout" onclick="event.stopPropagation();doLogout()" data-i18n-title="logout" title="Déconnexion">
+        <button class="sb-ulogout sb-logout" onclick="event.stopPropagation();doLogout()" data-i18n-title="logout" title="Déconnexion">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6 2H3a1 1 0 00-1 1v10a1 1 0 001 1h3M11 11l3-3-3-3M14 8H6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </button>
