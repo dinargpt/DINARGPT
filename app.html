@@ -248,6 +248,21 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 .ai-text pre.numbered code .cl{counter-increment:cl;display:block;position:relative;padding:0 16px 0 3.4em;min-height:1.2em}
 .ai-text pre.numbered code .cl::before{content:counter(cl);position:absolute;left:0;width:2.5em;text-align:right;color:#566;opacity:.65;user-select:none;font-size:12px}
 .ai-text pre.wrap code .cl{white-space:pre-wrap;word-break:break-word}
+/* Bloc de code repliable (long) : caché par défaut, révélé au clic (style Claude) */
+.ai-text pre.collapsible.collapsed code{max-height:0;padding-top:0;padding-bottom:0;overflow:hidden}
+.code-hdr button.code-toggle{display:inline-flex;align-items:center;gap:4px;font-weight:600;color:var(--ai-color)}
+.code-hdr button.code-toggle:hover{filter:brightness(1.15)}
+.code-hdr button.code-toggle i{transition:transform .2s}
+.ai-text pre.collapsible:not(.collapsed) .code-toggle i{transform:rotate(90deg)}
+/* Accordéon « révéler » générique (contenu de fichier généré) */
+.dg-reveal{margin:8px 0}
+.dg-reveal-btn{display:inline-flex;align-items:center;gap:6px;background:var(--overlay);border:1px solid var(--border);color:var(--muted);border-radius:8px;padding:6px 12px;font-size:12.5px;font-family:var(--fb);cursor:pointer;transition:color .12s,border-color .12s}
+.dg-reveal-btn:hover{color:var(--white);border-color:var(--ai-color)}
+.dg-reveal-btn i{transition:transform .2s}
+.dg-reveal:not(.collapsed) .dg-reveal-btn i{transform:rotate(90deg)}
+.dg-reveal-body{max-height:0;overflow:hidden;transition:max-height .28s ease}
+.dg-reveal:not(.collapsed) .dg-reveal-body{max-height:6000px}
+.dg-file-card.is-done .dg-file-icon{background:rgba(16,163,127,.15)}
 .ai-text blockquote{border-left:3px solid var(--ai-color);padding-left:14px;color:var(--muted);margin:10px 0;font-style:italic}
 .ai-text table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14.5px}
 .ai-text th,.ai-text td{padding:8px 12px;border:1px solid var(--border);text-align:left}
@@ -2608,16 +2623,57 @@ function enhanceCodeBlocks(container){
     try{ hljs.highlightElement(code); }catch(e){}
     // Numéros de ligne (chaque ligne dans un span).
     const lines=code.innerHTML.replace(/\n$/,'').split('\n');
+    const nLines=lines.length;
     code.innerHTML=lines.map(l=>'<span class="cl">'+(l.length?l:' ')+'</span>').join('\n');
     pre.classList.add('numbered');
+    // Bloc LONG → replié par défaut (chat « clean », façon Claude) ; bouton
+    // « Afficher le code » pour révéler. Les courts snippets restent visibles.
+    const collapsible = nLines > 14;
+    let toggleHtml = '';
+    if (collapsible) {
+      pre.classList.add('collapsible','collapsed');
+      toggleHtml = '<button class="code-toggle" onclick="toggleCode(this)"><i class="ti ti-chevron-right"></i><span>'+esc(t('rv_code'))+'</span></button>';
+    }
     const hdr=document.createElement('div'); hdr.className='code-hdr';
-    hdr.innerHTML='<span>'+esc(lang)+'</span><span class="code-hdr-actions">'
+    hdr.innerHTML='<span>'+esc(lang)+(collapsible?' · '+nLines+' lignes':'')+'</span><span class="code-hdr-actions">'
       +'<button onclick="toggleWrap(this)" title="Retour à la ligne"><i class="ti ti-text-wrap"></i></button>'
-      +'<button onclick="copyCode(this)">Copier</button></span>';
+      +'<button onclick="copyCode(this)">'+esc(t('act_copy'))+'</button>'
+      + toggleHtml + '</span>';
     pre.insertBefore(hdr, code);
   });
 }
 function toggleWrap(btn){ const pre=btn.closest('pre'); if(pre) pre.classList.toggle('wrap'); }
+// Replie/déplie un bloc de code long (le bouton vit dans l'en-tête).
+function toggleCode(btn){
+  const pre=btn.closest('pre'); if(!pre) return;
+  pre.classList.toggle('collapsed');
+  const sp=btn.querySelector('span');
+  if(sp) sp.textContent = pre.classList.contains('collapsed') ? t('rv_code') : t('rv_code_hide');
+}
+// Accordéon générique « révéler » (utilisé pour le contenu d'un fichier généré).
+function toggleReveal(btn){
+  const r=btn.closest('.dg-reveal'); if(!r) return;
+  r.classList.toggle('collapsed');
+  const sp=btn.querySelector('span');
+  if(sp) sp.textContent = r.classList.contains('collapsed') ? t('rv_struct') : t('rv_struct_hide');
+}
+// Replie le texte (prose) d'une réponse « fichier » dans un accordéon collapsed,
+// pour que le chat reste clean : on ne voit que la carte fichier + un bouton
+// « Inspecter le contenu ». Idempotent ; ignore les textes courts.
+function collapseAiProse(body){
+  if(!body) return;
+  const txt=body.querySelector('.ai-text');
+  if(!txt || txt.dataset.collapsed) return;
+  if((txt.textContent||'').trim().length < 220) return;
+  txt.dataset.collapsed='1';
+  const rev=document.createElement('div'); rev.className='dg-reveal collapsed';
+  const btn=document.createElement('button'); btn.className='dg-reveal-btn';
+  btn.innerHTML='<i class="ti ti-chevron-right"></i><span>'+esc(t('rv_struct'))+'</span>';
+  btn.onclick=()=>toggleReveal(btn);
+  const inner=document.createElement('div'); inner.className='dg-reveal-body';
+  txt.parentNode.insertBefore(rev, txt);
+  rev.appendChild(btn); rev.appendChild(inner); inner.appendChild(txt);
+}
 
 function appendMsg(role,content,d) {
   const wrap=document.getElementById('msgsWrap');if(!wrap)return null;
@@ -2904,7 +2960,7 @@ function rateMsg(btn, val){
   bar.querySelectorAll('.ai-rate').forEach(b => b.classList.remove('active'));
   if (!already) btn.classList.add('active');
 }
-function copyCode(btn){const c=btn.closest('pre').querySelector('code').innerText;navigator.clipboard.writeText(c).then(()=>{btn.textContent='✓';setTimeout(()=>btn.textContent='Copier',2000)})}
+function copyCode(btn){const c=btn.closest('pre').querySelector('code').textContent;navigator.clipboard.writeText(c).then(()=>{const o=btn.textContent;btn.textContent='✓';setTimeout(()=>btn.textContent=o,2000)})}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 
 // ════════════════════════════════════════════════════════════════
@@ -3015,7 +3071,8 @@ const FILE_FRIENDLY = { XLSX:'tableur Excel', DOCX:'document Word', PPTX:'prése
 
 async function generateFileFrom(btn, endpoint, extra, iconLabel, auto){
   const body = btn.closest('.ai-body');
-  const content = body?.querySelector('.ai-text')?.innerText || '';
+  const textEl = body?.querySelector('.ai-text');
+  const content = (textEl?.innerText || textEl?.textContent || '').trim();
   const prompt = btn.closest('.ai-actions')?.dataset.prompt || '';
   const orig = btn.textContent;
   const format = extra.format || iconLabel;
@@ -3023,9 +3080,15 @@ async function generateFileFrom(btn, endpoint, extra, iconLabel, auto){
   console.log('[docgen] button clicked', format, auto ? '(auto)' : '');
   btn.disabled = true; btn.textContent = '⏳ Génération...';
   // Carte de chargement VISIBLE dans la conversation (feedback clair, pas
-  // seulement un changement de libellé de bouton).
+  // seulement un changement de libellé de bouton). Spinner + chrono en direct.
+  const t0 = Date.now();
   const card = renderFileStatusCard('loading', { friendly });
   body.appendChild(card); scrollBot();
+  const elapsedEl = card.querySelector('.dg-file-size');
+  const timer = setInterval(() => {
+    if (elapsedEl) elapsedEl.textContent = t('f_gen') + '… ' + ((Date.now() - t0) / 1000).toFixed(1) + 's';
+  }, 100);
+  const stopTimer = () => clearInterval(timer);
   const restoreBtn = () => { btn.textContent = orig; btn.disabled = false; };
   try {
     console.log('[docgen] request sent', endpoint);
@@ -3036,6 +3099,7 @@ async function generateFileFrom(btn, endpoint, extra, iconLabel, auto){
     });
     console.log('[docgen] response status', res.status);
     if (!res.ok) {
+      stopTimer();
       let msg = '', up = false;
       try { const e = await res.json(); if (e.error) msg = e.error; if (e.upgrade) up = true; } catch(_){}
       // Message utilisateur clair (jamais l'erreur technique brute).
@@ -3050,11 +3114,17 @@ async function generateFileFrom(btn, endpoint, extra, iconLabel, auto){
       return;
     }
     const result = await res.json();
-    console.log('[docgen] download ready', result.file_name);
-    card.replaceWith(renderFileCard(result, iconLabel));
+    stopTimer();
+    const secs = ((Date.now() - t0) / 1000).toFixed(1);
+    console.log('[docgen] download ready', result.file_name, secs + 's');
+    card.replaceWith(renderFileCard(result, iconLabel, { secs }));
+    // Chat « clean » : sur une génération automatique (l'utilisateur a demandé
+    // un fichier), on replie la prose dans un accordéon « Inspecter le contenu ».
+    if (auto) collapseAiProse(body);
     scrollBot();
     btn.textContent = '✅ Généré'; setTimeout(restoreBtn, 1800);
   } catch(e) {
+    stopTimer();
     console.log('[docgen] erreur', String(e.message || e));
     card.replaceWith(renderFileStatusCard('error', {
       friendly, message: 'Connexion interrompue. Vérifie ta connexion et réessaie.',
@@ -3227,18 +3297,20 @@ function downloadGeneratedFile({ file_base64, file_name, mime_type }){
   URL.revokeObjectURL(url);
 }
 
-function renderFileCard(result, iconLabel){
+function renderFileCard(result, iconLabel, opts){
   const sizeKb = Math.max(1, Math.round((result.file_base64.length * 3 / 4) / 1024));
   const ext = String(result.file_name || '').split('.').pop().toUpperCase();
   const label = iconLabel || ext || 'FICHIER';
   const typeName = { XLSX:'Feuille Excel', DOCX:'Document Word', PPTX:'Présentation', PDF:'Document PDF' }[label] || 'Fichier';
+  const secs = opts && opts.secs;
+  const meta = sizeKb + ' Ko · ' + typeName + (secs ? ' · ' + t('f_ready') + ' ' + secs + 's' : '');
   const el = document.createElement('div');
-  el.className = 'dg-file-card';
+  el.className = 'dg-file-card is-done';
   el.innerHTML =
     '<div class="dg-file-icon">' + label + '</div>' +
     '<div class="dg-file-meta">' +
-      '<div class="dg-file-name">' + esc(result.file_name || 'dinargpt') + '</div>' +
-      '<div class="dg-file-size">' + sizeKb + ' Ko · ' + typeName + '</div>' +
+      '<div class="dg-file-name">✅ ' + esc(result.file_name || 'dinargpt') + '</div>' +
+      '<div class="dg-file-size">' + esc(meta) + '</div>' +
     '</div>' +
     '<button class="dg-file-dl">Télécharger</button>';
   el.querySelector('.dg-file-dl').addEventListener('click', () => downloadGeneratedFile(result));
