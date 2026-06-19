@@ -22,38 +22,43 @@ export const config = { maxDuration: 60, api: { bodyParser: { sizeLimit: '2mb' }
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 const STYLE_SYSTEM_PROMPT =
-`Tu es le moteur de génération de fichiers Excel de DinarGPT.
-RÈGLE D'OR : comprends d'abord l'INTENTION MÉTIER (suivi de trésorerie, facture, planning,
-liste clients, devis, rapport…) et structure le classeur en conséquence. N'applique pas un
-template rigide : adapte colonnes, feuilles et totaux au besoin réel.
+`Tu es le moteur de génération de classeurs Excel de DinarGPT, façon RAPPORT PRO (style Claude/Anthropic).
+RÈGLE D'OR : comprends d'abord l'INTENTION MÉTIER (trésorerie, facture, planning, ventes, devis,
+rapport…) puis STRUCTURE un rapport AÉRÉ et HIÉRARCHISÉ — surtout pas un simple tableau brut.
 
-Tu réponds UNIQUEMENT avec un objet JSON valide (aucun texte, aucun markdown autour) décrivant
-le classeur, selon ce schéma :
+Réponds UNIQUEMENT avec un objet JSON valide (aucun texte, aucun markdown autour) :
 {
-  "file_name": "<nom_descriptif_en_francais>.xlsx",
-  "title": "<titre du document>",
-  "subtitle": "<sous-titre / période / contexte court (optionnel)>",
-  "theme": { "preset": "<nom>" },
+  "file_name": "<nom_descriptif_fr>.xlsx",
+  "title": "<titre du rapport>",
+  "subtitle": "<période / contexte court (optionnel)>",
+  "theme": { "preset": "report" },
   "sheets": [
     {
-      "name": "<nom d'onglet explicite>",
-      "title": "<titre de la feuille (optionnel)>",
-      "columns": [
-        { "header": "<intitulé>", "type": "text|number|currency_dz|date|percent", "total": false }
-      ],
-      "rows": [ ["valeur", 123, "2026-01-15"] ],
-      "total_label": "TOTAL"
+      "name": "<onglet explicite (jamais Sheet1)>",
+      "blocks": [
+        { "type": "kpi", "items": [ { "label": "Revenus", "value": "4 200 000 DA" }, { "label": "Croissance", "value": "+18 %" } ] },
+        { "type": "section", "text": "Détail mensuel" },
+        { "type": "table",
+          "columns": [ { "header": "Mois", "type": "text" }, { "header": "Montant", "type": "currency_dz", "total": true }, { "header": "Part", "type": "percent" } ],
+          "rows": [ ["Janvier", 1500000, 0.36], ["Février", 2700000, 0.64] ],
+          "total_label": "TOTAL" },
+        { "type": "callout", "text": "Recommandation : prioriser le B2B (+50 % de marge)." },
+        { "type": "divider" }
+      ]
     }
   ]
 }
 ${THEME_PROMPT}
-RÈGLES :
-- Les valeurs de "rows" suivent l'ordre des "columns".
-- Montants → type "currency_dz". Pourcentages (0..1 ou 0..100) → "percent". Dates → "date"
-  au format "AAAA-MM-JJ" ou "JJ/MM/AAAA". Le reste → "text" ou "number".
-- Mets "total": true sur les colonnes numériques à sommer (la ligne TOTAL est calculée).
-- Onglet nommé explicitement (jamais "Sheet1"). Plusieurs feuilles si pertinent.
-- AUCUN texte hors du JSON.`;
+STRUCTURE (impératif, façon rapport pro) :
+- CHIFFRES CLÉS en tête dans un bloc "kpi" (2 à 4 cartes label/valeur) quand c'est pertinent.
+- Un "section" avant chaque grand "table" ; un "callout" pour l'insight / la recommandation.
+- "divider" pour séparer les grandes parties. Plusieurs feuilles si pertinent.
+TYPES de colonnes : montants → "currency_dz" (ou "currency" pour 2 décimales), pourcentages
+(0..1) → "percent", dates "AAAA-MM-JJ" → "date", entiers → "number", sinon "text".
+- "rows" suit l'ordre des "columns". "total":true sur les colonnes numériques à sommer.
+- Thème par défaut "report" (bleu nuit + cyan). Couleur/style demandé (« dark minimaliste »,
+  « vert », « corporate »…) → choisis le preset adapté.
+AUCUN texte hors du JSON.`;
 
 // ── Helpers I/O ───────────────────────────────────────────────────
 async function readBody(req) {
@@ -92,65 +97,69 @@ export function buildFallbackSpec({ prompt, content }) {
     const headers = cells[0];
     const rows = cells.slice(1);
     return {
-      file_name: title,
-      title,
-      sheets: [{
-        name: 'Feuille1',
-        title,
-        columns: headers.map(h => ({ header: h || 'Col', type: 'text' })),
-        rows,
-      }],
+      file_name: title, title,
+      sheets: [{ name: 'Feuille1', blocks: [{ type: 'table', columns: headers.map(h => ({ header: h || 'Col', type: 'text' })), rows }] }],
     };
   }
 
   // Sinon : une colonne "Contenu" avec chaque ligne non vide.
   return {
-    file_name: title,
-    title,
-    sheets: [{
-      name: 'Feuille1',
-      title,
-      columns: [{ header: 'Contenu', type: 'text' }],
-      rows: (lines.length ? lines : ['(aucun contenu)']).map(l => [l]),
-    }],
+    file_name: title, title,
+    sheets: [{ name: 'Feuille1', blocks: [{ type: 'table', columns: [{ header: 'Contenu', type: 'text' }], rows: (lines.length ? lines : ['(aucun contenu)']).map(l => [l]) }] }],
   };
 }
 
-// ── Normalisation de la spec (accepte le raccourci mono-feuille) ───
+// ── Normalisation de la spec → modèle « blocs » ────────────────────
+// Accepte : sheets[].blocks (nouveau), sheets[].columns/rows (legacy), ou le
+// raccourci mono-feuille columns/rows au niveau racine. Convertit tout en
+// sheets[].blocks pour un rendu uniforme.
 export function normSpec(spec) {
-  if (Array.isArray(spec.sheets) && spec.sheets.length) return spec;
-  return {
-    file_name: spec.file_name,
-    title: spec.title,
-    sheets: [{
-      name: spec.sheet_name || spec.name || 'Feuille1',
-      title: spec.title,
-      columns: spec.columns || [],
-      rows: spec.rows || [],
-      total_label: spec.total_label,
-    }],
-  };
+  let sheets = (Array.isArray(spec.sheets) && spec.sheets.length) ? spec.sheets : [{
+    name: spec.sheet_name || spec.name || 'Feuille1',
+    title: spec.title, subtitle: spec.subtitle,
+    columns: spec.columns || [], rows: spec.rows || [], total_label: spec.total_label, blocks: spec.blocks,
+  }];
+  sheets = sheets.map(sh => {
+    let blocks = (Array.isArray(sh.blocks) && sh.blocks.length) ? sh.blocks.slice() : null;
+    if (!blocks) {
+      blocks = [];
+      const cols = Array.isArray(sh.columns) ? sh.columns : [];
+      const rows = Array.isArray(sh.rows) ? sh.rows : [];
+      if (cols.length || rows.length) blocks.push({ type: 'table', title: sh.table_title, columns: cols, rows, total_label: sh.total_label });
+    }
+    return { name: sh.name || 'Feuille1', title: sh.title, subtitle: sh.subtitle, blocks };
+  });
+  return { file_name: spec.file_name, title: spec.title, subtitle: spec.subtitle, theme: spec.theme, sheets };
 }
 
-// ── Rendu ExcelJS (toutes les règles de style §4) ─────────────────
-const FMT = { currency_dz: '#,##0 "DA"', number: '#,##0', percent: '0.0%', date: 'DD/MM/YYYY' };
+// ── Rendu ExcelJS — rapport pro (titre + KPI + sections + tables + callout) ──
+const FMT = {
+  currency_dz: '#,##0 "DA"', currency: '#,##0.00', money: '#,##0.00',
+  number: '#,##0', int: '#,##0', percent: '0.0%', date: 'DD/MM/YYYY',
+};
 
-// Palette ARGB (FF + hex) dérivée du THÈME (preset/accent/mode). Gère le
-// mode sombre : fond des cellules + encre claire (le tableur reste lisible).
+// Palette ARGB (FF + hex) dérivée du THÈME. HEADER = bandeau titre fort (foncé) ;
+// ACCENT = en-têtes de table / totaux / KPI ; BAND = lignes alternées ; CALLOUT =
+// fond d'encadré ; PANEL = cartes KPI. Mode sombre géré (fond + encre claire).
 function xlsxPalette(theme) {
   const P = resolveTheme(theme);
   const dark = P.mode === 'dark';
   const argb = h => 'FF' + h;
   return {
     dark,
-    HEADER_FILL: argb(P.ACCENT),                                   // en-têtes : accent plein
-    HEADER_TEXT: argb(P.ON_ACCENT),                                // texte d'en-tête lisible
-    TITLE_FILL:  argb(mixHex(P.ACCENT, P.BG, dark ? 0.72 : 0.88)), // titre/total : teinte d'accent
-    BAND_FILL:   argb(mixHex(P.ACCENT, P.BG, dark ? 0.82 : 0.95)), // bandes alternées
-    DATA_FILL:   P.BG === 'FFFFFF' ? null : argb(P.BG),            // fond des données si non blanc
-    INK:         argb(P.INK),                                      // texte principal
-    LINE:        argb(P.LINE),                                     // bordures
-    ACCENT:      argb(P.ACCENT),
+    P,
+    BG:        argb(P.BG),
+    BG_WHITE:  P.BG === 'FFFFFF',
+    PANEL:     argb(P.PANEL),                                       // cartes KPI
+    HEADER:    argb(P.HEADER),                                      // bandeau titre (foncé)
+    ON_HEADER: argb(P.ON_HEADER),                                   // texte du bandeau
+    ACCENT:    argb(P.ACCENT),                                      // en-têtes de table
+    ON_ACCENT: argb(P.ON_ACCENT),
+    BAND:      argb(mixHex(P.ACCENT, P.BG, dark ? 0.82 : 0.955)),   // lignes alternées
+    CALLOUT:   argb(mixHex(P.ACCENT, P.BG, dark ? 0.74 : 0.90)),    // encadré
+    INK:       argb(P.INK),
+    INK_SOFT:  argb(P.INK_SOFT),
+    LINE:      argb(P.LINE),
   };
 }
 
@@ -164,126 +173,240 @@ function parseDate(v) {
   return null;
 }
 
+const FONT = 'Calibri';
+const NUMERIC = new Set(['currency_dz', 'currency', 'money', 'number', 'int', 'percent']);
+
+// Colonne A = marge de respiration ; le contenu commence en colonne 2.
+const C0 = 2;
+
+function coerceNumber(v) {
+  if (typeof v === 'number') return v;
+  const s = String(v == null ? '' : v).trim();
+  if (!s) return null;
+  const n = Number(s.replace(/[^\d.,-]/g, '').replace(/\s/g, '').replace(',', '.'));
+  return isFinite(n) ? n : null;
+}
+
 export function buildWorkbook(spec) {
   const wb = new ExcelJS.Workbook();
   wb.creator = 'DinarGPT';
   const PAL = xlsxPalette(spec.theme);
   const THIN = { style: 'thin', color: { argb: PAL.LINE } };
-  const BORDER = { top: THIN, bottom: THIN, left: THIN, right: THIN };
   const solid = argb => ({ type: 'pattern', pattern: 'solid', fgColor: { argb } });
 
   for (const sh of spec.sheets) {
-    const cols = Array.isArray(sh.columns) ? sh.columns : [];
-    const rows = Array.isArray(sh.rows) ? sh.rows : [];
-    const ncol = Math.max(cols.length, 1);
-    const ws = wb.addWorksheet(String(sh.name || 'Feuille1').slice(0, 31), { properties: { tabColor: { argb: PAL.ACCENT } } });
+    const blocks = Array.isArray(sh.blocks) ? sh.blocks : [];
+    const ws = wb.addWorksheet(String(sh.name || 'Feuille1').slice(0, 31), {
+      properties: { tabColor: { argb: PAL.ACCENT }, defaultRowHeight: 18 },
+      views: [{ showGridLines: false }],
+    });
+
+    // Largeur de grille = colonnes de contenu (max sur tous les blocs).
+    let gridW = 4;
+    for (const b of blocks) {
+      if (b.type === 'table') gridW = Math.max(gridW, (b.columns || []).length || 1);
+      else if (b.type === 'kpi') gridW = Math.max(gridW, Math.min((b.items || []).length, 4) * 2);
+    }
+    gridW = Math.min(gridW, 16);
+    const lastCol = C0 + gridW - 1;
+    const colMax = {};                          // largeur max par index de colonne absolu
+    const noteW = (col, len) => { colMax[col] = Math.max(colMax[col] || 0, len); };
+
     let r = 1;
+    let freezeRow = 0;                           // 1ère ligne d'en-tête de table → fige au-dessous
 
-    // Ligne TITRE (fusionnée)
+    // ── Bandeau TITRE + SOUS-TITRE (fond HEADER foncé, texte clair) ──
     const docTitle = sh.title || spec.title;
-    if (docTitle) {
-      ws.mergeCells(r, 1, r, ncol);
-      const tc = ws.getCell(r, 1);
-      tc.value = String(docTitle);
-      tc.font = { name: 'Calibri', bold: true, size: 14, color: { argb: PAL.INK } };
-      tc.alignment = { horizontal: 'center', vertical: 'middle' };
-      tc.fill = solid(PAL.TITLE_FILL);
-      ws.getRow(r).height = 28;
-      r++;
-    }
-
-    // Ligne SOUS-TITRE (fusionnée, encre douce) — métadonnée / contexte
     const docSub = sh.subtitle || spec.subtitle;
-    if (docSub) {
-      ws.mergeCells(r, 1, r, ncol);
-      const sc = ws.getCell(r, 1);
-      sc.value = String(docSub);
-      sc.font = { name: 'Calibri', italic: true, size: 11, color: { argb: 'FF' + resolveTheme(spec.theme).INK_SOFT } };
-      sc.alignment = { horizontal: 'center', vertical: 'middle' };
-      sc.fill = solid(PAL.TITLE_FILL);
-      ws.getRow(r).height = 18;
+    if (docTitle) {
+      ws.mergeCells(r, C0, r, lastCol);
+      const tc = ws.getCell(r, C0);
+      tc.value = String(docTitle);
+      tc.font = { name: FONT, bold: true, size: 16, color: { argb: PAL.ON_HEADER } };
+      tc.alignment = { horizontal: 'left', vertical: 'middle', indent: 1 };
+      for (let c = C0; c <= lastCol; c++) ws.getCell(r, c).fill = solid(PAL.HEADER);
+      ws.getRow(r).height = docSub ? 26 : 30;
       r++;
+      if (docSub) {
+        ws.mergeCells(r, C0, r, lastCol);
+        const sc = ws.getCell(r, C0);
+        sc.value = String(docSub);
+        sc.font = { name: FONT, italic: true, size: 11, color: { argb: PAL.ON_HEADER } };
+        sc.alignment = { horizontal: 'left', vertical: 'middle', indent: 1 };
+        for (let c = C0; c <= lastCol; c++) ws.getCell(r, c).fill = solid(PAL.HEADER);
+        ws.getRow(r).height = 18;
+        r++;
+      }
+      ws.getRow(r).height = 7; r++;              // respiration sous le bandeau
     }
 
-    // Ligne EN-TÊTES
-    const headerRowIdx = r;
-    const hr = ws.getRow(headerRowIdx);
-    cols.forEach((c, i) => {
-      const cell = hr.getCell(i + 1);
-      cell.value = c.header || ('Col' + (i + 1));
-      cell.font = { name: 'Calibri', bold: true, color: { argb: PAL.HEADER_TEXT }, size: 11 };
-      cell.fill = solid(PAL.HEADER_FILL);
-      cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
-      cell.border = BORDER;
-    });
-    hr.height = 26;
-    r++;
+    // ── Rendu des blocs (avec ligne vide d'espacement entre chacun) ──
+    for (let bi = 0; bi < blocks.length; bi++) {
+      const b = blocks[bi] || {};
+      const type = String(b.type || '').toLowerCase();
 
-    // Lignes de DONNÉES
-    const dataStart = r;
-    rows.forEach((row, ri) => {
-      const xr = ws.getRow(r);
-      xr.height = 20; // un peu d'air entre les lignes (look moderne)
-      cols.forEach((c, i) => {
-        const cell = xr.getCell(i + 1);
-        let v = Array.isArray(row) ? row[i] : row[c.header];
-        const type = c.type || 'text';
-        if (type === 'date' && v != null && v !== '') {
-          const d = parseDate(v);
-          if (d) { cell.value = d; cell.numFmt = FMT.date; } else cell.value = String(v);
-        } else if (type === 'currency_dz' || type === 'number' || type === 'percent') {
-          const num = typeof v === 'number' ? v : Number(String(v == null ? '' : v).replace(/[^\d.,-]/g, '').replace(',', '.'));
-          cell.value = isFinite(num) && String(v).trim() !== '' ? num : (v == null ? '' : v);
-          cell.numFmt = FMT[type];
-        } else {
-          cell.value = v == null ? '' : v;
+      if (type === 'kpi') {
+        const items = (b.items || []).slice(0, 4);
+        if (!items.length) continue;
+        const rowV = r, rowL = r + 1;
+        items.forEach((it, i) => {
+          const c1 = C0 + i * 2, c2 = c1 + 1;
+          ws.mergeCells(rowV, c1, rowV, c2);
+          ws.mergeCells(rowL, c1, rowL, c2);
+          const vCell = ws.getCell(rowV, c1);
+          vCell.value = it && it.value != null ? String(it.value) : '';
+          vCell.font = { name: FONT, bold: true, size: 18, color: { argb: PAL.ACCENT } };
+          vCell.alignment = { horizontal: 'left', vertical: 'middle', indent: 1 };
+          const lCell = ws.getCell(rowL, c1);
+          lCell.value = it && it.label != null ? String(it.label).toUpperCase() : '';
+          lCell.font = { name: FONT, size: 9, color: { argb: PAL.INK_SOFT } };
+          lCell.alignment = { horizontal: 'left', vertical: 'middle', indent: 1 };
+          noteW(c1, Math.ceil(String(vCell.value).length / 2) + 4);
+          // Fond PANEL sur la carte + liseré d'accent à gauche + cadre fin.
+          ws.getCell(rowV, c1).fill = solid(PAL.PANEL); ws.getCell(rowV, c2).fill = solid(PAL.PANEL);
+          ws.getCell(rowL, c1).fill = solid(PAL.PANEL); ws.getCell(rowL, c2).fill = solid(PAL.PANEL);
+          const accentL = { style: 'thick', color: { argb: PAL.ACCENT } };
+          ws.getCell(rowV, c1).border = { left: accentL, top: THIN };
+          ws.getCell(rowL, c1).border = { left: accentL, bottom: THIN };
+          ws.getCell(rowV, c2).border = { top: THIN, right: THIN };
+          ws.getCell(rowL, c2).border = { bottom: THIN, right: THIN };
+        });
+        ws.getRow(rowV).height = 28; ws.getRow(rowL).height = 16;
+        r += 2;
+
+      } else if (type === 'section') {
+        const sc = ws.getCell(r, C0);
+        sc.value = String(b.text || '');
+        sc.font = { name: FONT, bold: true, size: 12.5, color: { argb: PAL.INK } };
+        sc.alignment = { horizontal: 'left', vertical: 'middle' };
+        for (let c = C0; c <= lastCol; c++) {
+          ws.getCell(r, c).border = { bottom: { style: 'medium', color: { argb: PAL.ACCENT } } };
         }
-        cell.font = { name: 'Calibri', size: 11, color: { argb: PAL.INK } };
-        cell.border = BORDER;
-        cell.alignment = { vertical: 'middle', horizontal: type !== 'text' ? 'right' : 'left' };
-        // Bandes alternées ; sinon, fond du thème (sombre/teinté) si défini.
-        if (rows.length > 5 && ri % 2 === 1) cell.fill = solid(PAL.BAND_FILL);
-        else if (PAL.DATA_FILL) cell.fill = solid(PAL.DATA_FILL);
-      });
-      r++;
-    });
+        noteW(C0, String(b.text || '').length + 2);
+        ws.getRow(r).height = 22; r++;
 
-    // Ligne TOTAL (sommes auto des colonnes total:true)
-    if (rows.length && cols.some(c => c.total)) {
-      const tr = ws.getRow(r);
-      cols.forEach((c, i) => {
-        const cell = tr.getCell(i + 1);
-        if (i === 0) cell.value = sh.total_label || 'TOTAL';
-        else if (c.total) {
-          const L = ws.getColumn(i + 1).letter;
-          cell.value = { formula: `SUM(${L}${dataStart}:${L}${r - 1})` };
-          cell.numFmt = FMT[c.type] || FMT.number;
+      } else if (type === 'callout') {
+        ws.mergeCells(r, C0, r, lastCol);
+        const cc = ws.getCell(r, C0);
+        cc.value = String(b.text || '');
+        cc.font = { name: FONT, italic: true, size: 11, color: { argb: PAL.INK } };
+        cc.alignment = { horizontal: 'left', vertical: 'middle', wrapText: true, indent: 1 };
+        for (let c = C0; c <= lastCol; c++) {
+          const cel = ws.getCell(r, c);
+          cel.fill = solid(PAL.CALLOUT);
+          cel.border = { top: THIN, bottom: THIN };
+          if (c === C0) cel.border = { ...cel.border, left: { style: 'thick', color: { argb: PAL.ACCENT } } };
+          if (c === lastCol) cel.border = { ...cel.border, right: THIN };
         }
-        cell.font = { name: 'Calibri', bold: true, size: 11, color: { argb: PAL.INK } };
-        cell.fill = solid(PAL.TITLE_FILL);
-        cell.border = { top: { style: 'medium', color: { argb: PAL.ACCENT } }, bottom: THIN, left: THIN, right: THIN };
-        cell.alignment = { vertical: 'middle', horizontal: i === 0 ? 'left' : 'right' };
-      });
-      r++;
+        const txtLen = String(b.text || '').length;
+        ws.getRow(r).height = Math.min(64, 24 + Math.floor(txtLen / Math.max(gridW * 9, 1)) * 14);
+        r++;
+
+      } else if (type === 'divider') {
+        for (let c = C0; c <= lastCol; c++) ws.getCell(r, c).border = { bottom: THIN };
+        ws.getRow(r).height = 6; r++;
+
+      } else if (type === 'table' || b.columns || b.rows) {
+        const cols = Array.isArray(b.columns) ? b.columns : [];
+        const rows = Array.isArray(b.rows) ? b.rows : [];
+        if (b.title) {                          // titre de table = mini-section
+          const sc = ws.getCell(r, C0);
+          sc.value = String(b.title);
+          sc.font = { name: FONT, bold: true, size: 12, color: { argb: PAL.INK } };
+          noteW(C0, String(b.title).length + 2);
+          ws.getRow(r).height = 20; r++;
+        }
+        // En-têtes (fond ACCENT, texte ON_ACCENT)
+        const headerRow = r;
+        if (!freezeRow) freezeRow = headerRow;
+        cols.forEach((c, i) => {
+          const col = C0 + i;
+          const cell = ws.getCell(headerRow, col);
+          cell.value = c.header || ('Col' + (i + 1));
+          cell.font = { name: FONT, bold: true, size: 11, color: { argb: PAL.ON_ACCENT } };
+          cell.fill = solid(PAL.ACCENT);
+          cell.alignment = { horizontal: (c.type && NUMERIC.has(c.type)) ? 'right' : 'left', vertical: 'middle', wrapText: true, indent: 1 };
+          cell.border = { bottom: { style: 'medium', color: { argb: PAL.ACCENT } } };
+          noteW(col, String(cell.value).length + 3);
+        });
+        ws.getRow(headerRow).height = 24; r++;
+        // Données (alternance BG / BAND, alignement par type)
+        const dataStart = r;
+        rows.forEach((row, ri) => {
+          const xr = ws.getRow(r); xr.height = 20;
+          cols.forEach((c, i) => {
+            const col = C0 + i;
+            const cell = xr.getCell(col);
+            let v = Array.isArray(row) ? row[i] : row[c.header];
+            const t = c.type || 'text';
+            if (t === 'date' && v != null && v !== '') {
+              const d = parseDate(v);
+              if (d) { cell.value = d; cell.numFmt = FMT.date; } else cell.value = String(v);
+            } else if (NUMERIC.has(t)) {
+              const num = coerceNumber(v);
+              if (num != null) { cell.value = num; cell.numFmt = FMT[t] || FMT.number; }
+              else cell.value = v == null ? '' : v;
+            } else {
+              cell.value = v == null ? '' : v;
+            }
+            cell.font = { name: FONT, size: 11, color: { argb: PAL.INK } };
+            cell.alignment = { vertical: 'middle', horizontal: NUMERIC.has(t) ? 'right' : 'left', indent: 1 };
+            cell.fill = solid(ri % 2 === 1 ? PAL.BAND : PAL.BG);
+            cell.border = { bottom: THIN };
+            noteW(col, String(cell.value == null ? '' : cell.value).length + 3);
+          });
+          r++;
+        });
+        // Ligne TOTAL (somme auto des colonnes total:true)
+        if (rows.length && cols.some(c => c.total)) {
+          const tr = ws.getRow(r);
+          cols.forEach((c, i) => {
+            const col = C0 + i;
+            const cell = tr.getCell(col);
+            if (i === 0) cell.value = b.total_label || 'TOTAL';
+            else if (c.total) {
+              const L = ws.getColumn(col).letter;
+              cell.value = { formula: `SUM(${L}${dataStart}:${L}${r - 1})` };
+              cell.numFmt = FMT[c.type] || FMT.number;
+            }
+            cell.font = { name: FONT, bold: true, size: 11, color: { argb: PAL.ON_ACCENT } };
+            cell.fill = solid(PAL.ACCENT);
+            cell.alignment = { vertical: 'middle', horizontal: i === 0 ? 'left' : 'right', indent: 1 };
+            cell.border = { top: { style: 'medium', color: { argb: PAL.ACCENT } } };
+          });
+          tr.height = 22; r++;
+        }
+        // Filtre sur les en-têtes si plusieurs colonnes.
+        if (cols.length > 1 && rows.length) {
+          ws.autoFilter = { from: { row: headerRow, column: C0 }, to: { row: headerRow, column: C0 + cols.length - 1 } };
+        }
+      }
+
+      ws.getRow(r).height = 7; r++;              // ligne d'espacement entre blocs
     }
 
-    // Largeurs AUTO
-    cols.forEach((c, i) => {
-      let max = String(c.header || '').length + 2;
-      rows.forEach(row => {
-        const v = Array.isArray(row) ? row[i] : row[c.header];
-        if (v != null) max = Math.max(max, String(v).length + 2);
-      });
-      ws.getColumn(i + 1).width = Math.min(Math.max(max, 10), 50);
-    });
+    const lastRow = r;
 
-    // Figer la ligne d'en-têtes + masquer le quadrillage (look « moderne »,
-    // façon rapport conçu plutôt que feuille brute).
-    ws.views = [{ state: 'frozen', ySplit: headerRowIdx, showGridLines: false }];
-    // Filtres sur les en-têtes (pratique + moderne) si plusieurs colonnes.
-    if (cols.length > 1 && rows.length) {
-      ws.autoFilter = { from: { row: headerRowIdx, column: 1 }, to: { row: headerRowIdx, column: ncol } };
+    // Largeurs : colonne A = marge fine ; colonnes de contenu d'après le contenu.
+    ws.getColumn(1).width = 2.4;
+    for (let c = C0; c <= lastCol; c++) {
+      const w = colMax[c] || 14;
+      ws.getColumn(c).width = Math.min(Math.max(w, 11), 46);
     }
+
+    // Mode sombre / teinté : remplir tout le rectangle utilisé avec le fond du
+    // thème (les cellules sans fill explicite resteraient blanches sinon).
+    if (!PAL.BG_WHITE) {
+      for (let rr = 1; rr <= lastRow; rr++) {
+        for (let cc = 1; cc <= lastCol; cc++) {
+          const cell = ws.getCell(rr, cc);
+          if (!cell.fill) cell.fill = solid(PAL.BG);
+        }
+      }
+    }
+
+    // Figer le bandeau + la 1ère en-tête de table.
+    if (freezeRow) ws.views = [{ state: 'frozen', ySplit: freezeRow, xSplit: 0, showGridLines: false }];
   }
 
   return wb;
