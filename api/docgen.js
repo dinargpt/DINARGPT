@@ -38,29 +38,37 @@ const DOC_BLOCKS_SCHEMA =
 {
   "file_name": "<nom_descriptif_fr>",
   "title": "<titre du document>",
+  "subtitle": "<sous-titre court (optionnel)>",
   "theme": { "preset":"<nom>" },
   "blocks": [
     { "type": "heading", "level": 1, "text": "..." },
     { "type": "paragraph", "text": "Texte. Tu peux mettre du **gras**." },
+    { "type": "kpi", "items": [ { "label":"CA 2025", "value":"4,2 M DA" } ] },
+    { "type": "callout", "text": "Message clé à mettre en avant." },
     { "type": "bullets", "items": ["...", "..."] },
-    { "type": "table", "headers": ["Col1","Col2"], "rows": [["a","b"]] }
+    { "type": "table", "headers": ["Col1","Col2"], "rows": [["a","b"]] },
+    { "type": "divider" }
   ]
 }
-${THEME_PROMPT}`;
+${THEME_PROMPT}
+DESIGN (impératif, façon rapport pro) :
+- Aère le document : un titre fort, un "subtitle" court, des sections claires en "heading".
+- Mets les CHIFFRES CLÉS en tête dans un bloc "kpi" (2 à 4 cartes label/valeur).
+- Mets les messages importants / conclusions dans un "callout" (encadré accentué).
+- Compare les données en "table" (en-têtes nets). Sépare les grandes parties par "divider".
+- Évite les longs paragraphes : phrases courtes, listes "bullets" quand c'est une énumération.`;
 
 const SYS = {
   word:
 `Tu es le moteur de documents Word de DinarGPT. Comprends l'INTENTION (lettre, contrat, rapport,
-CV, devis, note…) et structure un document PROFESSIONNEL clair et complet.
+CV, devis, note…) et structure un document PROFESSIONNEL, élégant et complet.
 ${DOC_BLOCKS_SCHEMA}
-Règles : titre clair, sections avec "heading", paragraphes aérés, listes en "bullets",
-données chiffrées en "table". Rédige en français. AUCUN texte hors du JSON.`,
+Rédige en français. AUCUN texte hors du JSON.`,
   pdf:
 `Tu es le moteur de documents PDF de DinarGPT. Comprends l'INTENTION et produis un document
-PROFESSIONNEL bien structuré.
+PROFESSIONNEL à la mise en page soignée (façon rapport conçu, pas une simple page de texte).
 ${DOC_BLOCKS_SCHEMA}
-Règles : titre, sections "heading", paragraphes, "bullets", "table" si données. Français.
-AUCUN texte hors du JSON.`,
+Rédige en français. AUCUN texte hors du JSON.`,
   ppt:
 `Tu es le moteur de présentations PowerPoint de DinarGPT. Tu produis des slides au design MODERNE et
 professionnel (thème clair, accents colorés, titres percutants, rythme visuel). Comprends l'INTENTION
@@ -176,12 +184,32 @@ function docxTable(b, P) {
   }));
   return new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: [headRow, ...bodyRows] });
 }
+// Cartes KPI Word : un tableau 1×N (valeur en gros + accent, libellé doux)
+function docxKpi(items, P) {
+  const cells = (items || []).slice(0, 4).map(it => new TableCell({
+    margins: { top: 80, bottom: 80, left: 120, right: 120 },
+    shading: { fill: P.PANEL, type: ShadingType.CLEAR, color: 'auto' },
+    children: [
+      new Paragraph({ children: [new TextRun({ text: String(it && it.value != null ? it.value : ''), bold: true, size: 34, color: P.ACCENT })] }),
+      new Paragraph({ children: [new TextRun({ text: String(it && it.label != null ? it.label : ''), size: 18, color: P.INK_SOFT })] }),
+    ],
+  }));
+  return new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: [new TableRow({ children: cells })] });
+}
+
 export async function buildWord(spec) {
   const P = resolveTheme(spec.theme);
   const children = [];
   if (spec.title) {
     children.push(new Paragraph({
       children: [new TextRun({ text: String(spec.title), bold: true, size: 36, color: P.ACCENT })],
+      spacing: { after: spec.subtitle ? 60 : 240 },
+      border: spec.subtitle ? undefined : { bottom: { color: P.ACCENT, size: 8, style: BorderStyle.SINGLE, space: 2 } },
+    }));
+  }
+  if (spec.subtitle) {
+    children.push(new Paragraph({
+      children: [new TextRun({ text: String(spec.subtitle), size: 24, color: P.INK_SOFT })],
       spacing: { after: 240 },
       border: { bottom: { color: P.ACCENT, size: 8, style: BorderStyle.SINGLE, space: 2 } },
     }));
@@ -197,6 +225,19 @@ export async function buildWord(spec) {
       for (const it of b.items || []) {
         children.push(new Paragraph({ children: [new TextRun({ text: String(it), size: 22, color: P.INK })], bullet: { level: 0 }, spacing: { after: 60 } }));
       }
+    } else if (b.type === 'kpi') {
+      children.push(docxKpi(b.items, P));
+      children.push(new Paragraph({ spacing: { after: 160 } }));
+    } else if (b.type === 'callout') {
+      children.push(new Paragraph({
+        shading: { fill: mixHex(P.ACCENT, P.BG, P.mode === 'dark' ? 0.82 : 0.92), type: ShadingType.CLEAR, color: 'auto' },
+        border: { left: { color: P.ACCENT, size: 18, style: BorderStyle.SINGLE, space: 8 } },
+        indent: { left: 160 },
+        children: mdRuns(b.text || '', 22, P.INK),
+        spacing: { before: 100, after: 180 },
+      }));
+    } else if (b.type === 'divider') {
+      children.push(new Paragraph({ border: { bottom: { color: P.LINE, size: 6, style: BorderStyle.SINGLE, space: 1 } }, spacing: { before: 80, after: 160 } }));
     } else if (b.type === 'table') {
       children.push(docxTable(b, P));
       children.push(new Paragraph({ spacing: { after: 120 } }));
@@ -285,56 +326,170 @@ export async function buildPpt(spec) {
   return await pres.write({ outputType: 'nodebuffer' });
 }
 
-// ── PDF (pdf-lib) ─────────────────────────────────────────────────
+// ── PDF (pdf-lib) — mise en page « rapport conçu » pilotée par le thème ─
 function hexRgb(hex) { return rgb(parseInt(hex.slice(0, 2), 16) / 255, parseInt(hex.slice(2, 4), 16) / 255, parseInt(hex.slice(4, 6), 16) / 255); }
+
+// WinAnsi (CP1252), l'encodage des polices standard pdf-lib, ne couvre PAS
+// tout l'Unicode : un caractère non encodable (flèches, ✓, symboles math,
+// emoji, arabe…) fait LEVER une exception et échouer toute la génération PDF.
+// On translittère les symboles courants que l'IA produit, puis on neutralise
+// le reste — pour ne JAMAIS renvoyer un 500 sur un simple « → ».
+const PDF_CHAR_MAP = {
+  '→': ' -> ', '⟶': ' -> ', '⇒': ' => ', '➜': ' -> ', '➔': ' -> ', '►': '-', '▶': '-', '»': '»',
+  '←': ' <- ', '⇐': ' <= ', '↔': ' <-> ', '⇔': ' <=> ', '↑': '^', '↓': 'v',
+  '◦': '-', '▪': '-', '▸': '-', '‣': '-', '∙': '-', '·': '·',
+  '✓': 'OK', '✔': 'OK', '☑': 'OK', '✗': 'x', '✘': 'x', '✕': 'x', '✦': '*', '★': '*', '☆': '*', '➤': '-',
+  '≤': '<=', '≥': '>=', '≠': '!=', '≈': '~', '√': 'sqrt', '∞': 'inf', '∑': 'somme', '∆': 'delta',
+};
+// Code points > 0xFF qui SONT encodables en WinAnsi (à conserver tels quels).
+const PDF_HIGH_OK = new Set([0x20AC, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021, 0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, 0x017D, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014, 0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0x017E, 0x0178]);
+function pdfSafe(s) {
+  let out = "";
+  for (const ch of String(s == null ? "" : s)) {
+    if (PDF_CHAR_MAP[ch] != null) { out += PDF_CHAR_MAP[ch]; continue; }
+    const cp = ch.codePointAt(0);
+    if (cp === 0x200B || cp === 0xFEFF) continue;                                  // largeur nulle -> supprime
+    else if (cp === 0x00A0 || cp === 0x2007 || cp === 0x2008 || cp === 0x2009 || cp === 0x202F) out += " "; // espaces fines -> normale
+    else if (cp <= 0xFF || PDF_HIGH_OK.has(cp)) out += ch;
+    else out += "?"; // emoji / CJK / arabe -> neutralise (sinon crash WinAnsi)
+  }
+  return out;
+}
 export async function buildPdf(spec) {
   const pdf = await PDFDocument.create();
   const font = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const P = resolveTheme(spec.theme);
   const accent = hexRgb(P.ACCENT);
+  const onAccent = hexRgb(P.ON_ACCENT);
   const INK = hexRgb(P.INK);
+  const INK_SOFT = hexRgb(P.INK_SOFT);
+  const PANEL = hexRgb(P.PANEL);
   const BG = P.BG === 'FFFFFF' ? null : hexRgb(P.BG);       // remplit le fond si non blanc (sombre OU teinté)
   const LINE = hexRgb(P.LINE);
-  const margin = 56, pageW = 595.28, pageH = 841.89;
-  const newPage = () => { const p = pdf.addPage([pageW, pageH]); if (BG) p.drawRectangle({ x: 0, y: 0, width: pageW, height: pageH, color: BG }); return p; };
-  let page = newPage();
-  let y = pageH - margin;
-  const ensure = (need) => { if (y - need < margin) { page = newPage(); y = pageH - margin; } };
+  const BAND = hexRgb(mixHex(P.ACCENT, P.BG, P.mode === 'dark' ? 0.84 : 0.93)); // bande de tableau légère
+  const margin = 56, pageW = 595.28, pageH = 841.89, contentW = pageW - margin * 2;
+  const docTitle = String(spec.title || '');
+
   const wrap = (text, f, size, maxW) => {
-    const words = String(text).replace(/\*\*/g, '').split(/\s+/); const lines = []; let cur = '';
+    const words = pdfSafe(String(text)).replace(/\*\*/g, '').split(/\s+/); const lines = []; let cur = '';
     for (const w of words) { const test = cur ? cur + ' ' + w : w; if (f.widthOfTextAtSize(test, size) > maxW && cur) { lines.push(cur); cur = w; } else cur = test; }
-    if (cur) lines.push(cur); return lines;
+    if (cur) lines.push(cur); return lines.length ? lines : [];
   };
-  const draw = (text, { f = font, size = 11, color = INK, gap = 5, indent = 0 } = {}) => {
-    for (const ln of wrap(text, f, size, pageW - margin * 2 - indent)) { ensure(size + gap); page.drawText(ln, { x: margin + indent, y: y - size, size, font: f, color }); y -= size + gap; }
-  };
-  const drawTable = (b) => {
-    const headers = b.headers || []; const rows = b.rows || [];
-    const n = Math.max(headers.length, 1); const tableW = pageW - margin * 2; const colW = tableW / n; const rowH = 18;
-    const drawRow = (cells, { fill = null, f = font, color = INK } = {}) => {
-      ensure(rowH + 2);
-      if (fill) page.drawRectangle({ x: margin, y: y - rowH, width: tableW, height: rowH, color: fill });
-      cells.forEach((c, i) => {
-        let txt = String(c == null ? '' : c);
-        while (txt && f.widthOfTextAtSize(txt, 9) > colW - 8) txt = txt.slice(0, -1);
-        page.drawText(txt, { x: margin + i * colW + 4, y: y - rowH + 5, size: 9, font: f, color });
-      });
-      page.drawLine({ start: { x: margin, y: y - rowH }, end: { x: margin + tableW, y: y - rowH }, thickness: 0.5, color: LINE });
-      y -= rowH;
-    };
-    drawRow(headers, { fill: accent, f: bold, color: rgb(1, 1, 1) });
-    rows.forEach(r => drawRow(Array.isArray(r) ? r : [r]));
-    y -= 8;
+  const trunc = (text, f, size, maxW) => {
+    let s = pdfSafe(String(text == null ? '' : text)).replace(/\*\*/g, '');
+    if (f.widthOfTextAtSize(s, size) <= maxW) return s;
+    while (s && f.widthOfTextAtSize(s + '…', size) > maxW) s = s.slice(0, -1);
+    return s + '…';
   };
 
-  if (spec.title) { y -= 4; draw(spec.title, { f: bold, size: 20, color: accent, gap: 10 }); }
+  const pages = [];
+  let page, y;
+  const newPage = () => {
+    page = pdf.addPage([pageW, pageH]);
+    pages.push(page);
+    if (BG) page.drawRectangle({ x: 0, y: 0, width: pageW, height: pageH, color: BG });
+    page.drawRectangle({ x: 0, y: pageH - 6, width: pageW, height: 6, color: accent }); // bandeau d'identité
+    if (pages.length > 1 && docTitle) { // en-tête courant (pages 2+)
+      page.drawText(trunc(docTitle, font, 9, contentW), { x: margin, y: pageH - margin + 16, size: 9, font, color: INK_SOFT });
+      page.drawLine({ start: { x: margin, y: pageH - margin + 10 }, end: { x: pageW - margin, y: pageH - margin + 10 }, thickness: 0.5, color: LINE });
+    }
+    y = pageH - margin - (pages.length > 1 ? 18 : 0);
+  };
+  const ensure = (need) => { if (y - need < margin) newPage(); };
+  const draw = (text, { f = font, size = 11, color = INK, gap = 5, indent = 0 } = {}) => {
+    for (const ln of wrap(text, f, size, contentW - indent)) { ensure(size + gap); page.drawText(ln, { x: margin + indent, y: y - size, size, font: f, color }); y -= size + gap; }
+  };
+
+  // Cartes KPI : valeur en gros (accent) + libellé doux, sur panneau bordé
+  const drawKpi = (items) => {
+    const list = (items || []).slice(0, 4); const n = list.length || 1;
+    const gap = 12, cardW = (contentW - gap * (n - 1)) / n, cardH = 56;
+    ensure(cardH + 8); const top = y;
+    list.forEach((it, i) => {
+      const x = margin + i * (cardW + gap);
+      page.drawRectangle({ x, y: top - cardH, width: cardW, height: cardH, color: PANEL, borderColor: LINE, borderWidth: 0.5 });
+      page.drawRectangle({ x, y: top - cardH, width: 3, height: cardH, color: accent }); // liseré accent
+      page.drawText(trunc(it && it.value, bold, 18, cardW - 18), { x: x + 12, y: top - 28, size: 18, font: bold, color: accent });
+      page.drawText(trunc(it && it.label, font, 9, cardW - 18), { x: x + 12, y: top - 46, size: 9, font, color: INK_SOFT });
+    });
+    y = top - cardH - 12;
+  };
+
+  // Encadré accentué (message clé / conclusion)
+  const drawCallout = (b) => {
+    const lines = wrap(b.text || '', font, 10.5, contentW - 26);
+    const h = lines.length * 14 + 16; ensure(h + 6); const top = y;
+    page.drawRectangle({ x: margin, y: top - h, width: contentW, height: h, color: BAND });
+    page.drawRectangle({ x: margin, y: top - h, width: 4, height: h, color: accent });
+    lines.forEach((ln, i) => page.drawText(ln, { x: margin + 16, y: top - 16 - i * 14, size: 10.5, font, color: INK }));
+    y = top - h - 12;
+  };
+
+  // Tableau : largeurs régulières, retour à la ligne par mot, bandes alternées,
+  // en-tête sur fond accent, en-tête répété en haut de chaque page.
+  const drawTable = (b) => {
+    const headers = (b.headers || []).map(h => String(h == null ? '' : h));
+    const rows = (b.rows || []).map(r => Array.isArray(r) ? r : [r]);
+    const n = Math.max(headers.length, ...rows.map(r => r.length), 1);
+    const colW = contentW / n, padX = 6, padY = 5, fs = 9, lh = 12;
+    const cellLines = (cells, f) => { const out = []; for (let i = 0; i < n; i++) out.push(wrap(cells[i] == null ? '' : cells[i], f, fs, colW - padX * 2)); return out; };
+    const renderRow = (cells, { header = false, band = false } = {}) => {
+      const f = header ? bold : font;
+      const lines = cellLines(cells, f);
+      const h = Math.max(1, ...lines.map(l => l.length)) * lh + padY * 2;
+      if (y - h < margin) { newPage(); if (!header) renderRow(headers, { header: true }); }
+      const top = y, bot = y - h;
+      if (header) page.drawRectangle({ x: margin, y: bot, width: contentW, height: h, color: accent });
+      else if (band) page.drawRectangle({ x: margin, y: bot, width: contentW, height: h, color: BAND });
+      lines.forEach((cl, ci) => cl.forEach((ln, li) => page.drawText(ln, { x: margin + ci * colW + padX, y: top - padY - (li + 1) * lh + 3, size: fs, font: f, color: header ? onAccent : INK })));
+      page.drawLine({ start: { x: margin, y: bot }, end: { x: margin + contentW, y: bot }, thickness: 0.5, color: LINE });
+      y = bot;
+    };
+    renderRow(headers, { header: true });
+    rows.forEach((r, ri) => renderRow(r, { band: ri % 2 === 1 }));
+    y -= 12;
+  };
+
+  newPage();
+
+  // ── Bloc titre (barre d'accent + sous-titre + filet) ──
+  if (docTitle) {
+    const tlines = wrap(docTitle, bold, 22, contentW - 16);
+    const blockH = tlines.length * 27;
+    ensure(blockH + 24);
+    page.drawRectangle({ x: margin, y: y - blockH + 5, width: 5, height: blockH, color: accent });
+    tlines.forEach((ln, i) => page.drawText(ln, { x: margin + 16, y: y - (i + 1) * 27 + 6, size: 22, font: bold, color: INK }));
+    y -= blockH + 6;
+    if (spec.subtitle) { draw(String(spec.subtitle), { size: 12, color: INK_SOFT, gap: 6, indent: 16 }); y -= 2; }
+    page.drawLine({ start: { x: margin, y }, end: { x: pageW - margin, y }, thickness: 1.2, color: accent });
+    y -= 18;
+  }
+
   for (const b of spec.blocks || []) {
-    if (b.type === 'heading') { const s = { 1: 16, 2: 14, 3: 12 }[b.level] || 14; y -= 4; draw(b.text || '', { f: bold, size: s, color: (b.level <= 2 ? accent : INK), gap: 6 }); }
-    else if (b.type === 'bullets') { for (const it of b.items || []) draw('•  ' + String(it), { indent: 14, gap: 4 }); y -= 4; }
+    if (b.type === 'heading') {
+      const s = { 1: 16, 2: 14, 3: 12 }[b.level] || 14; y -= 6; ensure(s + 8);
+      if (b.level <= 2) page.drawRectangle({ x: margin, y: y - s + 1, width: 3, height: s, color: accent });
+      draw(b.text || '', { f: bold, size: s, color: (b.level <= 2 ? accent : INK), gap: 6, indent: b.level <= 2 ? 10 : 0 });
+      y -= 2;
+    }
+    else if (b.type === 'kpi') drawKpi(b.items);
+    else if (b.type === 'callout') drawCallout(b);
+    else if (b.type === 'bullets') { for (const it of b.items || []) { ensure(14); page.drawRectangle({ x: margin + 3, y: y - 9, width: 3, height: 3, color: accent }); draw(String(it), { indent: 16, gap: 5 }); } y -= 4; }
+    else if (b.type === 'divider') { y -= 6; ensure(10); page.drawLine({ start: { x: margin, y }, end: { x: pageW - margin, y }, thickness: 0.5, color: LINE }); y -= 12; }
     else if (b.type === 'table') drawTable(b);
     else draw(b.text || '', { gap: 5 });
   }
+
+  // ── Pied de page : filet + identité + pagination (sur toutes les pages) ──
+  const total = pages.length;
+  pages.forEach((p, i) => {
+    p.drawLine({ start: { x: margin, y: 40 }, end: { x: pageW - margin, y: 40 }, thickness: 0.5, color: LINE });
+    p.drawText('DinarGPT · dinargpt.com', { x: margin, y: 28, size: 8, font, color: INK_SOFT });
+    const pn = `Page ${i + 1} / ${total}`;
+    p.drawText(pn, { x: pageW - margin - font.widthOfTextAtSize(pn, 8), y: 28, size: 8, font, color: INK_SOFT });
+  });
+
   return Buffer.from(await pdf.save());
 }
 

@@ -32,6 +32,7 @@ le classeur, selon ce schéma :
 {
   "file_name": "<nom_descriptif_en_francais>.xlsx",
   "title": "<titre du document>",
+  "subtitle": "<sous-titre / période / contexte court (optionnel)>",
   "theme": { "preset": "<nom>" },
   "sheets": [
     {
@@ -181,14 +182,27 @@ export function buildWorkbook(spec) {
     // Ligne TITRE (fusionnée)
     const docTitle = sh.title || spec.title;
     if (docTitle) {
-      ws.mergeCells(1, 1, 1, ncol);
-      const tc = ws.getCell(1, 1);
+      ws.mergeCells(r, 1, r, ncol);
+      const tc = ws.getCell(r, 1);
       tc.value = String(docTitle);
       tc.font = { name: 'Calibri', bold: true, size: 14, color: { argb: PAL.INK } };
       tc.alignment = { horizontal: 'center', vertical: 'middle' };
       tc.fill = solid(PAL.TITLE_FILL);
-      ws.getRow(1).height = 28;
-      r = 2;
+      ws.getRow(r).height = 28;
+      r++;
+    }
+
+    // Ligne SOUS-TITRE (fusionnée, encre douce) — métadonnée / contexte
+    const docSub = sh.subtitle || spec.subtitle;
+    if (docSub) {
+      ws.mergeCells(r, 1, r, ncol);
+      const sc = ws.getCell(r, 1);
+      sc.value = String(docSub);
+      sc.font = { name: 'Calibri', italic: true, size: 11, color: { argb: 'FF' + resolveTheme(spec.theme).INK_SOFT } };
+      sc.alignment = { horizontal: 'center', vertical: 'middle' };
+      sc.fill = solid(PAL.TITLE_FILL);
+      ws.getRow(r).height = 18;
+      r++;
     }
 
     // Ligne EN-TÊTES
