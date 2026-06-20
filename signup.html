@@ -92,22 +92,9 @@ function showErr(m){const e=document.getElementById('errMsg');e.textContent=m;e.
 function showOk(m){const e=document.getElementById('okMsg');e.textContent=m;e.classList.add('show');document.getElementById('errMsg').classList.remove('show');}
 function clearMsg(){document.getElementById('errMsg').classList.remove('show');document.getElementById('okMsg').classList.remove('show');}
 
-// Active l'essai gratuit côté serveur (service_role) : crée/active un membre
-// 'free' (100k tokens, tous les modèles). Marche avec OU sans session.
-async function activateFree(token, userId, email){
-  const headers = { 'Content-Type':'application/json' };
-  if (token) headers['Authorization'] = 'Bearer ' + token;
-  const res = await fetch('/api/subscription/request', {
-    method:'POST',
-    headers,
-    body: JSON.stringify({ plan:'free', userId, email })
-  });
-  return res.ok;
-}
-
 async function submitSignup(){
   clearMsg();
-  const email = document.getElementById('email').value.trim();
+  const email = document.getElementById('email').value.trim().toLowerCase();
   const pw  = document.getElementById('password').value;
   const pw2 = document.getElementById('password2').value;
   const btn = document.getElementById('authBtn');
@@ -117,42 +104,39 @@ async function submitSignup(){
 
   btn.disabled = true; const orig = btn.textContent; btn.innerHTML = '<span class="spinner"></span>Création de ton compte...';
   try{
-    // 1) Création du compte Supabase
-    const { data, error } = await SB.auth.signUp({ email, password: pw });
-    if(error){
-      if(String(error.message).toLowerCase().includes('already')){
-        showErr('Un compte existe déjà avec cet email. Connecte-toi.');
-      } else {
-        showErr('❌ ' + error.message);
-      }
+    // 1) Création du compte + activation de l'essai gratuit CÔTÉ SERVEUR.
+    //    Le serveur crée un compte DÉJÀ confirmé (aucun email de confirmation
+    //    n'est envoyé) avec 100 000 tokens et l'accès à tous les modèles.
+    const res = await fetch('/api/subscription/request', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({ plan:'free', email, password: pw })
+    });
+    const out = await res.json().catch(()=>({}));
+
+    if (res.status === 409 || out.exists) {
+      showErr('Un compte existe déjà avec cet email. Connecte-toi pour accéder à ton espace.');
+      btn.disabled=false; btn.innerHTML=orig; return;
+    }
+    if (!res.ok || !out.success) {
+      showErr('❌ ' + (out.error || 'Création impossible. Réessaie.') + (out.detail ? (' ('+out.detail+')') : ''));
       btn.disabled=false; btn.innerHTML=orig; return;
     }
 
-    const userId = data.user?.id;
-    const sessionToken = data.session?.access_token || null;
     // L'utilisateur a accepté les CGU en s'inscrivant → évite le détour terms.html.
     try { localStorage.setItem('dinargpt_terms_accepted','1.0'); } catch(_){}
 
-    // 2) Activation de l'essai gratuit (membre 'free' actif, 100k tokens)
-    btn.innerHTML = '<span class="spinner"></span>Activation de tes 100 000 tokens...';
-    let activated = false;
-    try { activated = await activateFree(sessionToken, userId, email); } catch(_){}
-
-    // 3a) Session immédiate (confirmation email désactivée) → on entre dans l'app
-    if (data.session) {
-      showOk('✅ C\'est parti ! Redirection vers ton espace...');
-      setTimeout(()=>{ location.href = DINARGPT_CONFIG.brand.appUrl; }, 700);
+    // 2) Connexion immédiate (le compte est déjà confirmé) → entrée dans l'app.
+    btn.innerHTML = '<span class="spinner"></span>Connexion à ton espace...';
+    const { error: signErr } = await SB.auth.signInWithPassword({ email, password: pw });
+    if (signErr) {
+      // Cas rare : le compte est créé mais la connexion échoue → repli sur login.
+      showOk('✅ Ton compte est prêt ! Connecte-toi pour accéder à tes 100 000 tokens.');
+      setTimeout(()=>{ location.href = 'login.html'; }, 2000);
       return;
     }
-
-    // 3b) Pas de session → confirmation email activée côté Supabase.
-    // Le membre gratuit est déjà créé : il suffit de confirmer puis se connecter.
-    if (activated) {
-      showOk('✅ Compte créé ! Vérifie ta boîte mail pour confirmer ton email, puis connecte-toi pour profiter de tes 100 000 tokens.');
-    } else {
-      showOk('✅ Compte créé ! Confirme ton email puis connecte-toi.');
-    }
-    setTimeout(()=>{ location.href = 'login.html'; }, 3500);
+    showOk('✅ C\'est parti ! Redirection vers ton espace...');
+    setTimeout(()=>{ location.href = DINARGPT_CONFIG.brand.appUrl; }, 700);
   } catch(e){
     showErr('❌ Erreur inattendue. Réessaie.');
     btn.disabled=false; btn.innerHTML=orig;

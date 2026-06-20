@@ -10,7 +10,7 @@
 
 import { getBearer, getUser } from '../../lib/auth.mjs';
 import { normalizePlan, priceForPlan } from '../../lib/models.mjs';
-import { insertSubscriptionRequest, getMember, upsertMember, getAuthUser, ensureFreeMember } from '../../lib/supabaseAdmin.mjs';
+import { insertSubscriptionRequest, getMember, upsertMember, getAuthUser, ensureFreeMember, adminCreateConfirmedUser } from '../../lib/supabaseAdmin.mjs';
 
 async function readBody(req) {
   if (req.body && typeof req.body === 'object') return req.body;
@@ -40,20 +40,40 @@ export default async function handler(req, res) {
     const a = await getAuthUser(body.userId);
     if (a && a.email && a.email.toLowerCase() === String(body.email).toLowerCase()) user = a;
   }
-  if (!user) return json(res, 401, { error: 'Non authentifié' });
-
   // ── ESSAI GRATUIT (freemium) ──────────────────────────────────────
-  // plan 'free' → on crée/active immédiatement un membre gratuit (100k tokens,
-  // accès à tous les modèles). Pas d'email équipe, pas de subscription_request
-  // (ce flux est réservé aux paiements). actif=true → entrée directe dans l'app.
-  if (normalizePlan(body.plan) === 'free' || String(body.plan).toLowerCase() === 'free') {
+  // plan 'free' → membre gratuit (100k tokens, tous les modèles), actif=true,
+  // entrée directe dans l'app. Pas d'email équipe, pas de subscription_request.
+  // Deux modes :
+  //  1) compte EXISTANT (session ou userId+email vérifiés) → on l'active en free.
+  //  2) NOUVEAU compte (email+password, sans session) → on le crée DÉJÀ confirmé
+  //     côté serveur (adminCreateConfirmedUser : AUCUN email de confirmation,
+  //     accès instantané) puis on l'active en free.
+  if (String(body.plan).toLowerCase() === 'free' || normalizePlan(body.plan) === 'free') {
     try {
-      const m = await ensureFreeMember({ user_id: user.id, email: user.email });
-      return json(res, 200, { success: true, free: true, actif: !!(m && m.actif) });
+      // Compte EXISTANT (session ou userId+email vérifiés plus haut) → activation.
+      if (user) {
+        const m = await ensureFreeMember({ user_id: user.id, email: user.email });
+        return json(res, 200, { success: true, free: true, created: false, actif: !!(m && m.actif) });
+      }
+      // Création de compte (mode freemium sans session)
+      const email = String(body.email || '').trim().toLowerCase();
+      const password = String(body.password || '');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json(res, 400, { error: 'Email invalide' });
+      if (password.length < 8) return json(res, 400, { error: 'Mot de passe : minimum 8 caractères' });
+
+      const created = await adminCreateConfirmedUser({ email, password });
+      if (created.exists) return json(res, 409, { error: 'Un compte existe déjà avec cet email.', exists: true });
+      if (!created.id) return json(res, 500, { error: 'Création du compte impossible', detail: (created.error || '').slice(0, 300) });
+
+      const m = await ensureFreeMember({ user_id: created.id, email });
+      return json(res, 200, { success: true, free: true, created: true, actif: !!(m && m.actif) });
     } catch (e) {
       return json(res, 500, { error: 'Activation de l\'essai gratuit impossible', detail: String(e.message || e).slice(0, 300) });
     }
   }
+
+  // ── Paiements (standard | pro | expert) : nécessite une identité ──
+  if (!user) return json(res, 401, { error: 'Non authentifié' });
 
   const plan = normalizePlan(body.plan);
   if (!VALID_PLANS.has(plan)) {
