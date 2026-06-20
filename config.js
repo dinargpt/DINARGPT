@@ -74,6 +74,26 @@ const DINARGPT_CONFIG = {
   //    alignés avec lib/models.mjs (PLAN_LIMITS) côté serveur.
   //    `messages` = ancien compteur mensuel (barre legacy de l'UI).
   plans: {
+    // ── ESSAI GRATUIT (freemium) ──────────────────────────────────
+    // Tout nouvel inscrit reçoit 100 000 tokens + accès à TOUS les modèles.
+    // Le coût réel reste ≈ 0,20 $ max grâce à la pondération (cf. tokens_meta).
+    // ⚠️ Nécessite docs/freemium.sql (contrainte members_plan_check + 'free').
+    free: {
+      label: 'Gratuit',
+      price: 0,
+      freeTrial: true,
+      premiumPerDay: 50,     // garde-fou de pic (le vrai plafond = le pool)
+      imagesPerMonth: 0,
+      files: false,
+      messages: 0,
+      tokens: 100000,        // pool d'essai (pondéré) — 100 000 tokens offerts
+      features: [
+        '100 000 tokens offerts',
+        'Accès à TOUTES les IA (ChatGPT, Claude, Gemini, DeepSeek)',
+        'Sans carte bancaire',
+        'Essai immédiat',
+      ]
+    },
     standard: {
       label: 'Standard',
       price: 990,            // DZD / mois
@@ -166,6 +186,7 @@ const DINARGPT_CONFIG = {
   brand: {
     name: 'DinarGPT',
     loginUrl:  'login.html',
+    signupUrl: 'signup.html',
     appUrl:    'app.html',
     homeUrl:   'index.html',
     agentsUrl: 'agents.html',

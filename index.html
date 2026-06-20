@@ -196,6 +196,22 @@
   margin-bottom:12px;
 }
 .btn-hero-reserve:hover{transform:translateY(-2px);box-shadow:0 12px 40px rgba(204,0,0,.5)}
+/* ── CTA freemium (essai gratuit) ── */
+.btn-hero-try{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  background:linear-gradient(135deg,#00C896,#00a87d);
+  color:#04130d;font-family:var(--fd);font-size:17px;font-weight:800;
+  padding:17px 32px;border-radius:12px;text-decoration:none;
+  transition:transform .15s,box-shadow .2s;
+  width:100%;max-width:520px;text-align:center;
+  box-shadow:0 8px 32px rgba(0,200,150,.32);
+  animation:fadeUp .6s .25s ease both;margin-bottom:10px;
+}
+.btn-hero-try:hover{transform:translateY(-2px);box-shadow:0 12px 40px rgba(0,200,150,.45)}
+.hero-try-sub{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:12.5px;color:var(--muted2);margin-bottom:10px;animation:fadeUp .6s .35s ease both}
+.hero-try-sub b{color:var(--accent);font-weight:700}
+.hero-reserve-2{display:inline-block;margin-top:12px;font-size:13px;font-weight:600;color:var(--muted2);text-decoration:none;border-bottom:1px dashed rgba(255,255,255,.22);padding-bottom:1px;transition:color .2s,border-color .2s}
+.hero-reserve-2:hover{color:var(--accent);border-color:var(--accent)}
 .btn-hero-free{
   background:white;color:#CC0000;
   font-size:11px;font-weight:800;
@@ -1641,8 +1657,8 @@ footer p{font-size:13px;color:var(--muted2)}
       </div>
     </li>
     <li><a href="login.html" class="nav-member" data-fr="Déjà membre" data-ar="لديك حساب" data-en="Already a member">Déjà membre</a></li>
-    <li><a href="#" class="nav-signup" onclick="openWaitlist(event)" data-fr="S'inscrire" data-ar="التسجيل" data-en="Sign up">S'inscrire</a></li>
-    <li><a href="#" class="nav-cta lang-el" onclick="openWaitlist(event)" data-fr="Réserver →" data-ar="احجز →" data-en="Reserve →">Réserver →</a></li>
+    <li><a href="#" class="nav-signup" onclick="openWaitlist(event)" data-fr="Réserver -20%" data-ar="احجز -20%" data-en="Reserve -20%">Réserver -20%</a></li>
+    <li><a href="signup.html" class="nav-cta lang-el" data-fr="🎁 Essai gratuit" data-ar="🎁 تجربة مجانية" data-en="🎁 Free trial">🎁 Essai gratuit</a></li>
   </ul>
   <!-- Hamburger -->
   <div class="hamburger" id="hamburger" onclick="toggleMobileNav()">
@@ -1663,7 +1679,8 @@ footer p{font-size:13px;color:var(--muted2)}
   <a href="#" onclick="openFAQ(event);closeMobileNav()">FAQ <span>→</span></a>
   <a href="#" onclick="openCGU(event);closeMobileNav()">CGU <span>→</span></a>
   <a href="login.html" onclick="closeMobileNav()">👤 Déjà membre — Se connecter <span>→</span></a>
-  <a href="#" class="mobile-cta" onclick="openWaitlist(event);closeMobileNav()">🔥 Réserver ma place — Gratuit</a>
+  <a href="signup.html" onclick="closeMobileNav()">🎁 Essai gratuit — 100 000 tokens offerts <span>→</span></a>
+  <a href="#" class="mobile-cta" onclick="openWaitlist(event);closeMobileNav()">🔥 Réserver l'offre -20% à vie</a>
 </div>
 
 <!-- HERO -->
@@ -1700,27 +1717,32 @@ footer p{font-size:13px;color:var(--muted2)}
       <span class="dim">Sans Visa. Payez en Dinars.</span>
     </h1>
 
-    <!-- OFFRE PROMO BOX -->
+    <!-- ══ CTA PRINCIPAL : ESSAI GRATUIT (proéminent, dès l'arrivée) ══ -->
+    <a href="signup.html" class="btn-hero-try" data-fr="Tester DinarGPT gratuitement →" data-ar="جرّب DinarGPT مجاناً →" data-en="Try DinarGPT for free →">
+      Tester DinarGPT gratuitement →
+    </a>
+    <div class="hero-try-sub">
+      <span data-fr="<b>100 000 tokens offerts</b> • Accès à tous les modèles IA • Sans carte bancaire" data-ar="<b>100,000 توكن مجاناً</b> • الوصول إلى كل نماذج الذكاء الاصطناعي • بدون بطاقة بنكية" data-en="<b>100,000 free tokens</b> • Access to all AI models • No credit card"><b>100 000 tokens offerts</b> • Accès à tous les modèles IA • Sans carte bancaire</span>
+    </div>
+    <div class="hero-reassure">
+      🔒 Aucun paiement aujourd'hui &nbsp;·&nbsp; Accès immédiat
+    </div>
+
+    <!-- OFFRE DE LANCEMENT (secondaire) : -20% à vie, 100 premières places -->
     <div class="hero-promo-box">
       <div class="hero-promo-top">
         <span class="hero-promo-fire">⏳</span>
-        <span class="hero-promo-title">Lancement dans <strong id="hero-cd-days">15</strong> jours</span>
+        <span class="hero-promo-title">Offre de lancement <strong>-20% à vie</strong></span>
         <span class="hero-promo-badge">-20% 🎁</span>
       </div>
-      <div class="hero-promo-desc">Réservez maintenant — <strong>les 100 premiers</strong> bénéficient d'une réduction exclusive à vie</div>
+      <div class="hero-promo-desc">En plus de l'essai gratuit — <strong>les 100 premiers</strong> bénéficient d'une réduction exclusive à vie</div>
       <div class="hero-promo-progress">
         <div class="hero-promo-bar">
           <div class="hero-promo-fill" style="width:47%"></div>
         </div>
         <div class="hero-promo-places"><span style="color:var(--accent);font-weight:700">47</span> / 100 places réservées</div>
       </div>
-    </div>
-
-    <a href="#" class="btn-hero-reserve" onclick="openWaitlist(event)">
-      🔥 Réserver ma place — <span class="btn-hero-free">GRATUIT</span>
-    </a>
-    <div class="hero-reassure">
-      🔒 Aucun paiement aujourd'hui &nbsp;·&nbsp; Confirmation par email immédiate
+      <a href="#" class="hero-reserve-2" onclick="openWaitlist(event)">🔥 Réserver ma place -20% à vie →</a>
     </div>
 
   </div>

@@ -151,6 +151,7 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 .sb-uinfo{flex:1;min-width:0}
 .sb-uemail{font-size:13px;color:var(--white);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sb-uplbl{font-size:11px;color:var(--muted)}
+.sb-free-badge{display:inline-block;margin-left:4px;background:rgba(0,200,150,.14);color:#00C896;border:1px solid rgba(0,200,150,.28);border-radius:99px;padding:1px 7px;font-size:9.5px;font-weight:700;letter-spacing:.02em;vertical-align:middle}
 .sb-pool{padding:6px 10px 4px}
 .sb-pool-top{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:5px}
 .sb-pool-info{cursor:help;opacity:.7;font-size:11px}
@@ -596,6 +597,27 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 .modal-btn.primary:hover{opacity:.85}
 .modal-btn.secondary{background:var(--input-bg);border:1px solid var(--border);color:var(--white)}
 .modal-btn.secondary:hover{background:var(--hover);border-color:var(--ai-color)}
+/* ── Mur de conversion (essai gratuit épuisé) ── */
+.cw-box{position:relative;max-width:460px;text-align:center;padding:32px 28px}
+.cw-close{position:absolute;top:14px;right:14px;background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer;padding:4px;line-height:1}
+.cw-close:hover{color:var(--white)}
+.cw-emoji{font-size:42px;margin-bottom:8px}
+.cw-title{font-family:var(--fd,'Bricolage Grotesque',sans-serif);font-size:23px;font-weight:800;color:var(--white);letter-spacing:-.5px;margin-bottom:10px}
+.cw-text{font-size:13.5px;color:var(--muted);line-height:1.6;margin-bottom:22px}
+.cw-text b{color:var(--white)}
+.cw-plans{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:22px;text-align:left}
+.cw-plan{position:relative;background:var(--input-bg,rgba(255,255,255,.04));border:1px solid var(--border);border-radius:13px;padding:13px 10px;cursor:pointer;transition:border-color .15s,transform .15s,box-shadow .15s}
+.cw-plan:hover{transform:translateY(-2px)}
+.cw-plan.active{border-color:#00C896;box-shadow:0 0 0 2px rgba(0,200,150,.18)}
+.cw-plan-pop{position:absolute;top:-8px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#CC0000,#FF1A1A);color:#fff;font-size:8px;font-weight:700;padding:2px 8px;border-radius:99px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+.cw-plan-name{font-family:var(--fd,'Bricolage Grotesque',sans-serif);font-weight:700;font-size:14px;color:var(--white);margin-bottom:3px}
+.cw-plan-price{font-size:15px;font-weight:800;color:#00C896;line-height:1.1}
+.cw-plan-price small{font-size:9px;color:var(--muted);font-weight:500;display:block;margin-top:1px}
+.cw-plan-tok{font-size:10.5px;color:var(--muted);margin-top:6px}
+.cw-cta{width:100%;background:linear-gradient(135deg,#00C896,#00a87d);color:#04130d;border:none;border-radius:12px;padding:14px;font-family:var(--fd,'Bricolage Grotesque',sans-serif);font-size:15px;font-weight:800;cursor:pointer;transition:transform .15s,box-shadow .2s;box-shadow:0 8px 24px rgba(0,200,150,.22)}
+.cw-cta:hover{transform:translateY(-1px);box-shadow:0 12px 32px rgba(0,200,150,.3)}
+.cw-foot{margin-top:14px;font-size:11px;color:var(--muted);line-height:1.5}
+@media(max-width:480px){.cw-plans{grid-template-columns:1fr;gap:7px}.cw-plan{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:11px 13px}.cw-plan-tok{margin-top:0}}
 /* Modale Personnalisation */
 .pz-box{max-width:520px;width:calc(100vw - 40px);max-height:88vh;overflow-y:auto}
 .pz-sub{font-size:13.5px;color:var(--muted);line-height:1.6;margin-bottom:18px}
@@ -1132,6 +1154,19 @@ Voulez-vous vraiment désactiver le Mode Auto ?</div>
       <button class="modal-btn secondary" onclick="closeAutoModeModal()">Continuer avec Mode Auto</button>
       <button class="modal-btn primary" onclick="disableAutoModeConfirmed()">Désactiver quand même</button>
     </div>
+  </div>
+</div>
+
+<!-- Mur de conversion : essai gratuit épuisé → bascule vers les offres payantes -->
+<div class="modal-overlay" id="conversionWall" onclick="if(event.target===this)closeConversionWall()">
+  <div class="modal-box cw-box">
+    <button class="cw-close" onclick="closeConversionWall()" title="Fermer">✕</button>
+    <div class="cw-emoji">🚀</div>
+    <div class="cw-title">Tu as aimé DinarGPT ?</div>
+    <div class="cw-text">Ton essai gratuit est terminé. Continue avec un abonnement et garde l'accès à <b>tous les modèles IA</b> (ChatGPT, Claude, Gemini, DeepSeek) — en DZD.</div>
+    <div class="cw-plans" id="cwPlans"></div>
+    <button class="cw-cta" id="cwCta" onclick="goSubscribe()">Choisir mon offre →</button>
+    <div class="cw-foot">💎 Paiement en Dinars · Edahabia · CIB · BaridiMob · annulable à tout moment</div>
   </div>
 </div>
 
@@ -2054,12 +2089,15 @@ function renderSb() {
 
   document.getElementById('sbNewIco').style.background = d.color;
 
+  const isFree = !!plan.freeTrial;
   document.getElementById('sbAv').textContent = (user.email||'?')[0].toUpperCase();
   document.getElementById('sbAv').style.background = d.color;
   document.getElementById('sbEmail').textContent = user.email||'';
-  document.getElementById('sbPlan').textContent = 'DinarGPT · '+plan.label;
+  // Libellé du plan + badge « Essai gratuit » pour les comptes free.
+  document.getElementById('sbPlan').innerHTML = 'DinarGPT · '+esc(plan.label)
+    + (isFree ? ' <span class="sb-free-badge">🎁 Essai gratuit</span>' : '');
 
-  // ── Pool de tokens mensuel (pondéré) ──
+  // ── Pool de tokens mensuel (pondéré) — « offerts » en mode essai ──
   const total=Number(plan.tokens)||0;
   const used=Math.max(0,Number(m.tokens_pool_used)||0);
   const remaining=Math.max(0,total-used);
@@ -2067,21 +2105,25 @@ function renderSb() {
   const poolEl=document.getElementById('sbPool');
   if(poolEl && total>0){
     poolEl.style.display='block';
-    document.getElementById('sbPoolLabel').textContent = fmtTokens(remaining)+' / '+fmtTokens(total)+' tokens';
+    document.getElementById('sbPoolLabel').textContent = fmtTokens(remaining)+' / '+fmtTokens(total)+' tokens'+(isFree?' offerts':'');
     const fill=document.getElementById('sbPoolFill');
     fill.style.width=Math.min(100,Math.round(pctU*100))+'%';
     fill.className='sb-pool-fill'+(remaining<=0?' full':(pctU>=DINARGPT_CONFIG.thresholds.warningAt?' warn':''));
   } else if(poolEl){ poolEl.style.display='none'; }
 
-  // Warning bar (basée sur le pool de tokens)
-  const wb=document.getElementById('warnbar'), wt=document.getElementById('warnTxt');
-  document.getElementById('warnCta').style.background = d.color;
+  // Warning bar (basée sur le pool de tokens) — messages dédiés à l'essai gratuit.
+  const wb=document.getElementById('warnbar'), wt=document.getElementById('warnTxt'), wc=document.getElementById('warnCta');
+  wc.style.background = d.color;
   if (remaining<=0) {
     wb.className='warnbar show red';
-    wt.textContent=t('warn_eco');
+    wt.textContent = isFree ? '🎁 Ton essai gratuit est terminé — passe Premium pour continuer'
+                            : t('warn_eco');
+    wc.textContent = isFree ? 'Voir les offres →' : t('ttl_recharge');
   } else if (pctU>=DINARGPT_CONFIG.thresholds.warningAt) {
     wb.className='warnbar show yellow';
-    wt.textContent=t('warn_pct').replace('{n}', Math.round(pctU*100));
+    wt.textContent = isFree ? ('Plus que '+fmtTokens(remaining)+' tokens — pense à passer Premium')
+                            : t('warn_pct').replace('{n}', Math.round(pctU*100));
+    wc.textContent = isFree ? 'Passer Premium →' : t('ttl_recharge');
   } else { wb.className='warnbar'; }
 }
 
@@ -2269,6 +2311,14 @@ async function sendMsg() {
   const ta=document.getElementById('inputTA');
   const text=ta.value.trim();
   if(!text)return;
+
+  // Essai gratuit épuisé → mur de conversion (l'utilisateur reste connecté,
+  // voit son historique, mais ne peut plus envoyer tant qu'il n'a pas souscrit).
+  if (isFreeMember()) {
+    const tot=Number((DINARGPT_CONFIG.plans[member.plan]||{}).tokens)||0;
+    if (tot>0 && (Number(member.tokens_pool_used)||0) >= tot) { showConversionWall(); return; }
+  }
+
   setEmpty(false);                     // §1 : bascule en layout conversation dès le 1er envoi
   ta.value='';autoH(ta);
 
@@ -2402,7 +2452,11 @@ async function callAI(userText, brandOverride) {
       let upgrade = false;
       try { const e = await res.json(); if (e && e.error) msg = e.error; if (e && e.upgrade) upgrade = true; } catch(_){}
       if (res.status === 401) msg = 'Session expirée — reconnecte-toi.';
-      if (res.status === 402) { try{ refreshTokenPool(); }catch(_){}; appendUpgrade(msg); return; }   // pool de tokens épuisé → CTA upgrade
+      if (res.status === 402) {                                            // pool de tokens épuisé
+        try{ refreshTokenPool(); }catch(_){}
+        if (isFreeMember()) { showConversionWall(); } else { appendUpgrade(msg); }
+        return;
+      }
       if (res.status === 403 && upgrade) { appendUpgrade(msg); return; }   // §8 : modèle réservé → CTA upgrade
       appendErr('❌ ' + msg);
       return;
@@ -2780,6 +2834,37 @@ function appendUpgrade(msg) {
   wrap.appendChild(el);scrollBot();
 }
 
+// ── Mur de conversion (essai gratuit épuisé) ──────────────────────
+// Compte free dont le pool de 100k tokens est épuisé. L'utilisateur reste
+// connecté et voit son historique, mais ne peut plus envoyer tant qu'il n'a
+// pas souscrit. Affiche les 3 paliers payants depuis config.js.
+let cwSelectedPlan = 'pro';
+function isFreeMember(){ try{ return !!(DINARGPT_CONFIG.plans[member && member.plan]||{}).freeTrial; }catch(_){ return false; } }
+function showConversionWall(){
+  const wrap=document.getElementById('cwPlans');
+  if(wrap){
+    const order=['standard','pro','expert'];
+    wrap.innerHTML=order.map(k=>{
+      const p=DINARGPT_CONFIG.plans[k]||{};
+      const price=(p.price||0).toLocaleString('fr-FR');
+      const tok=fmtTokens(p.tokens||0);
+      return `<div class="cw-plan${k===cwSelectedPlan?' active':''}" data-plan="${k}" onclick="selectCwPlan('${k}')">`
+        + (p.popular?'<span class="cw-plan-pop">Populaire</span>':'')
+        + `<div class="cw-plan-name">${esc(p.label||k)}</div>`
+        + `<div class="cw-plan-price">${price} <small>DZD / mois</small></div>`
+        + `<div class="cw-plan-tok">${tok} tokens</div>`
+        + `</div>`;
+    }).join('');
+  }
+  document.getElementById('conversionWall').classList.add('show');
+}
+function closeConversionWall(){ document.getElementById('conversionWall').classList.remove('show'); }
+function selectCwPlan(k){
+  cwSelectedPlan=k;
+  document.querySelectorAll('#cwPlans .cw-plan').forEach(b=>b.classList.toggle('active', b.dataset.plan===k));
+}
+function goSubscribe(){ location.href='subscribe.html?plan='+encodeURIComponent(cwSelectedPlan||'pro'); }
+
 function renderAllMsgs() {
   setEmpty(false);
   const d=AI[member.ai_choice]||AI.chatgpt;
@@ -2870,6 +2955,8 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     const modal = document.getElementById('autoModeConfirmModal');
     if (modal?.classList.contains('show')) closeAutoModeModal();
+    const cw = document.getElementById('conversionWall');
+    if (cw?.classList.contains('show')) closeConversionWall();
   }
 });
 
@@ -2910,6 +2997,8 @@ function autoH(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeig
 function onKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();}}
 async function doLogout(){await SB.auth.signOut();location.href=DINARGPT_CONFIG.brand.loginUrl;}
 function doRecharge(){
+  // Compte free → mur de conversion (choix d'une offre payante).
+  if (isFreeMember()) { showConversionWall(); return; }
   // Recharge / changement de palier → tunnel d'abonnement SlickPay
   const plan = (member && member.plan) ? member.plan : 'pro';
   location.href = 'subscribe.html?plan=' + encodeURIComponent(plan);

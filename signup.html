@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DinarGPT — Essai gratuit (100 000 tokens offerts)</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='80' font-size='80'%3E💎%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Bricolage+Grotesque:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0A0A0A;--bg2:#111;--bg3:#161616;--accent:#00C896;--accent2:#00FF9D;
+  --white:#ECEAE5;--muted:#5A5A5A;--muted2:#888;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.12);
+  --red:#CC0000;--red2:#FF1A1A;
+  --fd:'Bricolage Grotesque',sans-serif;--fb:'Inter',sans-serif;
+}
+body{background:var(--bg);color:var(--white);font-family:var(--fb);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;-webkit-font-smoothing:antialiased}
+.bg-grid{position:fixed;inset:0;z-index:0;background-image:linear-gradient(rgba(0,200,150,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,200,150,0.03) 1px,transparent 1px);background-size:60px 60px}
+.bg-glow{position:fixed;inset:0;z-index:0;background:radial-gradient(ellipse 60% 50% at 50% 50%,rgba(0,200,150,0.07) 0%,transparent 70%)}
+.card{position:relative;z-index:1;width:100%;max-width:430px;background:var(--bg2);border:1px solid var(--border2);border-radius:24px;padding:36px 32px;box-shadow:0 32px 80px rgba(0,0,0,.5)}
+.logo{display:flex;align-items:center;gap:10px;margin-bottom:20px;text-decoration:none}
+.logo-icon{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--red),var(--red2));display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;color:#fff}
+.logo-text{font-family:var(--fd);font-size:22px;font-weight:800;color:var(--white);letter-spacing:-.5px}
+.logo-text span{color:var(--accent)}
+.badge{display:inline-flex;align-items:center;gap:6px;background:rgba(0,200,150,.08);border:1px solid rgba(0,200,150,.22);border-radius:100px;padding:5px 12px;font-size:11px;font-weight:700;color:var(--accent);letter-spacing:.03em;text-transform:uppercase;margin-bottom:16px}
+.badge::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent)}
+.card-title{font-family:var(--fd);font-size:24px;font-weight:800;letter-spacing:-.5px;margin-bottom:8px;line-height:1.2}
+.card-sub{font-size:13px;color:var(--muted2);margin-bottom:18px;line-height:1.55}
+.perks{list-style:none;display:flex;flex-direction:column;gap:7px;margin-bottom:22px}
+.perks li{font-size:12.5px;color:#cfcdc8;padding-left:22px;position:relative}
+.perks li::before{content:'✓';position:absolute;left:0;color:var(--accent);font-weight:800}
+.perks li b{color:var(--white)}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.label{font-size:11px;font-weight:600;color:var(--muted2);letter-spacing:.06em;text-transform:uppercase}
+.input{background:var(--bg3);border:1px solid var(--border2);border-radius:10px;padding:12px 14px;color:var(--white);font-family:var(--fb);font-size:14px;outline:none;transition:border-color .2s,box-shadow .2s;width:100%}
+.input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,200,150,.1)}
+.input::placeholder{color:var(--muted)}
+.btn{width:100%;background:linear-gradient(135deg,var(--accent),#00a87d);color:#04130d;border:none;border-radius:12px;padding:14px;font-family:var(--fd);font-size:15px;font-weight:800;cursor:pointer;transition:transform .15s,box-shadow .2s,opacity .2s;margin-top:6px;box-shadow:0 8px 24px rgba(0,200,150,.22)}
+.btn:hover{transform:translateY(-1px);box-shadow:0 12px 32px rgba(0,200,150,.3)}
+.btn:disabled{opacity:.5;cursor:default;transform:none;box-shadow:none}
+.spinner{width:16px;height:16px;border:2px solid rgba(0,0,0,.25);border-top-color:#04130d;border-radius:50%;animation:spin .7s linear infinite;display:inline-block;vertical-align:middle;margin-right:8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.msg{font-size:13px;border-radius:10px;padding:10px 12px;margin-bottom:14px;display:none;line-height:1.5}
+.msg.show{display:block}
+.msg.err{background:rgba(204,0,0,.12);border:1px solid rgba(255,26,26,.3);color:#ff8080}
+.msg.ok{background:rgba(0,200,150,.1);border:1px solid rgba(0,200,150,.3);color:var(--accent2)}
+.secure{margin-top:14px;text-align:center;font-size:11px;color:var(--muted);line-height:1.5}
+.foot{margin-top:16px;text-align:center;font-size:12.5px;color:var(--muted2)}
+.foot a{color:var(--accent);text-decoration:none;font-weight:600}
+@media(max-width:480px){.card{padding:28px 20px;border-radius:20px}}
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="bg-glow"></div>
+<div class="card">
+  <a href="index.html" class="logo"><span class="logo-icon">D</span><span class="logo-text">Dinar<span>GPT</span></span></a>
+
+  <div class="badge">Essai gratuit</div>
+  <div class="card-title">Teste DinarGPT gratuitement 🚀</div>
+  <div class="card-sub">Crée ton compte et commence tout de suite — aucune carte bancaire requise.</div>
+
+  <ul class="perks">
+    <li><b>100 000 tokens offerts</b></li>
+    <li>Accès à <b>toutes les IA</b> (ChatGPT, Claude, Gemini, DeepSeek)</li>
+    <li>Sans carte bancaire · en DZD</li>
+  </ul>
+
+  <div class="msg err" id="errMsg"></div>
+  <div class="msg ok" id="okMsg"></div>
+
+  <div id="formBlock">
+    <div class="field"><label class="label">Email</label><input class="input" type="email" id="email" placeholder="ton@email.com" autocomplete="email"></div>
+    <div class="field"><label class="label">Mot de passe</label><input class="input" type="password" id="password" placeholder="Minimum 8 caractères" autocomplete="new-password"></div>
+    <div class="field"><label class="label">Confirmer le mot de passe</label><input class="input" type="password" id="password2" placeholder="Répète ton mot de passe" autocomplete="new-password"></div>
+
+    <button class="btn" id="authBtn" onclick="submitSignup()">Commencer gratuitement →</button>
+    <div class="secure">🔒 100 000 tokens offerts · sans carte bancaire · annulable à tout moment<br>En continuant, tu acceptes les <a href="terms.html" style="color:var(--accent);text-decoration:none">conditions d'utilisation</a>.</div>
+  </div>
+
+  <div class="foot">Déjà un compte ? <a href="login.html">Se connecter</a></div>
+</div>
+
+<script>
+const SB = supabase.createClient(DINARGPT_CONFIG.supabase.url, DINARGPT_CONFIG.supabase.anonKey);
+
+function showErr(m){const e=document.getElementById('errMsg');e.textContent=m;e.classList.add('show');document.getElementById('okMsg').classList.remove('show');}
+function showOk(m){const e=document.getElementById('okMsg');e.textContent=m;e.classList.add('show');document.getElementById('errMsg').classList.remove('show');}
+function clearMsg(){document.getElementById('errMsg').classList.remove('show');document.getElementById('okMsg').classList.remove('show');}
+
+// Active l'essai gratuit côté serveur (service_role) : crée/active un membre
+// 'free' (100k tokens, tous les modèles). Marche avec OU sans session.
+async function activateFree(token, userId, email){
+  const headers = { 'Content-Type':'application/json' };
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  const res = await fetch('/api/subscription/request', {
+    method:'POST',
+    headers,
+    body: JSON.stringify({ plan:'free', userId, email })
+  });
+  return res.ok;
+}
+
+async function submitSignup(){
+  clearMsg();
+  const email = document.getElementById('email').value.trim();
+  const pw  = document.getElementById('password').value;
+  const pw2 = document.getElementById('password2').value;
+  const btn = document.getElementById('authBtn');
+  if(!email || !pw){ showErr('Remplis tous les champs.'); return; }
+  if(pw.length < 8){ showErr('Mot de passe : minimum 8 caractères.'); return; }
+  if(pw !== pw2){ showErr('Les mots de passe ne correspondent pas.'); return; }
+
+  btn.disabled = true; const orig = btn.textContent; btn.innerHTML = '<span class="spinner"></span>Création de ton compte...';
+  try{
+    // 1) Création du compte Supabase
+    const { data, error } = await SB.auth.signUp({ email, password: pw });
+    if(error){
+      if(String(error.message).toLowerCase().includes('already')){
+        showErr('Un compte existe déjà avec cet email. Connecte-toi.');
+      } else {
+        showErr('❌ ' + error.message);
+      }
+      btn.disabled=false; btn.innerHTML=orig; return;
+    }
+
+    const userId = data.user?.id;
+    const sessionToken = data.session?.access_token || null;
+    // L'utilisateur a accepté les CGU en s'inscrivant → évite le détour terms.html.
+    try { localStorage.setItem('dinargpt_terms_accepted','1.0'); } catch(_){}
+
+    // 2) Activation de l'essai gratuit (membre 'free' actif, 100k tokens)
+    btn.innerHTML = '<span class="spinner"></span>Activation de tes 100 000 tokens...';
+    let activated = false;
+    try { activated = await activateFree(sessionToken, userId, email); } catch(_){}
+
+    // 3a) Session immédiate (confirmation email désactivée) → on entre dans l'app
+    if (data.session) {
+      showOk('✅ C\'est parti ! Redirection vers ton espace...');
+      setTimeout(()=>{ location.href = DINARGPT_CONFIG.brand.appUrl; }, 700);
+      return;
+    }
+
+    // 3b) Pas de session → confirmation email activée côté Supabase.
+    // Le membre gratuit est déjà créé : il suffit de confirmer puis se connecter.
+    if (activated) {
+      showOk('✅ Compte créé ! Vérifie ta boîte mail pour confirmer ton email, puis connecte-toi pour profiter de tes 100 000 tokens.');
+    } else {
+      showOk('✅ Compte créé ! Confirme ton email puis connecte-toi.');
+    }
+    setTimeout(()=>{ location.href = 'login.html'; }, 3500);
+  } catch(e){
+    showErr('❌ Erreur inattendue. Réessaie.');
+    btn.disabled=false; btn.innerHTML=orig;
+  }
+}
+
+// Entrée clavier
+document.addEventListener('keydown', e => { if(e.key==='Enter') submitSignup(); });
+
+// Déjà connecté → aller directement à l'app
+(async()=>{
+  const { data:{ session } } = await SB.auth.getSession();
+  if(session){ location.href = DINARGPT_CONFIG.brand.appUrl; }
+})();
+</script>
+</body>
+</html>
