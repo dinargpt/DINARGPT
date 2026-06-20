@@ -76,17 +76,18 @@ const DINARGPT_CONFIG = {
   plans: {
     standard: {
       label: 'Standard',
-      price: 990,            // DZD / mois (à confirmer)
-      premiumPerDay: 2,      // essai limité de premium
+      price: 990,            // DZD / mois
+      premiumPerDay: 2,      // garde-fou de pic journalier (non affiché)
       imagesPerMonth: 0,
       files: false,
-      messages: 60,          // barre legacy
+      messages: 60,          // barre legacy (déprécié)
+      tokens: 1000000,       // pool de tokens / mois (pondéré, cf. tokens_meta)
       features: [
-        'Toutes les IA visibles',
-        'Modèles rapides illimités (DeepSeek, Gemini Flash)',
-        'Essai limité des modèles premium',
-        'Historique des conversations',
-        'Support par email',
+        'Toutes les IA (ChatGPT, Claude, Gemini, DeepSeek)',
+        '1 000 000 tokens / mois',
+        'Modèles éco rapides (consomment très peu)',
+        'Edahabia · CIB · BaridiMob',
+        'Facture officielle DZD',
       ]
     },
     pro: {
@@ -97,13 +98,13 @@ const DINARGPT_CONFIG = {
       imagesPerMonth: 50,
       files: true,
       messages: 600,
+      tokens: 3000000,
       features: [
-        'Modèles premium (GPT-5, Claude, Gemini Pro) + rapides',
-        '~20 messages premium / jour',
-        'Messages rapides illimités',
+        'Modèles premium : GPT-5, Claude, Gemini Pro',
+        '3 000 000 tokens / mois',
         '50 images / mois',
         'Génération de fichiers (Excel, Word, PPT, PDF)',
-        'Support prioritaire WhatsApp',
+        'Support WhatsApp prioritaire',
       ]
     },
     expert: {
@@ -114,15 +115,37 @@ const DINARGPT_CONFIG = {
       video: 10,
       files: true,
       messages: 3000,
+      tokens: 6000000,
       features: [
         'Toutes les IA + Multi-AI',
-        '~100 messages premium / jour',
-        'Messages rapides illimités',
-        '200 images / mois',
-        'Vidéo (10 / mois)',
+        '6 000 000 tokens / mois',
+        '200 images / mois + vidéo (10/mois)',
         'Génération de fichiers (Excel, Word, PPT, PDF)',
         'Support dédié 24/7',
       ]
+    },
+  },
+
+  // ── POOL DE TOKENS PONDÉRÉ (MIROIR d'affichage) ───────────────────
+  // ⚠️ La FACTURATION utilise lib/models.mjs (serveur) — source de vérité.
+  //    Ce miroir sert UNIQUEMENT à l'UI (badge « consomme Nx », tooltips).
+  //    Garder synchronisé avec MODEL_WEIGHTS de lib/models.mjs.
+  tokens_meta: {
+    referenceCostPer1M: 2,            // $/1M — base du dimensionnement du pool
+    note: 'Un seul pool, tous les modèles. Les modèles avancés consomment plus vite (ils sont plus puissants).',
+    weights: {
+      'deepseek-chat': 0.15,
+      'deepseek-reasoner': 0.5,
+      'deepseek/deepseek-non-thinking-v3.2-exp': 0.15,
+      'gemini-2.5-flash': 1,
+      'google/gemini-3-5-flash': 1,
+      'openai/gpt-5-mini-2025-08-07': 1,
+      'claude-haiku-4-5': 2,
+      'google/gemini-3-1-pro-preview': 4,
+      'openai/gpt-5-1': 5.5,
+      'openai/gpt-5-2': 5.5,
+      'anthropic/claude-sonnet-4-6-20260218': 5.5,
+      'claude-opus-4-8': 9,
     },
   },
 

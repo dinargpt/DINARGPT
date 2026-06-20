@@ -9,9 +9,10 @@
 // • Relaie le flux SSE tel quel au navigateur.
 // ════════════════════════════════════════════════════════════════
 
-import { AIMLAPI_BASE, MODELS, classifyTier, pickModel, isPremiumModel, hasVision, isAllowedModel, limitsForPlan, isModelAllowedForPlan, isVisionCapable } from '../lib/models.mjs';
+import { AIMLAPI_BASE, MODELS, classifyTier, pickModel, isPremiumModel, hasVision, isAllowedModel, limitsForPlan, isModelAllowedForPlan, isVisionCapable, weightForModel, weightedTokens } from '../lib/models.mjs';
 import { getBearer, getUser } from '../lib/auth.mjs';
 import { checkPremium, incrPremium } from '../lib/quota.mjs';
+import { getTokenPool, consumeTokenPool } from '../lib/tokenPool.mjs';
 import { apiKey, GLOBAL_SYSTEM_PROMPT, chatComplete } from '../lib/aimlapi.mjs';
 import { tavilySearch, buildSearchContext } from '../lib/webSearch.mjs';
 
@@ -114,7 +115,7 @@ export default async function handler(req) {
     model = pickModel({ tier: 'premium', aiChoice, vision: true });
   }
 
-  // — Quota premium / jour —
+  // — Quota premium / jour (garde-fou de pic journalier) —
   let degraded = false;
   if (isPremiumModel(model)) {
     const limit = limitsForPlan(user.plan).premiumPerDay;
@@ -126,6 +127,18 @@ export default async function handler(req) {
     } else {
       await incrPremium(user.id);
     }
+  }
+
+  // — Pool de tokens MENSUEL pondéré (protège la marge 50%) —
+  // Pré-contrôle : pool épuisé → on bloque proprement (message clair).
+  // Fail-open : si la DB ne répond pas / colonnes absentes → on n'enforce pas.
+  const pool = await getTokenPool(user.id, user.plan);
+  if (pool.enforced && !pool.allowed) {
+    return json(402, {
+      error: 'Quota mensuel de tokens atteint. Passe à un palier supérieur ou attends le renouvellement.',
+      upgrade: true, poolExhausted: true,
+      pool: { used: pool.used, total: pool.total, remaining: 0, reset_at: pool.reset_at },
+    });
   }
 
   // — Recherche Web (Tavily) optionnelle —
@@ -167,6 +180,8 @@ export default async function handler(req) {
   upstreamMessages.push(...messages);
 
   // — Appel AI/ML API (streaming) —
+  // include_usage : l'API ajoute un dernier chunk avec le décompte exact de
+  // tokens → on l'intercepte pour déduire le pool pondéré (sans modifier le flux).
   let upstream;
   try {
     upstream = await fetch(`${AIMLAPI_BASE}/chat/completions`, {
@@ -175,7 +190,7 @@ export default async function handler(req) {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${apiKey()}`,
       },
-      body: JSON.stringify({ model, messages: upstreamMessages, stream: true }),
+      body: JSON.stringify({ model, messages: upstreamMessages, stream: true, stream_options: { include_usage: true } }),
     });
   } catch (e) {
     return json(502, { error: 'AI/ML API injoignable', detail: String(e).slice(0, 300) });
@@ -186,7 +201,48 @@ export default async function handler(req) {
     return json(upstream.status || 502, { error: 'Erreur AI/ML API', detail: t.slice(0, 500) });
   }
 
-  return new Response(upstream.body, {
+  // Estimation de repli (si l'API ne renvoie pas `usage`) : input ≈ taille des
+  // messages / 4 ; output ≈ caractères streamés / 4.
+  const approxInputChars = upstreamMessages.reduce((n, m) => {
+    if (typeof m.content === 'string') return n + m.content.length;
+    if (Array.isArray(m.content)) return n + m.content.reduce((s, c) => s + (c?.text ? c.text.length : 0), 0);
+    return n;
+  }, 0);
+
+  // TransformStream : relaie le flux INCHANGÉ au navigateur, capte `usage`, et
+  // déduit le pool pondéré à la fin (best-effort, n'altère jamais la réponse).
+  const dec = new TextDecoder();
+  let usagePrompt = 0, usageCompletion = 0, usageTotal = 0, outChars = 0, tail = '';
+  const meter = new TransformStream({
+    transform(chunk, controller) {
+      controller.enqueue(chunk); // passthrough strict
+      try {
+        const text = dec.decode(chunk, { stream: true });
+        outChars += text.length;
+        tail = (tail + text).slice(-6000);
+        const mU = tail.match(/"usage"\s*:\s*\{[^}]*\}/);
+        if (mU) {
+          const seg = mU[0];
+          const p = seg.match(/"prompt_tokens"\s*:\s*(\d+)/);
+          const c = seg.match(/"completion_tokens"\s*:\s*(\d+)/);
+          const t = seg.match(/"total_tokens"\s*:\s*(\d+)/);
+          if (p) usagePrompt = Number(p[1]);
+          if (c) usageCompletion = Number(c[1]);
+          if (t) usageTotal = Number(t[1]);
+        }
+      } catch (_) { /* le comptage ne doit jamais casser le flux */ }
+    },
+    async flush() {
+      try {
+        let total = usageTotal || (usagePrompt + usageCompletion);
+        if (!total) total = Math.round((approxInputChars + outChars) / 4); // repli
+        const weighted = weightedTokens(model, total);
+        if (pool.enforced) await consumeTokenPool(user.id, pool.used, weighted);
+      } catch (_) { /* best-effort */ }
+    },
+  });
+
+  return new Response(upstream.body.pipeThrough(meter), {
     status: 200,
     headers: {
       'Content-Type': 'text/event-stream; charset=utf-8',
@@ -195,6 +251,10 @@ export default async function handler(req) {
       'X-DinarGPT-Model': model,
       'X-DinarGPT-Degraded': degraded ? '1' : '0',
       'X-DinarGPT-WebSearch': webSearchUsed ? '1' : '0',
+      'X-DinarGPT-Weight': String(weightForModel(model)),
+      'X-DinarGPT-Pool-Total': String(pool.total || 0),
+      'X-DinarGPT-Pool-Used': String(pool.used || 0),
+      'X-DinarGPT-Pool-Enforced': pool.enforced ? '1' : '0',
     },
   });
 }

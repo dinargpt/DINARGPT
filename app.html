@@ -151,6 +151,13 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
 .sb-uinfo{flex:1;min-width:0}
 .sb-uemail{font-size:13px;color:var(--white);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sb-uplbl{font-size:11px;color:var(--muted)}
+.sb-pool{padding:6px 10px 4px}
+.sb-pool-top{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:5px}
+.sb-pool-info{cursor:help;opacity:.7;font-size:11px}
+.sb-pool-track{height:5px;border-radius:99px;background:var(--overlay);overflow:hidden}
+.sb-pool-fill{height:100%;border-radius:99px;background:var(--ai-color,#10a37f);transition:width .3s,background .3s}
+.sb-pool-fill.warn{background:#f59e0b}
+.sb-pool-fill.full{background:#ef4444}
 .sb-ulogout{background:none;border:none;cursor:pointer;color:var(--muted);padding:6px;border-radius:6px;flex-shrink:0;transition:color .12s,background .12s;min-width:28px;display:inline-flex;align-items:center;justify-content:center}
 .sb-ulogout:hover{color:var(--white);background:var(--overlay)}
 .sb-logout:hover{color:var(--red);background:rgba(239,68,68,.1)}
@@ -966,6 +973,14 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);-webkit-font-
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6 2H3a1 1 0 00-1 1v10a1 1 0 001 1h3M11 11l3-3-3-3M14 8H6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </button>
+      <!-- Pool de tokens mensuel (pondéré : les modèles avancés consomment plus vite) -->
+      <div class="sb-pool" id="sbPool" style="display:none">
+        <div class="sb-pool-top">
+          <span id="sbPoolLabel">—</span>
+          <span class="sb-pool-info" id="sbPoolInfo" title="Un seul pool pour tous les modèles. Les modèles avancés (Claude, GPT-5) le consomment plus vite — c'est normal, ils sont plus puissants.">ⓘ</span>
+        </div>
+        <div class="sb-pool-track"><div class="sb-pool-fill" id="sbPoolFill"></div></div>
+      </div>
     </div>
   </nav>
 
@@ -2025,10 +2040,17 @@ function applyTheme(ai) {
 // ════════════════════════════════════════════════════════════════
 // SIDEBAR RENDER
 // ════════════════════════════════════════════════════════════════
+// Formate un nombre de tokens : 3 000 000 → "3M", 2 450 000 → "2,45M", 980000 → "980k".
+function fmtTokens(n){
+  n=Math.max(0,Math.round(Number(n)||0));
+  if(n>=1000000){ const v=n/1000000; return (v>=10?Math.round(v):Math.round(v*100)/100).toString().replace('.',',')+'M'; }
+  if(n>=1000) return Math.round(n/1000)+'k';
+  return String(n);
+}
+
 function renderSb() {
   const m=member, d=AI[curBrand]||AI.chatgpt;   // tint = moteur actif de l'EngineBar (identité = DinarGPT)
-  const plan=DINARGPT_CONFIG.plans[m.plan]||{messages:150,label:m.plan};
-  const pctU=(plan.messages-m.messages_restants)/plan.messages;
+  const plan=DINARGPT_CONFIG.plans[m.plan]||{tokens:1000000,label:m.plan};
 
   document.getElementById('sbNewIco').style.background = d.color;
 
@@ -2037,16 +2059,39 @@ function renderSb() {
   document.getElementById('sbEmail').textContent = user.email||'';
   document.getElementById('sbPlan').textContent = 'DinarGPT · '+plan.label;
 
-  // Warning bar
+  // ── Pool de tokens mensuel (pondéré) ──
+  const total=Number(plan.tokens)||0;
+  const used=Math.max(0,Number(m.tokens_pool_used)||0);
+  const remaining=Math.max(0,total-used);
+  const pctU= total>0 ? used/total : 0;
+  const poolEl=document.getElementById('sbPool');
+  if(poolEl && total>0){
+    poolEl.style.display='block';
+    document.getElementById('sbPoolLabel').textContent = fmtTokens(remaining)+' / '+fmtTokens(total)+' tokens';
+    const fill=document.getElementById('sbPoolFill');
+    fill.style.width=Math.min(100,Math.round(pctU*100))+'%';
+    fill.className='sb-pool-fill'+(remaining<=0?' full':(pctU>=DINARGPT_CONFIG.thresholds.warningAt?' warn':''));
+  } else if(poolEl){ poolEl.style.display='none'; }
+
+  // Warning bar (basée sur le pool de tokens)
   const wb=document.getElementById('warnbar'), wt=document.getElementById('warnTxt');
   document.getElementById('warnCta').style.background = d.color;
-  if (m.messages_restants<=0) {
+  if (remaining<=0) {
     wb.className='warnbar show red';
     wt.textContent=t('warn_eco');
   } else if (pctU>=DINARGPT_CONFIG.thresholds.warningAt) {
     wb.className='warnbar show yellow';
     wt.textContent=t('warn_pct').replace('{n}', Math.round(pctU*100));
   } else { wb.className='warnbar'; }
+}
+
+// Recharge le pool de tokens depuis Supabase et rafraîchit la barre.
+// Appelé après chaque réponse IA (le serveur a déduit la consommation pondérée).
+async function refreshTokenPool(){
+  try{
+    const { data } = await SB.from('members').select('tokens_pool_used').eq('user_id',user.id).single();
+    if(data && typeof data.tokens_pool_used!=='undefined'){ member.tokens_pool_used=data.tokens_pool_used; renderSb(); }
+  }catch(_){}
 }
 
 // ════════════════════════════════════════════════════════════════
@@ -2241,7 +2286,8 @@ async function sendMsg() {
     showToast(t('ts_files_ignored').replace('{f}', badDocs.map(a => a.name).join(', ')));
   }
 
-  const isEco=member.messages_restants<=0;
+  const _planTok=(DINARGPT_CONFIG.plans[member.plan]||{}).tokens||0;
+  const isEco=_planTok>0 && (Number(member.tokens_pool_used)||0)>=_planTok;   // pool épuisé
   if(isEco){ecoCount++;if(ecoCount%DINARGPT_CONFIG.thresholds.reminderEvery===0)addEcoBar();}
 
   msgs.push({role:'user',content:text});
@@ -2356,6 +2402,7 @@ async function callAI(userText, brandOverride) {
       let upgrade = false;
       try { const e = await res.json(); if (e && e.error) msg = e.error; if (e && e.upgrade) upgrade = true; } catch(_){}
       if (res.status === 401) msg = 'Session expirée — reconnecte-toi.';
+      if (res.status === 402) { try{ refreshTokenPool(); }catch(_){}; appendUpgrade(msg); return; }   // pool de tokens épuisé → CTA upgrade
       if (res.status === 403 && upgrade) { appendUpgrade(msg); return; }   // §8 : modèle réservé → CTA upgrade
       appendErr('❌ ' + msg);
       return;
@@ -2518,12 +2565,9 @@ async function callAI(userText, brandOverride) {
     if(reply){
       msgs.push({role:'assistant',content:reply});
       await saveMsgDB('assistant',reply);
-      // Compteur legacy de l'UI (le quota réel est appliqué côté serveur)
-      if(member.messages_restants>0){
-        member.messages_restants=Math.max(0,member.messages_restants-1);
-        await SB.from('members').update({messages_restants:member.messages_restants}).eq('user_id',user.id);
-        renderSb();
-      }
+      // Pool de tokens : le serveur a déduit la consommation pondérée →
+      // on relit la valeur à jour et on rafraîchit la barre.
+      refreshTokenPool();
       if(msgs.length===2) updateTitle(userText, reply);   // titre IA (fire-and-forget)
 
       // Indicateur discret Mode Auto (si appliqué ET si pas silent)
