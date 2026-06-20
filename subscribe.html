@@ -27,6 +27,15 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);min-height:10
 .logo-icon{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--red),var(--red2));display:flex;align-items:center;justify-content:center;font-size:20px}
 .logo-text{font-family:var(--fd);font-size:22px;font-weight:800;color:var(--white);letter-spacing:-.5px}
 .logo-text span{color:var(--accent)}
+.choose-title{font-family:var(--fd);font-size:15px;font-weight:700;margin-bottom:10px}
+.plan-choose{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px}
+.pc-opt{position:relative;background:var(--bg3);border:1px solid var(--border2);border-radius:14px;padding:13px 6px 11px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;font-family:var(--fb);color:var(--muted2);transition:border-color .15s,background .15s,color .15s}
+.pc-opt:hover{border-color:var(--accent)}
+.pc-opt.active{border-color:var(--accent);background:rgba(0,200,150,.08);color:var(--white);box-shadow:0 0 0 3px rgba(0,200,150,.1)}
+.pc-name{font-family:var(--fd);font-weight:700;font-size:14px}
+.pc-price{font-size:13px;font-weight:800;color:var(--accent)}
+.pc-price small{font-size:9px;color:var(--muted2);font-weight:500}
+.pc-badge{position:absolute;top:-8px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,var(--red),var(--red2));color:#fff;font-size:8px;font-weight:700;padding:2px 7px;border-radius:100px;white-space:nowrap;text-transform:uppercase;letter-spacing:.04em}
 .plan-box{background:var(--bg3);border:1px solid var(--border2);border-radius:16px;padding:18px 20px;margin-bottom:24px}
 .plan-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .plan-name{font-family:var(--fd);font-size:20px;font-weight:700}
@@ -66,7 +75,11 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);min-height:10
 <div class="card">
   <a href="index.html" class="logo"><span class="logo-icon">💎</span><span class="logo-text">Dinar<span>GPT</span></span></a>
 
-  <!-- Résumé du palier -->
+  <!-- Choix du palier (l'utilisateur choisit avant de s'inscrire) -->
+  <div class="choose-title" id="chooseTitle">Choisis ton palier</div>
+  <div class="plan-choose" id="planChoose"></div>
+
+  <!-- Résumé du palier sélectionné -->
   <div class="plan-box">
     <div class="plan-row">
       <span class="plan-name" id="planName">Pro</span>
@@ -135,6 +148,29 @@ async function sendManualEmails({ email, plan }){
 const VALID = ['standard','pro','expert'];
 let plan = (new URLSearchParams(location.search).get('plan') || 'pro').toLowerCase();
 if (!VALID.includes(plan)) plan = 'pro';
+
+// Construit les 3 cartes de choix de palier DEPUIS config.js (source unique
+// des tarifs → toujours à jour, jamais d'ancien prix en dur).
+function buildChooser() {
+  const wrap = document.getElementById('planChoose');
+  if (!wrap) return;
+  wrap.innerHTML = VALID.map(k => {
+    const p = DINARGPT_CONFIG.plans[k] || {};
+    const price = (p.price || 0).toLocaleString('fr-FR');
+    return `<button type="button" class="pc-opt${k === plan ? ' active' : ''}" data-plan="${k}" onclick="selectPlan('${k}')">`
+      + (p.popular ? '<span class="pc-badge">Populaire</span>' : '')
+      + `<span class="pc-name">${p.label || k}</span>`
+      + `<span class="pc-price">${price} <small>DZD</small></span>`
+      + `</button>`;
+  }).join('');
+}
+function selectPlan(k) {
+  if (!VALID.includes(k)) return;
+  plan = k;
+  document.querySelectorAll('.pc-opt').forEach(b => b.classList.toggle('active', b.dataset.plan === k));
+  renderPlan();
+  clearMsg();
+}
 
 function renderPlan() {
   const p = DINARGPT_CONFIG.plans[plan] || {};
@@ -310,6 +346,7 @@ async function doLogout(){ await SB.auth.signOut(); location.reload(); }
 
 // ── Init ──
 (async()=>{
+  buildChooser();
   renderPlan();
   const { data:{ session } } = await SB.auth.getSession();
   if(session){

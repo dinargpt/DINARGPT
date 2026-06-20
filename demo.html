@@ -651,17 +651,16 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);line-height:1
     </div>
     <div class="multiai-features">
       <div class="multiai-feat"><span><strong>Mode 4 IA simultanées</strong> · Une question → 4 réponses comparables</span></div>
-      <div class="multiai-feat"><span><strong>5 000 messages</strong> par mois (vs 500 en Starter)</span></div>
-      <div class="multiai-feat"><span><strong>GPT-5 + Claude Opus 4.6 + Gemini 3.1 + DeepSeek R1</strong></span></div>
+      <div class="multiai-feat"><span><strong>~100 messages premium / jour</strong> (vs ~20 en Pro)</span></div>
+      <div class="multiai-feat"><span><strong>GPT-5 + Claude Opus + Gemini 3 Pro + DeepSeek R1</strong></span></div>
       <div class="multiai-feat"><span><strong>200 images + 10 vidéos IA</strong> par mois</span></div>
-      <div class="multiai-feat"><span>Accès aux <strong>15 assistants spécialisés</strong> Algérie</span></div>
-      <div class="multiai-feat"><span><strong>5 utilisateurs inclus</strong></span></div>
-      <div class="multiai-feat"><span>Support WhatsApp <strong>24/7</strong></span></div>
+      <div class="multiai-feat"><span>Accès aux <strong>assistants spécialisés</strong> Algérie</span></div>
+      <div class="multiai-feat"><span>Support dédié <strong>24/7</strong> + Facture entreprise DZD</span></div>
     </div>
     <div class="multiai-price-block">
-      <div class="multiai-price">6 990<span class="dzd">DZD</span></div>
-      <div class="multiai-price-period">/ mois · offre de lancement (100 premiers)</div>
-      <button class="multiai-cta" onclick="closeModal('modal-multiai');openWaitlist()">🔥 Réserver Multi-AI Premium</button>
+      <div class="multiai-price">6 000<span class="dzd">DZD</span></div>
+      <div class="multiai-price-period">/ mois · palier Expert (Multi-AI inclus)</div>
+      <button class="multiai-cta" onclick="window.location.href='subscribe.html?plan=expert'">🔥 S'abonner au plan Expert</button>
     </div>
   </div>
 </div>
@@ -820,31 +819,17 @@ __BUTTONS__`
 // ════════════════════════════════════════════════════════════════
 // PRICING DATA
 // ════════════════════════════════════════════════════════════════
-const PRICING = {
-  gpt:{aiName:'ChatGPT',aiColor:'#10A37F',iconClass:'gpt',plans:[
-    {name:'Starter',price:1790,popular:false,features:['<strong>500 messages</strong> / mois','<strong>30 images</strong> générées','GPT-5 standard','Support email','Paiement en DZD']},
-    {name:'Pro',price:1990,popular:true,features:['<strong>2 000 messages</strong> / mois','<strong>100 images</strong> générées','<strong>GPT-5 Turbo</strong>','Génération Excel/PDF/Word','Support WhatsApp prioritaire','Accès aux assistants spécialisés']},
-    {name:'Business',price:3140,popular:false,features:['<strong>10 000 messages</strong> / mois','<strong>500 images</strong> générées','<strong>GPT-5 Pro</strong>','<strong>3 utilisateurs</strong> inclus','Génération vidéo IA (5/mois)','Support 24/7 + Facture entreprise']}
-  ]},
-  claude:{aiName:'Claude',aiColor:'#C8783C',iconClass:'claude',plans:[
-    {name:'Starter',price:2240,popular:false,features:['<strong>500 messages</strong> / mois','<strong>20 images</strong> générées','Claude Sonnet 4.6','Support email','Paiement en DZD']},
-    {name:'Pro',price:3990,popular:true,features:['<strong>2 000 messages</strong> / mois','<strong>100 images</strong> générées','<strong>Claude Opus 4.6</strong>','Analyse de documents PDF','Génération Excel/PDF/Word','Support WhatsApp prioritaire']},
-    {name:'Business',price:4990,popular:false,features:['<strong>8 000 messages</strong> / mois','<strong>400 images</strong> générées','<strong>Claude Opus 4.6 illimité</strong>','<strong>3 utilisateurs</strong> inclus','Mode contexte étendu (200K tokens)','Support 24/7 + Facture entreprise']}
-  ]},
-  gemini:{aiName:'Gemini',aiColor:'#4285F4',iconClass:'gemini',plans:[
-    {name:'Starter',price:890,popular:false,features:['<strong>500 messages</strong> / mois','<strong>40 images</strong> Imagen 3','Gemini 2.5 Flash','Support email','Paiement en DZD']},
-    {name:'Pro',price:1590,popular:true,features:['<strong>2 500 messages</strong> / mois','<strong>150 images</strong> Imagen 3','<strong>Gemini 3.1 Pro</strong>','Génération Excel/PDF/Word','Recherche Google intégrée','Support WhatsApp prioritaire']},
-    {name:'Business',price:3140,popular:false,features:['<strong>15 000 messages</strong> / mois','<strong>600 images</strong> Imagen 3','<strong>Gemini 3.1 Ultra</strong>','<strong>3 utilisateurs</strong> inclus','Génération vidéo Veo 3.1','Support 24/7 + Facture entreprise']}
-  ]},
-  ds:{aiName:'DeepSeek',aiColor:'#4D82E6',iconClass:'ds',plans:[
-    {name:'Starter',price:710,popular:false,features:['<strong>1 000 messages</strong> / mois','<strong>20 images</strong> générées','DeepSeek V3','Support email','Paiement en DZD']},
-    {name:'Pro',price:1190,popular:true,features:['<strong>5 000 messages</strong> / mois','<strong>80 images</strong> générées','<strong>DeepSeek R1</strong>','Génération de code optimisée','Génération Excel/PDF/Word','Support WhatsApp prioritaire']},
-    {name:'Business',price:2240,popular:false,features:['<strong>20 000 messages</strong> / mois','<strong>300 images</strong> générées','<strong>DeepSeek R1 illimité</strong>','<strong>3 utilisateurs</strong> inclus','Mode développeur (API access)','Support 24/7 + Facture entreprise']}
-  ]},
-  multi:{aiName:'Multi-AI Premium',aiColor:'#00C896',iconClass:'multi',isUnique:true,plans:[
-    {name:'Multi-AI',price:6990,popular:true,isUnique:true,features:['<strong>Mode 4 IA simultanées</strong>','<strong>5 000 messages</strong> / mois','<strong>GPT-5 + Claude Opus + Gemini Ultra + DeepSeek R1</strong>','<strong>200 images + 10 vidéos</strong>','Accès aux <strong>15 assistants spécialisés</strong>','<strong>5 utilisateurs</strong> inclus','Support WhatsApp <strong>24/7</strong>','Facture entreprise DZD']}
-  ]}
-};
+// 3 PALIERS UNIFIÉS (alignés sur config.js / subscribe.html). Un seul
+// abonnement = toutes les IA. ⚠️ Garder synchronisé avec DINARGPT_CONFIG.plans.
+const PLAN_ACCENT = '#00C896';
+const PLANS = [
+  { key:'standard', name:'Standard', price:990, popular:false,
+    features:['Toutes les IA visibles','Modèles rapides illimités (DeepSeek, Gemini Flash)','Essai limité des modèles premium','Edahabia · CIB · BaridiMob','Facture officielle DZD'] },
+  { key:'pro', name:'Pro', price:3100, popular:true,
+    features:['Modèles premium : GPT-5, Claude, Gemini Pro','~20 messages premium / jour','Messages rapides illimités','50 images / mois','Génération de fichiers (Excel, Word, PPT, PDF)','Support WhatsApp prioritaire'] },
+  { key:'expert', name:'Expert', price:6000, popular:false,
+    features:['Toutes les IA + Multi-AI','~100 messages premium / jour','Messages rapides illimités','200 images / mois + vidéo (10/mois)','Génération de fichiers (Excel, Word, PPT, PDF)','Support dédié 24/7'] },
+];
 
 // ════════════════════════════════════════════════════════════════
 // CATÉGORISATION INTELLIGENTE DES MOCKUPS
@@ -1019,65 +1004,38 @@ function newConversation(){
 // MODAL PRICING DYNAMIQUE
 // ════════════════════════════════════════════════════════════════
 function buildPricingModal(){
-  const data = PRICING[currentAI.key];
-  if(!data) return;
   const formatPrice = n => n.toLocaleString('fr-FR').replace(/,/g, ' ');
-  const isGemini = data.iconClass === 'gemini';
-  const iconBg = isGemini ? 'linear-gradient(135deg,#4285F4,#9B72CB,#D96570)' : data.aiColor;
-  
+  const A = PLAN_ACCENT;
   let html = `
     <button class="modal-close" onclick="closeModal('modal-pricing')">✕</button>
     <div class="modal-header" style="text-align:center">
-      <div style="display:inline-flex;align-items:center;gap:12px;background:rgba(${hexToRgb(data.aiColor)},.08);border:2px solid ${data.aiColor};border-radius:100px;padding:8px 22px 8px 8px;margin-bottom:20px;box-shadow:0 8px 24px rgba(${hexToRgb(data.aiColor)},.15)">
-        <div style="width:42px;height:42px;border-radius:11px;background:#FFFFFF;border:1.5px solid ${isGemini?'#E0E0E0':data.aiColor};display:flex;align-items:center;justify-content:center;color:${isGemini?'#4285F4':data.aiColor};flex-shrink:0;overflow:hidden">${LOGOS[data.iconClass]||''}</div>
-        <div style="font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:18px;color:${isGemini?'#4285F4':data.aiColor};letter-spacing:-.3px">${data.aiName}</div>
-      </div>
       <div class="modal-pill" style="display:block;margin:0 auto 14px;width:fit-content">💎 Plans tarifaires</div>
-      <h2 class="modal-title" style="font-size:30px;line-height:1.15">Choisissez votre plan</h2>
-      <p class="modal-sub" style="margin-top:10px">Paiement en dinars 🇩🇿 · Annulable à tout moment · -20% à vie</p>
-    </div>`;
-  
-  if(data.isUnique){
-    const plan = data.plans[0];
-    html += `<div style="max-width:480px;margin:24px auto 0">
-      <div class="modal-plan featured" style="border:2px solid ${data.aiColor};box-shadow:0 20px 60px rgba(0,200,150,.15)">
-        <div class="modal-plan-badge" style="background:${data.aiColor};color:#000">⭐ Le plus puissant</div>
-        <div class="modal-plan-name" style="color:${data.aiColor}">${plan.name}</div>
-        <div class="modal-plan-price">${formatPrice(plan.price)}<span class="dzd">DZD</span></div>
-        <div class="modal-plan-period">/ mois · offre lancement</div>
+      <h2 class="modal-title" style="font-size:30px;line-height:1.15">Un seul abonnement,<br><em>toutes les IA</em></h2>
+      <p class="modal-sub" style="margin-top:10px">ChatGPT · Claude · Gemini · DeepSeek inclus · Paiement en dinars 🇩🇿 · Annulable à tout moment</p>
+    </div>
+    <div class="modal-plans">`;
+  PLANS.forEach(plan => {
+    html += `
+      <div class="modal-plan ${plan.popular ? 'featured' : ''}" ${plan.popular ? `style="border:2px solid ${A}"` : ''}>
+        ${plan.popular ? `<div class="modal-plan-badge" style="background:${A};color:#000">⭐ Populaire</div>` : ''}
+        <div class="modal-plan-name" ${plan.popular ? `style="color:${A}"` : ''}>${plan.name}</div>
+        <div class="modal-plan-price">${formatPrice(plan.price)}<span class="dzd" ${plan.popular ? `style="color:${A}"` : ''}>DZD</span></div>
+        <div class="modal-plan-period">/ mois</div>
         <ul class="modal-plan-features">${plan.features.map(f => `<li>${f}</li>`).join('')}</ul>
-        <button class="modal-plan-btn primary" onclick="reservePlan('${data.aiName}','${plan.name}',${plan.price})">🔥 Réserver ${plan.name}</button>
-      </div>
-    </div>`;
-  } else {
-    html += `<div class="modal-plans">`;
-    data.plans.forEach(plan => {
-      html += `
-        <div class="modal-plan ${plan.popular ? 'featured' : ''}" ${plan.popular ? `style="border:2px solid ${data.aiColor}"` : ''}>
-          ${plan.popular ? `<div class="modal-plan-badge" style="background:${isGemini?'#4285F4':data.aiColor};color:white">⭐ Populaire</div>` : ''}
-          <div class="modal-plan-name" ${plan.popular ? `style="color:${data.aiColor}"` : ''}>${plan.name}</div>
-          <div class="modal-plan-price">${formatPrice(plan.price)}<span class="dzd" ${plan.popular ? `style="color:${data.aiColor}"` : ''}>DZD</span></div>
-          <div class="modal-plan-period">/ mois · offre lancement</div>
-          <ul class="modal-plan-features">${plan.features.map(f => `<li>${f}</li>`).join('')}</ul>
-          <button class="modal-plan-btn ${plan.popular ? 'primary' : 'outline'}" 
-            ${plan.popular ? `style="background:${isGemini?'#4285F4':data.aiColor};color:white"` : ''}
-            onclick="reservePlan('${data.aiName}','${plan.name}',${plan.price})">Réserver ${plan.name}</button>
-        </div>`;
-    });
-    html += `</div>`;
-    html += `<div style="text-align:center;margin-top:24px;padding:16px;background:rgba(0,200,150,.06);border:1px dashed rgba(0,200,150,.3);border-radius:14px">
-      <div style="font-size:13px;color:var(--white);margin-bottom:8px">💎 <strong>Tu veux profiter des 4 IA en même temps ?</strong></div>
-      <button onclick="closeModal('modal-pricing');setTimeout(()=>openModal('modal-multiai'),200)" style="background:linear-gradient(135deg,#00C896,#00FF9D);color:#000;border:none;padding:10px 20px;border-radius:10px;font-family:var(--fd);font-weight:700;font-size:12px;cursor:pointer">⭐ Découvrir Multi-AI Premium →</button>
-    </div>`;
-  }
+        <button class="modal-plan-btn ${plan.popular ? 'primary' : 'outline'}"
+          ${plan.popular ? `style="background:${A};color:#000"` : ''}
+          onclick="reservePlan('${plan.key}')">S'abonner →</button>
+      </div>`;
+  });
+  html += `</div>
+    <div style="text-align:center;margin-top:18px;font-size:12px;color:var(--muted2)">Un seul abonnement donne accès à <strong style="color:var(--white)">ChatGPT, Claude, Gemini et DeepSeek</strong> — DinarGPT choisit le meilleur modèle pour chaque demande.</div>`;
   document.getElementById('modal-pricing-content').innerHTML = html;
 }
 
-function reservePlan(aiName, planName, price){
+function reservePlan(planKey){
   closeModal('modal-pricing');
-  if (window.trackDinarGPT) window.trackDinarGPT('plan_reserved', {'ai_name': aiName, 'plan_name': planName, 'price_dzd': price, 'currency': 'DZD', 'location': 'demo_page'});
-  window._dinargptSelectedPlan = `${aiName} ${planName} (${price.toLocaleString('fr-FR').replace(/,/g,' ')} DZD)`;
-  setTimeout(() => openWaitlist(), 200);
+  if (window.trackDinarGPT) window.trackDinarGPT('plan_reserved', {'plan_name': planKey, 'currency': 'DZD', 'location': 'demo_page'});
+  window.location.href = 'subscribe.html?plan=' + encodeURIComponent(planKey);
 }
 
 // ════════════════════════════════════════════════════════════════
