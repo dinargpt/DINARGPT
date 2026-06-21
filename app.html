@@ -1298,32 +1298,42 @@ const { createClient } = supabase;
 const SB = createClient(DINARGPT_CONFIG.supabase.url, DINARGPT_CONFIG.supabase.anonKey);
 
 // ── EmailJS : email automatique « ton essai gratuit est terminé → abonne-toi » ──
-// Mêmes service/clé publique que subscribe.html/signup.html.
-// ⚠️ tplFreeEnd = ID du NOUVEAU template à créer dans EmailJS (cf. instructions).
-//    Tant qu'il vaut le placeholder, aucun email n'est envoyé (sécurité).
+// Mêmes service/clé publique que subscribe.html/signup.html. On RÉUTILISE le
+// template bienvenue GÉNÉRIQUE (template_bw9cbqz : {{subject}} + {{message}}) →
+// pas de 3ᵉ template (plan gratuit EmailJS = 2 templates max).
 const EMAILJS = {
-  service:    'service_lpb7o6g',
-  publicKey:  'wUnHryR0PvdCfTI60',
-  tplFreeEnd: 'template_REMPLACER',   // ← remplacer par l'ID du template "fin d'essai"
+  service:   'service_lpb7o6g',
+  publicKey: 'wUnHryR0PvdCfTI60',
+  tplUser:   'template_bw9cbqz',   // template générique vers l'utilisateur ({{subject}}/{{message}})
 };
 if (window.emailjs) { try { emailjs.init({ publicKey: EMAILJS.publicKey }); } catch(_){} }
 
 // Envoie l'email de fin d'essai UNE SEULE FOIS (repère par utilisateur en localStorage).
-// Best-effort : ne bloque jamais l'UI, n'envoie rien si le template n'est pas configuré.
+// Best-effort : ne bloque jamais l'UI. Texte FR + AR dans le code.
 function mailFreeTrialEnded(){
   try{
-    if(!window.emailjs) return;
-    if(!EMAILJS.tplFreeEnd || EMAILJS.tplFreeEnd.includes('REMPLACER')) return; // pas encore configuré
-    if(!user || !user.email) return;
+    if(!window.emailjs || !user || !user.email) return;
     const key='dinargpt_freeend_mailed_'+user.id;
     if(localStorage.getItem(key)==='1') return;       // déjà envoyé
     localStorage.setItem(key,'1');                      // pose le repère AVANT (évite les doublons)
-    emailjs.send(EMAILJS.service, EMAILJS.tplFreeEnd, {
-      user_name:  user.email.split('@')[0],
-      user_email: user.email,
-      plan:       'Gratuit (essai terminé)',
-      signup_date:new Date().toLocaleString('fr-FR'),
-    }).catch(e=>{ console.warn('mailFreeTrialEnded:', e); localStorage.removeItem(key); }); // échec → on autorise un nouvel essai
+    const name=user.email.split('@')[0];
+    const message=
+      `Bonjour ${name},<br><br>`+
+      `Tu as utilisé tes 100 000 tokens offerts 🙌 J'espère que DinarGPT t'a plu !<br>`+
+      `Pour continuer avec toutes les IA sans interruption, choisis un abonnement (dès 990 DZD/mois) :<br>`+
+      `👉 https://www.dinargpt.com/subscribe.html<br><br>`+
+      `Merci de ta confiance,<br>L'équipe DinarGPT<br>`+
+      `━━━━━━━━━━━━━━<br><br>`+
+      `مرحباً ${name}،<br><br>`+
+      `لقد استهلكت 100,000 توكن المجانية 🙌 نتمنى أن يكون DinarGPT قد نال إعجابك!<br>`+
+      `للمتابعة مع كل نماذج الذكاء الاصطناعي دون انقطاع، اختر اشتراكاً (من 990 دج/شهر):<br>`+
+      `👉 https://www.dinargpt.com/subscribe.html<br><br>`+
+      `شكراً لثقتك،<br>فريق DinarGPT`;
+    emailjs.send(EMAILJS.service, EMAILJS.tplUser, {
+      user_name:name, user_email:user.email,
+      subject:'Ton essai DinarGPT est terminé 🚀 | انتهت تجربتك المجانية',
+      message,
+    }).catch(e=>{ console.warn('mailFreeTrialEnded:', e); localStorage.removeItem(key); }); // échec → autorise un nouvel essai
   }catch(_){}
 }
 

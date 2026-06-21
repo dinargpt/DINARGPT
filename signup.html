@@ -100,18 +100,38 @@ const EMAILJS = {
 };
 if (window.emailjs) { try { emailjs.init({ publicKey: EMAILJS.publicKey }); } catch(_){} }
 
-// Notifie l'équipe (et souhaite la bienvenue) — best-effort, ne bloque jamais l'accès.
+// Notifie l'équipe (template_y0zxc3t) + email de bienvenue à l'inscrit
+// (template_bw9cbqz, GÉNÉRIQUE : on lui passe {{subject}} + {{message}}).
+// Best-effort, ne bloque jamais l'accès. Le texte (FR + AR) est dans le code.
 async function notifyFreeSignup(email){
   if(!window.emailjs) return;
-  const params = {
-    user_name:   email ? email.split('@')[0] : 'Client',
-    user_email:  email,
-    plan:        'Gratuit (essai — 100 000 tokens)',
-    amount:      0,
-    signup_date: new Date().toLocaleString('fr-FR'),
-  };
-  try { await emailjs.send(EMAILJS.service, EMAILJS.tplNotify, params); } catch(e){ console.warn('notif équipe:', e); }
-  try { await emailjs.send(EMAILJS.service, EMAILJS.tplWelcome, params); } catch(e){ console.warn('email bienvenue:', e); }
+  const name = email ? email.split('@')[0] : 'Client';
+  // 1) Notif équipe (template inchangé)
+  try {
+    await emailjs.send(EMAILJS.service, EMAILJS.tplNotify, {
+      user_name: name, user_email: email,
+      plan: 'Gratuit (essai — 100 000 tokens)', amount: 0,
+      signup_date: new Date().toLocaleString('fr-FR'),
+    });
+  } catch(e){ console.warn('notif équipe:', e); }
+  // 2) Bienvenue à l'inscrit (FR + AR)
+  const message =
+    `Bonjour ${name},<br><br>`+
+    `Félicitations 🎉 Ton compte DinarGPT est activé avec <b>100 000 tokens offerts</b> et l'accès à toutes les IA (ChatGPT, Claude, Gemini, DeepSeek), en Dinars.<br>`+
+    `👉 Connecte-toi : https://www.dinargpt.com/app.html<br><br>`+
+    `L'équipe DinarGPT<br>`+
+    `━━━━━━━━━━━━━━<br><br>`+
+    `مرحباً ${name}،<br><br>`+
+    `تهانينا 🎉 تم تفعيل حسابك على DinarGPT مع <b>100,000 توكن مجاناً</b> والوصول إلى كل نماذج الذكاء الاصطناعي (ChatGPT، Claude، Gemini، DeepSeek)، وبالدينار.<br>`+
+    `👉 سجّل دخولك: https://www.dinargpt.com/app.html<br><br>`+
+    `فريق DinarGPT`;
+  try {
+    await emailjs.send(EMAILJS.service, EMAILJS.tplWelcome, {
+      user_name: name, user_email: email,
+      subject: 'Bienvenue sur DinarGPT 🎉 | مرحباً بك في DinarGPT',
+      message,
+    });
+  } catch(e){ console.warn('email bienvenue:', e); }
 }
 
 function showErr(m){const e=document.getElementById('errMsg');e.textContent=m;e.classList.add('show');document.getElementById('okMsg').classList.remove('show');}

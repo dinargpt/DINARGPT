@@ -131,17 +131,31 @@ const EMAILJS = {
 if (window.emailjs) emailjs.init({ publicKey: EMAILJS.publicKey });
 
 // Envoie les 2 emails EmailJS (notif équipe + bienvenue) à partir de l'email + plan.
+// tplWelcome est GÉNÉRIQUE ({{subject}} + {{message}}) → on lui passe le texte
+// (FR + AR) ici pour que le même template serve aussi l'essai gratuit / la fin d'essai.
 async function sendManualEmails({ email, plan }){
   const p = DINARGPT_CONFIG.plans[plan] || {};
-  const params = {
-    user_name:   email ? email.split('@')[0] : 'Client',
-    user_email:  email,
-    plan:        p.label || plan,
-    amount:      p.price || 0,
-    signup_date: new Date().toLocaleString('fr-FR'),
-  };
-  await emailjs.send(EMAILJS.service, EMAILJS.tplNotify, params);   // → contact@dinargpt.com
-  await emailjs.send(EMAILJS.service, EMAILJS.tplWelcome, params);  // → client
+  const name = email ? email.split('@')[0] : 'Client';
+  const planLabel = p.label || plan;
+  await emailjs.send(EMAILJS.service, EMAILJS.tplNotify, {   // → contact@dinargpt.com
+    user_name: name, user_email: email, plan: planLabel,
+    amount: p.price || 0, signup_date: new Date().toLocaleString('fr-FR'),
+  });
+  const message =
+    `Bonjour ${name},<br><br>`+
+    `Merci pour ta demande d'abonnement DinarGPT (<b>${planLabel}</b>) ! 🎉<br>`+
+    `Notre équipe te contacte très vite pour finaliser l'activation (Edahabia / CIB / BaridiMob).<br><br>`+
+    `L'équipe DinarGPT<br>`+
+    `━━━━━━━━━━━━━━<br><br>`+
+    `مرحباً ${name}،<br><br>`+
+    `شكراً على طلب اشتراكك في DinarGPT (<b>${planLabel}</b>)! 🎉<br>`+
+    `سيتواصل معك فريقنا قريباً لإتمام التفعيل (الذهبية / CIB / BaridiMob).<br><br>`+
+    `فريق DinarGPT`;
+  await emailjs.send(EMAILJS.service, EMAILJS.tplWelcome, {  // → client (template générique)
+    user_name: name, user_email: email,
+    subject: 'Ta demande DinarGPT est reçue 🎉 | تم استلام طلبك',
+    message,
+  });
 }
 
 // ── Palier choisi (?plan=) ──
