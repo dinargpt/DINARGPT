@@ -8,6 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Bricolage+Grotesque:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- EmailJS (notification équipe à chaque inscription gratuite) : clé publique, OK côté client -->
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <script src="config.js"></script>
 <style>
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
@@ -88,6 +90,30 @@ body{background:var(--bg);color:var(--white);font-family:var(--fb);min-height:10
 <script>
 const SB = supabase.createClient(DINARGPT_CONFIG.supabase.url, DINARGPT_CONFIG.supabase.anonKey);
 
+// ── EmailJS : notification équipe (+ bienvenue) à l'inscription gratuite ──
+// Clé publique par design → OK côté client. Mêmes service/templates que subscribe.html.
+const EMAILJS = {
+  service:    'service_lpb7o6g',
+  publicKey:  'wUnHryR0PvdCfTI60',
+  tplNotify:  'template_y0zxc3t',   // → contact@dinargpt.com (équipe)
+  tplWelcome: 'template_bw9cbqz',   // → utilisateur
+};
+if (window.emailjs) { try { emailjs.init({ publicKey: EMAILJS.publicKey }); } catch(_){} }
+
+// Notifie l'équipe (et souhaite la bienvenue) — best-effort, ne bloque jamais l'accès.
+async function notifyFreeSignup(email){
+  if(!window.emailjs) return;
+  const params = {
+    user_name:   email ? email.split('@')[0] : 'Client',
+    user_email:  email,
+    plan:        'Gratuit (essai — 100 000 tokens)',
+    amount:      0,
+    signup_date: new Date().toLocaleString('fr-FR'),
+  };
+  try { await emailjs.send(EMAILJS.service, EMAILJS.tplNotify, params); } catch(e){ console.warn('notif équipe:', e); }
+  try { await emailjs.send(EMAILJS.service, EMAILJS.tplWelcome, params); } catch(e){ console.warn('email bienvenue:', e); }
+}
+
 function showErr(m){const e=document.getElementById('errMsg');e.textContent=m;e.classList.add('show');document.getElementById('okMsg').classList.remove('show');}
 function showOk(m){const e=document.getElementById('okMsg');e.textContent=m;e.classList.add('show');document.getElementById('errMsg').classList.remove('show');}
 function clearMsg(){document.getElementById('errMsg').classList.remove('show');document.getElementById('okMsg').classList.remove('show');}
@@ -125,6 +151,9 @@ async function submitSignup(){
 
     // L'utilisateur a accepté les CGU en s'inscrivant → évite le détour terms.html.
     try { localStorage.setItem('dinargpt_terms_accepted','1.0'); } catch(_){}
+
+    // Notification équipe + bienvenue (en parallèle, best-effort, ne bloque pas l'accès).
+    if (out.created !== false) { notifyFreeSignup(email); }
 
     // 2) Connexion immédiate (le compte est déjà confirmé) → entrée dans l'app.
     btn.innerHTML = '<span class="spinner"></span>Connexion à ton espace...';
