@@ -17,6 +17,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Cairo:wght@400;500;600;700&family=Bricolage+Grotesque:wght@600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- EmailJS : email « fin d'essai gratuit → abonne-toi » (clé publique, OK côté client) -->
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11/styles/github-dark.min.css">
 <script src="https://cdn.jsdelivr.net/npm/highlight.js@11/highlight.min.js"></script>
@@ -1294,6 +1296,36 @@ function getPlusMenuOptions(brandKey){
 // ════════════════════════════════════════════════════════════════
 const { createClient } = supabase;
 const SB = createClient(DINARGPT_CONFIG.supabase.url, DINARGPT_CONFIG.supabase.anonKey);
+
+// ── EmailJS : email automatique « ton essai gratuit est terminé → abonne-toi » ──
+// Mêmes service/clé publique que subscribe.html/signup.html.
+// ⚠️ tplFreeEnd = ID du NOUVEAU template à créer dans EmailJS (cf. instructions).
+//    Tant qu'il vaut le placeholder, aucun email n'est envoyé (sécurité).
+const EMAILJS = {
+  service:    'service_lpb7o6g',
+  publicKey:  'wUnHryR0PvdCfTI60',
+  tplFreeEnd: 'template_REMPLACER',   // ← remplacer par l'ID du template "fin d'essai"
+};
+if (window.emailjs) { try { emailjs.init({ publicKey: EMAILJS.publicKey }); } catch(_){} }
+
+// Envoie l'email de fin d'essai UNE SEULE FOIS (repère par utilisateur en localStorage).
+// Best-effort : ne bloque jamais l'UI, n'envoie rien si le template n'est pas configuré.
+function mailFreeTrialEnded(){
+  try{
+    if(!window.emailjs) return;
+    if(!EMAILJS.tplFreeEnd || EMAILJS.tplFreeEnd.includes('REMPLACER')) return; // pas encore configuré
+    if(!user || !user.email) return;
+    const key='dinargpt_freeend_mailed_'+user.id;
+    if(localStorage.getItem(key)==='1') return;       // déjà envoyé
+    localStorage.setItem(key,'1');                      // pose le repère AVANT (évite les doublons)
+    emailjs.send(EMAILJS.service, EMAILJS.tplFreeEnd, {
+      user_name:  user.email.split('@')[0],
+      user_email: user.email,
+      plan:       'Gratuit (essai terminé)',
+      signup_date:new Date().toLocaleString('fr-FR'),
+    }).catch(e=>{ console.warn('mailFreeTrialEnded:', e); localStorage.removeItem(key); }); // échec → on autorise un nouvel essai
+  }catch(_){}
+}
 
 let member=null, user=null, convs=[], activeConv=null, msgs=[], busy=false, ecoCount=0;
 let sbVisible = true; // track sidebar state
@@ -2857,6 +2889,8 @@ function showConversionWall(){
     }).join('');
   }
   document.getElementById('conversionWall').classList.add('show');
+  // Essai gratuit épuisé → email « abonne-toi » (une seule fois, best-effort).
+  if (isFreeMember()) { mailFreeTrialEnded(); }
 }
 function closeConversionWall(){ document.getElementById('conversionWall').classList.remove('show'); }
 function selectCwPlan(k){
