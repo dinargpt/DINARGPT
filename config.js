@@ -112,7 +112,7 @@ const DINARGPT_CONFIG = {
     },
     pro: {
       label: 'Pro',
-      price: 2000,           // DZD / mois
+      price: 3100,           // DZD / mois
       popular: true,
       premiumPerDay: 20,
       imagesPerMonth: 50,
