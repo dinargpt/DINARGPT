@@ -112,16 +112,16 @@ const DINARGPT_CONFIG = {
     },
     pro: {
       label: 'Pro',
-      price: 3100,           // DZD / mois
+      price: 2000,           // DZD / mois
       popular: true,
       premiumPerDay: 20,
       imagesPerMonth: 50,
       files: true,
       messages: 600,
-      tokens: 3000000,
+      tokens: 2000000,
       features: [
         'Modèles premium : GPT-5, Claude, Gemini Pro',
-        '3 000 000 tokens / mois',
+        '2 000 000 tokens / mois',
         '50 images / mois',
         'Génération de fichiers (Excel, Word, PPT, PDF)',
         'Support WhatsApp prioritaire',
