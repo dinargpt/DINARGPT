@@ -10,7 +10,7 @@
 
 import { getBearer, getUser } from '../../lib/auth.mjs';
 import { normalizePlan, priceForPlan } from '../../lib/models.mjs';
-import { insertSubscriptionRequest, getMember, upsertMember, getAuthUser, ensureFreeMember, adminCreateConfirmedUser } from '../../lib/supabaseAdmin.mjs';
+import { insertSubscriptionRequest, getMember, upsertMember, getAuthUser, ensureFreeMember, adminCreateConfirmedUser, verifyPassword } from '../../lib/supabaseAdmin.mjs';
 
 async function readBody(req) {
   if (req.body && typeof req.body === 'object') return req.body;
@@ -62,7 +62,17 @@ export default async function handler(req, res) {
       if (password.length < 8) return json(res, 400, { error: 'Mot de passe : minimum 8 caractères' });
 
       const created = await adminCreateConfirmedUser({ email, password });
-      if (created.exists) return json(res, 409, { error: 'Un compte existe déjà avec cet email.', exists: true });
+      if (created.exists) {
+        // Auto-réparation : ce compte Auth peut venir d'une tentative
+        // précédente où la création a réussi mais l'activation du membre a
+        // échoué juste après (ex. migration SQL manquante côté Supabase).
+        // Si le mot de passe fourni correspond, on reprend l'activation au
+        // lieu de bloquer l'utilisateur indéfiniment.
+        const verified = await verifyPassword({ email, password });
+        if (!verified) return json(res, 409, { error: 'Un compte existe déjà avec cet email.', exists: true });
+        const m = await ensureFreeMember({ user_id: verified.id, email });
+        return json(res, 200, { success: true, free: true, created: false, actif: !!(m && m.actif) });
+      }
       if (!created.id) return json(res, 500, { error: 'Création du compte impossible', detail: (created.error || '').slice(0, 300) });
 
       const m = await ensureFreeMember({ user_id: created.id, email });
