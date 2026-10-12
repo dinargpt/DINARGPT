@@ -42,14 +42,14 @@ const DINARGPT_CONFIG = {
   //    `key` = valeur envoyée comme aiChoice (compatible pickModel).
   MODELS_CATALOG: [
     { key:'chatgpt', name:'GPT', color:'#10b981', tiers:[
-      { id:'openai/gpt-5-2',                 capLabel:'5.2',     sp:'avancé',          cr:7, vision:true },
-      { id:'openai/gpt-5-1',                 capLabel:'5.1',     sp:'équilibré',       cr:4, vision:true },
-      { id:'openai/gpt-5-mini-2025-08-07',   capLabel:'5 mini',  sp:'rapide & éco',    cr:2, vision:true },
+      { id:'openai/gpt-5.6-sol',             capLabel:'5.6 Sol',   sp:'avancé',          cr:9, vision:true },
+      { id:'openai/gpt-5.6-terra',           capLabel:'5.6 Terra', sp:'équilibré',       cr:5, vision:true },
+      { id:'openai/gpt-5.6-luna',            capLabel:'5.6 Luna',  sp:'rapide & éco',    cr:2, vision:true },
     ]},
     { key:'claude', name:'Claude', color:'#d98a5b', tiers:[
-      { id:'claude-opus-4-8',                     capLabel:'Opus 4.8',   sp:'le plus puissant', cr:8, vision:true },
-      { id:'anthropic/claude-sonnet-4-6-20260218',capLabel:'Sonnet 4.6', sp:'équilibré',        cr:4, vision:true },
-      { id:'claude-haiku-4-5',                    capLabel:'Haiku 4.5',  sp:'rapide & éco',     cr:2, vision:true },
+      { id:'anthropic/claude-opus-5',   capLabel:'Opus 5',   sp:'le plus puissant', cr:10, vision:true },
+      { id:'anthropic/claude-sonnet-5', capLabel:'Sonnet 5', sp:'équilibré',        cr:5,  vision:true },
+      { id:'claude-haiku-4-5',          capLabel:'Haiku 4.5',sp:'rapide & éco',     cr:2,  vision:true },
     ]},
     { key:'gemini', name:'Gemini', color:'#5b9df0', tiers:[
       { id:'google/gemini-3-1-pro-preview',  capLabel:'3 Pro',   sp:'avancé',       cr:5, vision:true },
@@ -159,9 +159,15 @@ const DINARGPT_CONFIG = {
       'deepseek/deepseek-non-thinking-v3.2-exp': 0.15,
       'gemini-2.5-flash': 1,
       'google/gemini-3-5-flash': 1,
-      'openai/gpt-5-mini-2025-08-07': 1,
+      'openai/gpt-5.6-luna': 0.8,
       'claude-haiku-4-5': 2,
       'google/gemini-3-1-pro-preview': 4,
+      'openai/gpt-5.6-terra': 7.8,
+      'anthropic/claude-sonnet-5': 6.5,
+      'openai/gpt-5.6-sol': 13,
+      'anthropic/claude-opus-5': 16.3,
+      // legacy (conversations déjà créées avec un ancien modèle)
+      'openai/gpt-5-mini-2025-08-07': 1,
       'openai/gpt-5-1': 5.5,
       'openai/gpt-5-2': 5.5,
       'anthropic/claude-sonnet-4-6-20260218': 5.5,
