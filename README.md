@@ -44,6 +44,12 @@ I'm a **marketing director in medical diagnostics** who turned into a **builder*
   </tr>
 </table>
 
+### 🧮 Lab Cost-per-Test Calculator · open source
+
+**What does one lab result really cost?** Compares up to three analysers on the true cost per reported result: reagents, controls, calibration, repeats, waste, equipment and service. Shows hidden costs, margin and payback, in English and French.
+
+[**Try it live →**](https://dinargpt.github.io/lab-cost-calculator/) · [Source code](https://github.com/dinargpt/lab-cost-calculator)
+
 ### 🧪 Sales tools for medical laboratories
 
 Interactive product sites I built for Melouki Santé's sales team and lab customers:
